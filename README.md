@@ -7,7 +7,13 @@ A backyard war of fire ants. Four colonies share one yard, and the last colony s
 Open `index.html` in any modern browser. Once GitHub Pages is on, you can also play it at
 https://jasonadams76-eng.github.io/RedMound/
 
-The game opens on a splash screen with the theme music, then a menu where you can start a new game, resume, or step through the How to play tutorial. Little ants crawl through the tunnels in the menu picture. The Menu button or Esc pauses a match and opens the menu, and the end-of-match screen has a Return to Main Menu button.
+The game opens on a splash screen with the theme music, then a menu where you can start a new game, resume, or step through the How to play tutorial. New Game asks for a difficulty and remembers your last pick, and the level shows in the top bar:
+
+- **Easy:** rivals start with fewer ants and less food, gather about 20% slower, wait about 5 more days before attacking and want bigger armies. Creatures come less often, and you start with 30 extra food.
+- **Normal:** the standard game.
+- **Hard:** rivals start with more ants and food, gather about 20% faster, attack about 4 days sooner with smaller armies, and creatures come more often.
+
+When you play on the website and a new version is pushed, a popup offers a **Reload** button to load it (checked every 5 minutes and when you return to the tab). Little ants crawl through the tunnels in the menu picture. The Menu button or Esc pauses a match and opens the menu, and the end-of-match screen has a Return to Main Menu button.
 
 ## How to play
 

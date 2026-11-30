@@ -343,6 +343,24 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 .tutSkip { align-self: center; background: none; border: 0; color: var(--dust); font: 13px var(--font-body); text-decoration: underline; cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) { .soundhint { animation: none; } }
+/* ---------- difficulty picker and update notice ---------- */
+.popup { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(12,8,5,0.7); padding: 16px; }
+.popup[hidden], .updbar[hidden] { display: none; }
+.popbox { width: min(420px, 100%); background: var(--loam-2); border: 1px solid var(--loam-3); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
+.popbox h2 { margin: 0; font-family: var(--font-display); font-stretch: 112%; font-weight: 800; font-size: 22px; }
+.popbox p { margin: 0; color: var(--dust); }
+.popbox p.note { color: var(--amber); font-size: 13px; }
+.diffs { display: flex; flex-direction: column; gap: 8px; }
+.diffbtn { text-align: left; background: var(--loam); color: var(--bone); border: 1px solid var(--loam-3); border-radius: 9px; padding: 10px 12px; cursor: pointer; font: 13px var(--font-body); }
+.diffbtn b { display: block; font-size: 16px; color: #fff4e6; margin-bottom: 2px; }
+.diffbtn span { color: var(--dust); }
+.diffbtn:hover { border-color: var(--clay); }
+.diffbtn.last { border-color: var(--amber); }
+.diffbtn.last b::after { content: '  · last played'; font: 600 11px var(--font-data); color: var(--amber); }
+.clock .difftag { font: 600 11px var(--font-data); text-transform: uppercase; letter-spacing: 0.1em; padding: 2px 6px; border-radius: 5px; border: 1px solid var(--loam-3); color: var(--dust); }
+.clock .difftag.easy { color: #9fe870; border-color: #4f7a35; }
+.clock .difftag.hard { color: #ff8a6a; border-color: #8a3a22; }
+.updbar { position: fixed; z-index: 90; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(460px, calc(100% - 24px)); }
 /* splash and menu use full pictures; the page fits them to the screen and blurs a copy behind */
 .imgscr { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; overflow: auto; background: #120b07; padding: 0; height: auto; width: auto; }
 .imgscr::before { content: ''; position: absolute; inset: -40px; background: var(--bg) center / cover no-repeat; filter: blur(24px) brightness(0.45); }
@@ -395,7 +413,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       <h1>Red <span>Mound</span></h1>
     </div>
     <div class="clock" aria-live="polite">
-      <span class="lbl">Day</span><span class="num" id="day">1</span><span class="weather" id="weather">Clear</span>
+      <span class="lbl">Day</span><span class="num" id="day">1</span><span class="weather" id="weather">Clear</span><span class="difftag" id="diffTag" title="Difficulty"></span>
     </div>
     <div class="seg" role="group" aria-label="Click tool" id="tools">
       <button type="button" data-tool="command" aria-pressed="true">Command raiders</button>
@@ -558,6 +576,27 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   </section>
 </div>
 
+<div class="popup" id="diffPick" hidden role="dialog" aria-modal="true" aria-labelledby="diffTitle">
+  <div class="popbox">
+    <h2 id="diffTitle">Choose difficulty</h2>
+    <div class="diffs">
+      <button type="button" class="diffbtn" data-diff="easy"><b>Easy</b><span>Smaller, slower rivals who attack late. Fewer creatures. You start with extra food.</span></button>
+      <button type="button" class="diffbtn" data-diff="normal"><b>Normal</b><span>The standard backyard war.</span></button>
+      <button type="button" class="diffbtn" data-diff="hard"><b>Hard</b><span>Bigger, faster rivals who attack early and boldly. More creatures.</span></button>
+    </div>
+    <button type="button" class="btn ghost" id="diffCancel">Cancel</button>
+  </div>
+</div>
+
+<div class="updbar" id="updPop" hidden role="alertdialog" aria-labelledby="updTitle">
+  <div class="popbox">
+    <h2 id="updTitle">New version available</h2>
+    <p>A new version of Red Mound has been released.</p>
+    <p class="note" id="updNote" hidden>Reloading ends the match you're playing.</p>
+    <div class="row"><button type="button" class="btn" id="updReload">Reload</button><button type="button" class="btn ghost" id="updLater">Later</button></div>
+  </div>
+</div>
+
 <script>
 (() => {
   // ---------- constants ----------
@@ -656,6 +695,19 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     grower: { forage: 55, dig: 20, nurse: 20, defend: 5, raid: 0 },
     opportunist: { forage: 50, dig: 15, nurse: 15, defend: 10, raid: 10 }
   };
+  // difficulty: how strong the computer colonies and the yard are. Normal is the original game.
+  //   ants/food: each rival's starting ants and food; gather: food a rival gets per load
+  //   delay: days added to when rivals feel ready to attack (negative = sooner)
+  //   army: how big an army a rival wants before it marches; creature: gap between creatures
+  //   bonus: extra starting food for you
+  const DIFFS = {
+    easy: { label: 'Easy', ants: 6, food: 25, gather: 0.8, delay: 5, army: 1.3, creature: 1.25, bonus: 30 },
+    normal: { label: 'Normal', ants: 8, food: 40, gather: 1, delay: 0, army: 1, creature: 1, bonus: 0 },
+    hard: { label: 'Hard', ants: 11, food: 60, gather: 1.2, delay: -4, army: 0.8, creature: 0.8, bonus: 0 }
+  };
+  let diffKey = 'normal';
+  try { const v = localStorage.getItem('redmound-diff'); if (DIFFS[v]) diffKey = v; } catch (e) {}
+  const DF = () => DIFFS[(S && S.diff) || diffKey] || DIFFS.normal;
   const PLAYER_WEIGHTS = { forage: 50, dig: 15, nurse: 15, defend: 10, raid: 10 };
   const OUTPOST_WEIGHTS = { forage: 20, dig: 10, nurse: 15, defend: 45, raid: 10 };
   let homeMix = { ...PLAYER_WEIGHTS };   // your last home-mound mix, kept for the next match
@@ -706,7 +758,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   function newTeam(i) {
     const d = COLONY_DEFS[i];
     return {
-      id: i, alive: true, food: 40, weights: d.ai ? { ...AI_WEIGHTS[d.ai] } : { ...PLAYER_WEIGHTS },
+      id: i, alive: true, food: d.ai ? DIFFS[diffKey].food : 40 + DIFFS[diffKey].bonus, weights: d.ai ? { ...AI_WEIGHTS[d.ai] } : { ...PLAYER_WEIGHTS },
       knows: 1 << i, kills: 0, lost: 0, target: null, alarm: null, peak: 0, milestone: 0
     };
   }
@@ -719,16 +771,17 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       w: i === 0 ? { ...homeMix } : { ...AI_WEIGHTS[d.ai] }, made: zeroRoles(), retrain: null
     };
     addChamber(c);
-    for (let k = 0; k < 8; k++) { const a = makeAnt(c, false); c.ants.push(a); setRole(a, pickRole(c, c.w), c); }
+    const n0 = d.ai ? DIFFS[diffKey].ants : 8;
+    for (let k = 0; k < n0; k++) { const a = makeAnt(c, false); c.ants.push(a); setRole(a, pickRole(c, c.w), c); }
     for (let k = 0; k < 6; k++) c.brood.push({ t: rnd() * DAY * 2 });
     return c;
   }
   function newState() {
     const s = {
-      ver: 7, tick: 0, uid: 1, starts: COLONY_DEFS.map(d => [d.x, d.y]),
+      ver: 7, diff: diffKey, tick: 0, uid: 1, starts: COLONY_DEFS.map(d => [d.x, d.y]),
       teams: [0, 1, 2, 3].map(newTeam), colonies: [0, 1, 2, 3].map(newMound),
       foods: [], creatures: [], log: [], hist: [], rain: 0, marks: [], news: [], warn: null,
-      nextFood: 0, nextCreature: DAY * 3, over: null
+      nextFood: 0, nextCreature: DAY * 3 * DIFFS[diffKey].creature | 0, over: null
     };
     for (const c of s.colonies) for (let k = 0; k < 3; k++) spawnFood(s, c);
     return s;
@@ -1152,7 +1205,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   function deposit(c, a) {
     if (!a.carry) return;
     const T = S.teams[a.t];
-    T.food = Math.min(storage(T), T.food + a.carry); a.carry = 0;
+    T.food = Math.min(storage(T), T.food + a.carry * (a.t === 0 ? 1 : DF().gather)); a.carry = 0;
     if (a.t === 0) Snd.play('food');
   }
   const antDmg = a => (isFighter(a) ? (a.major ? 0.06 : 0.03) : 0.015);
@@ -1433,7 +1486,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (!mine.length) return;
     let N = 0, raid = 0;
     for (const c of mine) { N += c.ants.length; raid += c.raiders; }
-    const day = s.tick / DAY, ai = COLONY_DEFS[T.id].ai;
+    // on Easy rivals act as if the match were younger, on Hard older; they also want bigger or smaller armies
+    const D = DF(), day = s.tick / DAY - D.delay, ai = COLONY_DEFS[T.id].ai, army = n => Math.round(n * D.army);
     if (ai === 'grower') T.weights = N < 120 ? { ...AI_WEIGHTS.grower } : { forage: 50, dig: 10, nurse: 15, defend: 10, raid: 15 };
     if (mine.some(c => s.tick - c.underAttack < 400)) { T.target = null; return; }
     if (T.target) {
@@ -1452,14 +1506,14 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const weakest = () => rivals.reduce((a, b) => (strength(b) < strength(a) ? b : a));
     const nearest = () => rivals.reduce((a, b) => (dist(b) < dist(a) ? b : a));
     let pick = null;
-    if (ai === 'raider' && day >= 15 && raid >= 22) pick = nearest();
-    else if (ai === 'grower' && N >= 120 && raid >= 25) pick = weakest();
-    else if (ai === 'opportunist' && day >= 13 && raid >= 20) {
+    if (ai === 'raider' && day >= 15 && raid >= army(22)) pick = nearest();
+    else if (ai === 'grower' && N >= 120 && raid >= army(25)) pick = weakest();
+    else if (ai === 'opportunist' && day >= 13 && raid >= army(20)) {
       const busy = rivals.find(o => s.tick - o.underAttack < 300);
       pick = busy || (strength(weakest()) < N * 0.8 ? weakest() : null);
     }
     // only march on a mound the army can plausibly take
-    if (pick && raid < (pick.defenders + pick.raiders * 0.5 + pick.insideN * 0.5) * Math.max(0.55, 1.3 - day / 50)) pick = null;   // bolder as the match drags on
+    if (pick && raid < (pick.defenders + pick.raiders * 0.5 + pick.insideN * 0.5) * D.army * Math.max(0.55, 1.3 - Math.max(0, day) / 50)) pick = null;   // bolder as the match drags on
     if (pick) {
       T.target = { type: 'colony', id: pick.id };
       const P = s.teams[0];
@@ -1757,7 +1811,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     }
     if (s.tick >= s.nextCreature) {
       if (s.creatures.length < 2) spawnCreature(s);
-      s.nextCreature = s.tick + DAY * (2 + rnd() * 2) | 0;
+      s.nextCreature = s.tick + DAY * (2 + rnd() * 2) * DF().creature | 0;
     }
     for (let i = s.foods.length - 1; i >= 0; i--) {
       const f = s.foods[i];
@@ -2940,6 +2994,11 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     explore(S);
     cam.x = S.colonies[0].nx; cam.y = S.colonies[0].ny + 10; cam.z = 4; clampCam();
     $('overlay').hidden = true;
+    showDiff();
+  }
+  function showDiff() {
+    const k = (S && S.diff) || 'normal', t = $('diffTag');
+    t.textContent = DIFFS[k].label; t.className = 'difftag ' + k;
   }
 
 
@@ -3526,11 +3585,27 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   $('screens').addEventListener('pointerdown', wakeSound);
   $('toMenu').addEventListener('click', ev => { ev.stopPropagation(); wakeSound(); showScreen('menu'); });
   $('splash').addEventListener('click', () => { wakeSound(); showScreen('menu'); });
-  $('mNew').addEventListener('click', () => { restart(); matchLive = true; showScreen('game'); });
+  // New Game asks for a difficulty first and remembers the last one picked
+  function openDiffPick() {
+    document.querySelectorAll('#diffPick .diffbtn').forEach(b => b.classList.toggle('last', b.dataset.diff === diffKey));
+    $('diffPick').hidden = false;
+    const b = document.querySelector(`#diffPick .diffbtn[data-diff="${diffKey}"]`);
+    if (b) b.focus();
+  }
+  document.querySelectorAll('#diffPick .diffbtn').forEach(b => b.addEventListener('click', () => {
+    diffKey = b.dataset.diff;
+    try { localStorage.setItem('redmound-diff', diffKey); } catch (e) {}
+    $('diffPick').hidden = true;
+    restart(); matchLive = true; showScreen('game');
+  }));
+  $('diffCancel').addEventListener('click', () => { $('diffPick').hidden = true; });
+  $('diffPick').addEventListener('click', ev => { if (ev.target === $('diffPick')) $('diffPick').hidden = true; });
+  $('diffPick').addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.stopPropagation(); $('diffPick').hidden = true; } });
+  $('mNew').addEventListener('click', openDiffPick);
   $('mResume').addEventListener('click', () => showScreen('game'));
   $('mTut').addEventListener('click', () => { tutPage = 0; showScreen('tut'); });
   $('tutBack').addEventListener('click', () => showTutPage(tutPage - 1));
-  $('tutNext').addEventListener('click', () => { if (tutPage === TUT.length - 1) { restart(); matchLive = true; showScreen('game'); } else showTutPage(tutPage + 1); });
+  $('tutNext').addEventListener('click', () => { if (tutPage === TUT.length - 1) openDiffPick(); else showTutPage(tutPage + 1); });
   $('tutSkip').addEventListener('click', () => showScreen('menu'));
   $('menuBtn').addEventListener('click', () => showScreen('menu'));
   $('mMute').addEventListener('click', () => { Snd.init(); Snd.setMuted(!Snd.muted); if (!Snd.muted && menuOpen) setTimeout(() => Snd.musicStart(), 60); syncSound(); });
@@ -3572,6 +3647,54 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   }
   function resize() { sizeField(); sizeNest(); }
 
+  // ---------- new version check ----------
+  // The site is static, so the page fetches its own index.html now and then (skipping every cache)
+  // and compares a fingerprint with the copy it booted from. Any push to the site changes it.
+  const UPDATE_EVERY = 5 * 60 * 1000, SNOOZE = 30 * 60 * 1000;
+  let bootPrint = null, updFound = false, snoozeUntil = 0, lastCheck = 0;
+  function fingerprint(t) {
+    let h = 2166136261;
+    for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(36) + ':' + t.length;
+  }
+  // the page we're running says when it was published; a newer date on the live copy means an update
+  const bootLM = Date.parse(document.lastModified) || 0;
+  async function fetchLive() {
+    const u = new URL(location.href); u.hash = ''; u.searchParams.set('v', Date.now());
+    const r = await fetch(u.href, { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return { lm: Date.parse(r.headers.get('last-modified') || '') || 0, print: fingerprint(await r.text()) };
+  }
+  function showUpdate() {
+    if (Date.now() < snoozeUntil) return;
+    $('updNote').hidden = !(matchLive && S && !S.over);
+    $('updPop').hidden = false;
+  }
+  async function checkForUpdate() {
+    if (updFound) { showUpdate(); return; }
+    lastCheck = Date.now();
+    try {
+      const L = await fetchLive();
+      let newer = L.lm && bootLM ? L.lm > bootLM + 2000 : false;
+      if (!bootPrint) bootPrint = L.print;
+      else if (L.print !== bootPrint && (!L.lm || L.lm > bootLM)) newer = true;   // changed since we first looked
+      if (newer) { updFound = true; showUpdate(); }
+    } catch (e) {}   // offline or a blip: try again next time
+  }
+  function watchForUpdates() {
+    if (!/^https?:$/.test(location.protocol) || window.claude?.hot) return;   // only on the website
+    // tidy away the cache-busting tag a Reload adds to the address
+    try { const u = new URL(location.href); if (u.searchParams.has('v')) { u.searchParams.delete('v'); history.replaceState(null, '', u.href); } } catch (e) {}
+    checkForUpdate();
+    setInterval(checkForUpdate, UPDATE_EVERY);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastCheck > 60000) checkForUpdate(); });
+  }
+  $('updReload').addEventListener('click', () => {
+    const u = new URL(location.href); u.searchParams.set('v', Date.now());
+    location.replace(u.href);
+  });
+  $('updLater').addEventListener('click', () => { $('updPop').hidden = true; snoozeUntil = Date.now() + SNOOZE; });
+
   function start(data) {
     buildNav(); buildYard();
     if (data && data.S && (data.S.ver === 6 || data.S.ver === 7) && data.ph && data.fog) {
@@ -3586,7 +3709,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       if (H) homeMix = { ...H.w }; ph = data.ph.map(a => Float32Array.from(a)); fog = data.fog.map(a => Uint8Array.from(a)); speed = data.speed ?? 1; tool = data.tool === 'trail' ? 'trail' : 'command'; logDirty = true;
       if (data.cam) Object.assign(cam, data.cam);
     } else restart();
-    syncSliders(); setSpeed(speed); syncSound();
+    syncSliders(); setSpeed(speed); syncSound(); showDiff(); watchForUpdates();
     document.querySelectorAll('#tools button[data-tool]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.tool === tool)));
     resize();
     window.addEventListener('resize', resize);
