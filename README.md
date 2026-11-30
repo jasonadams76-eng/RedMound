@@ -13,6 +13,18 @@ The game opens on a splash screen with the theme music, then a menu where you ca
 - **Normal:** the standard game.
 - **Hard:** rivals start with more ants and food, gather about 20% faster, attack about 4 days sooner with smaller armies, and creatures come more often.
 
+## Multiplayer
+
+Up to four people can play online, each running one colony. Choose **Multiplayer** on the main menu:
+
+- **Host a game** gives you a room code like ANT-K7Q2. Friends choose Multiplayer, type the code and click **Join**.
+- In the lobby each player takes a colony. The host sets every other colony to **Open**, **Computer** or **Empty**, picks the difficulty for the computer colonies, and clicks **Start match**. Open colonies that nobody took are run by the computer.
+- The host's browser runs the match, and everyone sees only what their own colony can see. Only the host can pause or change the speed.
+- If a player drops out, the computer runs their colony until they rejoin with the same code. If the host leaves, the match ends for everyone.
+- A player whose colony is wiped out can keep watching the whole yard until the match ends.
+
+Players connect browser to browser through [PeerJS](https://peerjs.com/) and its free public connection service, so there is no server to run. Some strict work or school networks block these connections.
+
 When you play on the website and a new version is pushed, a popup offers a **Reload** button to load it (checked every 5 minutes and when you return to the tab). Little ants crawl through the tunnels in the menu picture. The Menu button or Esc pauses a match and opens the menu, and the end-of-match screen has a Return to Main Menu button.
 
 ## How to play

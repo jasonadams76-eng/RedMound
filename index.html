@@ -368,6 +368,28 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 .offermenu .ofbtn { background: #8a6a1e; }
 .offermenu .ofbtn:disabled { background: var(--loam-3); }
 .ofx { position: absolute; top: 6px; right: 6px; background: none; border: 0; color: var(--dust); cursor: pointer; font-size: 14px; }
+#speed button:disabled { opacity: 0.45; cursor: not-allowed; }
+.mbtn.multi { background: linear-gradient(#5d7a3a, #34481f); border-color: #8fb35e; }
+.mpbox { width: min(480px, 100%); max-height: calc(100dvh - 32px); overflow: auto; }
+.mpbox #mpStart { display: flex; flex-direction: column; gap: 10px; }
+.mpbox #mpStart[hidden], .mpbox #mpLobby[hidden] { display: none; }
+.mpbox #mpLobby { display: flex; flex-direction: column; gap: 10px; }
+.mpfield { display: flex; align-items: center; gap: 10px; color: var(--dust); font-size: 13px; }
+.mpfield input, .mpfield select, .mpjoin input { font: 14px var(--font-body); color: var(--bone); background: var(--loam); border: 1px solid var(--loam-3); border-radius: 7px; padding: 7px 9px; }
+.mpfield input { flex: 1; }
+.mpjoin { display: flex; gap: 8px; }
+.mpjoin input { flex: 1; text-transform: uppercase; letter-spacing: 0.12em; font-family: var(--font-data); }
+.mpcode { display: flex; align-items: center; gap: 10px; color: var(--dust) !important; }
+.mpcode b { font: 700 22px var(--font-data); letter-spacing: 0.12em; color: var(--amber); }
+.mpcode .btn { padding: 5px 10px; font-size: 12px; }
+.mpslots { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mpslots li { display: flex; align-items: center; gap: 10px; background: var(--loam); border: 1px solid var(--loam-3); border-radius: 8px; padding: 7px 10px; }
+.mpslots .sw { width: 14px; height: 14px; border-radius: 50%; border: 2px solid; flex: none; }
+.mpslots b { min-width: 52px; }
+.mpslots .who { flex: 1; color: var(--dust); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mpslots .who.me { color: var(--amber); }
+.mpslots select { font: 13px var(--font-body); color: var(--bone); background: var(--loam-2); border: 1px solid var(--loam-3); border-radius: 6px; padding: 4px 6px; }
+.mpslots .btn { padding: 5px 10px; font-size: 12px; }
 .updbar { position: fixed; z-index: 90; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(460px, calc(100% - 24px)); }
 /* splash and menu use full pictures; the page fits them to the screen and blurs a copy behind */
 .imgscr { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; overflow: auto; background: #120b07; padding: 0; height: auto; width: auto; }
@@ -478,6 +500,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         <p>Spiders, beetles and centipedes guard big prizes. Foragers flee them, but soldiers can bring them down. A red X marks where one killed your ants.</p>
         <p>Wipe out a mound, hold it with raiders for a day, and a young queen moves in as your outpost.</p>
         <p>Right-click a wild creature to <b>attack</b> it or <b>offer it food</b>: about half the time it joins your raiders. <b>Patrol</b> (P) rings your selected raiders around the nearest of your mounds to guard your workers.</p>
+        <p><b>Multiplayer:</b> from the main menu, one player hosts and shares the room code, and friends join with it. Each player runs a colony and the computer can run the rest. The host controls pause and speed. If someone drops out, the computer takes over their colony until they rejoin with the same code.</p>
         <p class="keys">Space pause · 1 2 3 speed · + − zoom · arrows pan · A all raiders · P patrol · R release · Esc clear</p>
         <button type="button" class="btn" id="helpClose">Got it</button>
       </div>
@@ -568,6 +591,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       <div class="menuPanel">
         <button type="button" class="mbtn resume" id="mResume" hidden>Resume</button>
         <button type="button" class="mbtn new" id="mNew">New Game</button>
+        <button type="button" class="mbtn multi" id="mMulti">Multiplayer</button>
         <button type="button" class="mbtn how" id="mTut">How to Play</button>
         <div class="menuSound">
           <button type="button" class="msnd" id="mMute" aria-label="Mute">🔊</button>
@@ -604,6 +628,26 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   </div>
 </div>
 
+<div class="popup" id="mpPop" hidden role="dialog" aria-modal="true" aria-labelledby="mpTitle">
+  <div class="popbox mpbox">
+    <h2 id="mpTitle">Multiplayer</h2>
+    <div id="mpStart">
+      <p>Play online with friends. One player hosts and shares a room code; everyone else joins with it. Each player runs one colony, and the computer can run the rest.</p>
+      <label class="mpfield">Your name <input id="mpName" maxlength="16" autocomplete="nickname" placeholder="Player"></label>
+      <button type="button" class="btn" id="mpHost">Host a game</button>
+      <div class="mpjoin"><input id="mpCode" maxlength="9" placeholder="Room code" autocomplete="off" aria-label="Room code" spellcheck="false"><button type="button" class="btn" id="mpJoin">Join</button></div>
+    </div>
+    <div id="mpLobby" hidden>
+      <p class="mpcode">Room code <b id="mpCodeShow"></b> <button type="button" class="btn ghost" id="mpCopy">Copy</button></p>
+      <ul class="mpslots" id="mpSlots"></ul>
+      <label class="mpfield" id="mpDiffRow">Computer colonies <select id="mpDiff"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
+      <button type="button" class="btn" id="mpGo">Start match</button>
+    </div>
+    <p class="note" id="mpMsg" aria-live="polite"></p>
+    <button type="button" class="btn ghost" id="mpBack">Leave</button>
+  </div>
+</div>
+
 <div class="updbar" id="updPop" hidden role="alertdialog" aria-labelledby="updTitle">
   <div class="popbox">
     <h2 id="updTitle">New version available</h2>
@@ -634,7 +678,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 
   // each entry is both a colony (team) and the mound slot it starts in
   const COLONY_DEFS = [
-    { name: 'Your colony', short: 'You', x: 270, y: 95, head: '#c9562c', major: '#b8441f', body: '#5a2a16', dot: '#ff6a3d', ai: null },
+    { name: 'Red colony', short: 'Red', x: 270, y: 95, head: '#c9562c', major: '#b8441f', body: '#5a2a16', dot: '#ff6a3d', ai: 'opportunist' },
     { name: 'Black colony', short: 'Black', x: 548, y: 122, head: '#4a4d5e', major: '#383b4a', body: '#15161e', dot: '#101018', ai: 'raider' },
     { name: 'Gold colony', short: 'Gold', x: 132, y: 328, head: '#d4a93c', major: '#c09228', body: '#6b5216', dot: '#ffd23f', ai: 'grower' },
     { name: 'Blue colony', short: 'Blue', x: 505, y: 330, head: '#7aa6cf', major: '#5f8db8', body: '#24405c', dot: '#8fd0ff', ai: 'opportunist' }
@@ -690,22 +734,24 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         if (o.alive && o.team === T.id) { T.knows |= 1 << o.id; continue; }
         if (F[fogIdx(o.nx, o.ny)] || F[fogIdx(o.nx + 10, o.ny)] || F[fogIdx(o.nx - 10, o.ny)] || F[fogIdx(o.nx, o.ny + 10)] || F[fogIdx(o.nx, o.ny - 10)]) {
           T.knows |= 1 << o.id;
-          if (T.id === 0) {
-            log(o.alive ? `Scouts found the ${COLONY_DEFS[o.team].name}'s ${o.id === o.team ? 'mound' : 'outpost'}.` : 'Scouts found an empty mound. Hold it with raiders and a young queen can move in.', 'alert');
-            Snd.play('found');
-          } else if (o.alive && o.team === 0 && knowsTeam(s.teams[0], T.id)) log(`The ${COLONY_DEFS[T.id].name} has found one of your mounds.`, 'bad');
+          tell(T.id, o.alive ? `Scouts found the ${COLONY_DEFS[o.team].name}'s ${o.id === o.team ? 'mound' : 'outpost'}.` : 'Scouts found an empty mound. Hold it with raiders and a young queen can move in.', 'alert', 'found');
+          if (o.alive && isHum(o.team) && knowsTeam(s.teams[o.team], T.id)) tell(o.team, `The ${COLONY_DEFS[T.id].name} has found one of your mounds.`, 'bad');
         }
       }
     }
   }
-  function computeSeen(s) {
-    seen.fill(0);
+  // what colony t can see right now (the player on this screen, or any colony when hosting)
+  function computeSeen(s, grid = seen, t = ME) {
+    // a player whose colony has fallen in a match with others still going watches the whole yard
+    if (grid === seen && spectating()) { grid.fill(1); return; }
+    grid.fill(0);
     for (const c of s.colonies) {
-      if (c.alive && c.team === 0) markCircle(seen, c.nx, c.ny, 6);
-      for (const a of c.ants) if (a.t === 0 && !a.inside) markCircle(seen, a.x, a.y, 3);
+      if (c.alive && c.team === t) markCircle(grid, c.nx, c.ny, 6);
+      for (const a of c.ants) if (a.t === t && !a.inside) markCircle(grid, a.x, a.y, 3);
     }
-    for (const k of s.creatures) if (k.ally) markCircle(seen, k.x, k.y, 5);
+    for (const k of s.creatures) if (k.ally && k.t === t) markCircle(grid, k.x, k.y, 5);
   }
+  const spectating = () => !!(S && S.multi && S.teams[ME] && !S.teams[ME].alive && !S.over);
 
   const AI_LABEL = { raider: 'Raider', grower: 'Grower', opportunist: 'Opportunist' };
   const AI_WEIGHTS = {
@@ -760,49 +806,64 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   };
 
   let S = null;
+  // ME: the colony this screen plays. VIEW: whose point of view a message is being written from
+  // ("your colony" means VIEW's colony). In single player both are 0 (Red).
+  let ME = 0, VIEW = 0;
+  // multiplayer connection state. role: null (single player), 'host' (runs the match) or 'guest'
+  const NET = { role: null, peer: null, conn: null, conns: new Map(), code: '', slots: null, mySlot: 0, out: [null, null, null, null], inMatch: false, snapAt: 0, snapGap: 100, lastSend: 0, lastPh: 0, lastPaint: 0, antMap: new Map(), kMap: new Map(), orders: new Map() };
+  const isHum = t => (S && S.human ? !!S.human[t] : t === 0);
+  const humans = () => [0, 1, 2, 3].filter(isHum);
   let speed = 1, tool = 'command';
   let ph = [];            // scent trails, one grid per mound
-  let fightHits = 0;      // player fights this frame, for sound
   const fieldCache = new Map();   // walking-distance fields toward places raiders were sent
 
   // ---------- state ----------
+  let nextAid = 1;        // every ant has its own id, so players on other screens can name the ones they command
   function makeAnt(c, major) {
     return {
-      c: c.id, t: c.team, x: c.nx, y: c.ny, a: rnd() * TAU, role: 'nurse', inside: true, shelter: false,
+      id: nextAid++, c: c.id, t: c.team, x: c.nx, y: c.ny, a: rnd() * TAU, role: 'nurse', inside: true, shelter: false,
       state: 'search', carry: 0, trail: 0, age: 0, lost: 0,
       life: (18 + rnd() * 14) * DAY | 0, hp: major ? 6 : 3, major: !!major,
       px: 0, py: 0, hasP: false, hitBy: -1, order: null
     };
   }
-  function newTeam(i) {
+  // humans get the player's start (food bonus on Easy); computer colonies get the difficulty's start
+  function newTeam(i, hum) {
     const d = COLONY_DEFS[i];
     return {
-      id: i, alive: true, food: d.ai ? DIFFS[diffKey].food : 40 + DIFFS[diffKey].bonus, weights: d.ai ? { ...AI_WEIGHTS[d.ai] } : { ...PLAYER_WEIGHTS },
+      id: i, alive: true, food: hum ? 40 + DIFFS[diffKey].bonus : DIFFS[diffKey].food, weights: hum ? { ...PLAYER_WEIGHTS } : { ...AI_WEIGHTS[d.ai] },
       knows: 1 << i, kills: 0, lost: 0, target: null, alarm: null, peak: 0, milestone: 0
     };
   }
-  function newMound(i) {
+  function newMound(i, hum) {
     const d = COLONY_DEFS[i];
     const c = {
       id: i, team: i, alive: true, nx: d.x, ny: d.y, queenHp: 100, dig: 0, rooms: 1, chambers: [],
       ants: [], brood: [], insideN: 0, defenders: 0, raiders: 0, underAttack: -9999, assaulted: -9999,
       threat: 0, claim: null, killer: -1, qWarn: false,
-      w: i === 0 ? { ...homeMix } : { ...AI_WEIGHTS[d.ai] }, made: zeroRoles(), retrain: null
+      w: hum ? (i === ME ? { ...homeMix } : { ...PLAYER_WEIGHTS }) : { ...AI_WEIGHTS[d.ai] }, made: zeroRoles(), retrain: null
     };
     addChamber(c);
-    const n0 = d.ai ? DIFFS[diffKey].ants : 8;
+    const n0 = hum ? 8 : DIFFS[diffKey].ants;
     for (let k = 0; k < n0; k++) { const a = makeAnt(c, false); c.ants.push(a); setRole(a, pickRole(c, c.w), c); }
     for (let k = 0; k < 6; k++) c.brood.push({ t: rnd() * DAY * 2 });
     return c;
   }
-  function newState() {
+  // human[i]: a person plays colony i. empty[i]: nobody does, and its mound starts abandoned.
+  function newState(human = [true, false, false, false], empty = [false, false, false, false]) {
     const s = {
       ver: 7, diff: diffKey, tick: 0, uid: 1, starts: COLONY_DEFS.map(d => [d.x, d.y]),
-      teams: [0, 1, 2, 3].map(newTeam), colonies: [0, 1, 2, 3].map(newMound),
-      foods: [], creatures: [], log: [], hist: [], rain: 0, marks: [], news: [], warn: null,
+      human: human.slice(), empty: empty.slice(), multi: false,
+      teams: [0, 1, 2, 3].map(i => newTeam(i, human[i])), colonies: [0, 1, 2, 3].map(i => newMound(i, human[i])),
+      foods: [], creatures: [], log: [], hist: [], rain: 0, marks: [], news: [], warns: [null, null, null, null],
       nextFood: 0, nextCreature: DAY * 3 * DIFFS[diffKey].creature | 0, over: null
     };
-    for (const c of s.colonies) for (let k = 0; k < 3; k++) spawnFood(s, c);
+    for (let i = 0; i < 4; i++) if (empty[i]) {
+      const c = s.colonies[i], T = s.teams[i];
+      c.alive = false; c.queenHp = 0; c.ants = []; c.brood = [];
+      T.alive = false; T.empty = true;
+    }
+    for (const c of s.colonies) if (c.alive) for (let k = 0; k < 3; k++) spawnFood(s, c);
     return s;
   }
 
@@ -999,16 +1060,45 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   }
 
 
+  // the log on this screen
   function log(text, cls) {
     if (!S) return;
     S.log.unshift({ d: Math.floor(S.tick / DAY) + 1, text, cls: cls || '' });
     if (S.log.length > 60) S.log.pop();
     logDirty = true;
   }
-  const teamName = t => (t === 0 ? 'your colony' : `the ${COLONY_DEFS[t].name}`);
-  const TeamName = t => (t === 0 ? 'Your colony' : `The ${COLONY_DEFS[t].name}`);
+  // ---------- news for one colony's player ----------
+  // msg is a function so that "your colony" is written from that player's point of view.
+  // The player on this screen hears it now; a player on another screen gets it in the next update.
+  function tell(t, msg, cls, snd) {
+    if (!S || !isHum(t)) return;
+    const pv = VIEW; VIEW = t;
+    const text = typeof msg === 'function' ? msg() : msg;
+    VIEW = pv;
+    if (t === ME) { log(text, cls); if (snd) Snd.play(snd); }
+    else { const o = outFor(t); if (o) { o.log.push({ d: Math.floor(S.tick / DAY) + 1, text, cls: cls || '' }); if (snd) o.sfx.push(snd); } }
+  }
+  const tellAll = (msg, cls, snd) => { for (const t of humans()) tell(t, msg, cls, snd); };
+  function sfx(t, name) {
+    if (!isHum(t)) return;
+    if (t === ME) Snd.play(name);
+    else { const o = outFor(t); if (o) o.sfx.push(name); }
+  }
+  function tToast(t, msg, x, y, kind) {
+    if (!isHum(t)) return;
+    const pv = VIEW; VIEW = t;
+    const text = typeof msg === 'function' ? msg() : msg;
+    VIEW = pv;
+    if (t === ME) toast(text, x, y, kind);
+    else { const o = outFor(t); if (o) o.toast.push([text, x, y, kind]); }
+  }
+  // fights involving each colony, for the clash of mandibles you hear
+  const fights = [0, 0, 0, 0];
+  const fight = t => { if (t >= 0 && t < 4) fights[t]++; };
+  const teamName = t => (t === VIEW ? 'your colony' : `the ${COLONY_DEFS[t].name}`);
+  const TeamName = t => (t === VIEW ? 'Your colony' : `The ${COLONY_DEFS[t].name}`);
   const isHome = c => c.id === c.team;
-  const moundLabel = c => (!c.alive ? 'the empty mound' : c.team === 0 ? (isHome(c) ? 'your home mound' : 'your outpost') : `the ${COLONY_DEFS[c.team].name}'s ${isHome(c) ? 'mound' : 'outpost'}`);
+  const moundLabel = c => (!c.alive ? 'the empty mound' : c.team === VIEW ? (isHome(c) ? 'your home mound' : 'your outpost') : `the ${COLONY_DEFS[c.team].name}'s ${isHome(c) ? 'mound' : 'outpost'}`);
   // a rough place name for a spot in the yard
   function whereIs(x, y) {
     let best = null, bd = 45 * 45;
@@ -1035,7 +1125,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   // the job mix a mound is raising right now
   function mixFor(c, s) {
     const T = s.teams[c.team];
-    let w = c.team === 0 ? c.w : T.weights;
+    let w = isHum(c.team) ? c.w : T.weights;
     if (T.digFull && w.dig) w = to100(w, 'dig');
     return w;
   }
@@ -1062,7 +1152,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   // one ant at a time learns a new job
   function trainStep(c, s, cnt) {
     const T = s.teams[c.team];
-    if (c.team !== 0) {
+    if (!isHum(c.team)) {
       const w = mixFor(c, s), tgt = splitBy(w, c.ants.length);
       let hi = null, lo = null;
       for (const r of ROLES) {
@@ -1085,7 +1175,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (to && from && retrainOne(c, from, to)) { P.from[from]--; P.to[to]--; cnt[from]--; cnt[to]++; }
     if (!ROLES.some(r => P.from[r] > 0) || !ROLES.some(r => P.to[r] > 0)) {
       c.retrain = null;
-      log(`Retraining is done at ${moundLabel(c)}.`);
+      tell(c.team, () => `Retraining is done at ${moundLabel(c)}.`);
       if (c.alive) tabsKey = '';
     }
   }
@@ -1224,8 +1314,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   function deposit(c, a) {
     if (!a.carry) return;
     const T = S.teams[a.t];
-    T.food = Math.min(storage(T), T.food + a.carry * (a.t === 0 ? 1 : DF().gather)); a.carry = 0;
-    if (a.t === 0) Snd.play('food');
+    T.food = Math.min(storage(T), T.food + a.carry * (isHum(a.t) ? 1 : DF().gather)); a.carry = 0;
+    sfx(a.t, 'food');
   }
   const antDmg = a => (isFighter(a) ? (a.major ? 0.06 : 0.03) : 0.015);
 
@@ -1259,7 +1349,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       M.queenHp -= dmg * 0.4 * Math.min(1, 0.2 + s.tick / DAY / 50);   // the queen is deep in her chamber, and young mounds are hard to crack
       M.killer = a.t;
     }
-    if (a.t === 0 || M.team === 0) fightHits++;
+    fight(a.t); fight(M.team);
   }
 
   // where a raider with a player order is headed; null once the order is done
@@ -1295,7 +1385,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (f && (f.o.x - M.nx) ** 2 + (f.o.y - M.ny) ** 2 < lim) { best = f.o; bd = f.d2; }
     for (const k of s.creatures) {
       if (k.ally && k.t === a.t) continue;
-      if (a.t === 0 && k.calm > s.tick) continue;
+      if (a.t === k.calmT && k.calm > s.tick) continue;
       const d = dist2(a, k);
       if (d < bd && (k.x - M.nx) ** 2 + (k.y - M.ny) ** 2 < lim) { bd = d; best = k; }
     }
@@ -1305,7 +1395,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   function patrolUpkeep(s) {
     const groups = new Map();
     const add = a => { if (a.order && a.order.k === 'patrol') { let g = groups.get(a.order.uid); if (!g) groups.set(a.order.uid, g = []); g.push(a); } };
-    for (const c of s.colonies) for (const a of c.ants) if (a.t === 0) add(a);
+    for (const c of s.colonies) for (const a of c.ants) add(a);
     for (const k of s.creatures) if (k.ally) add(k);
     for (const g of groups.values()) {
       // keep everyone roughly where they stand on the ring: sort by angle around the mound
@@ -1318,8 +1408,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   const ringAngle = (a, M, rot) => ((Math.atan2(a.y - M.ny, a.x - M.nx) - rot) % TAU + TAU) % TAU;
 
   // a raider carrying your food offer has reached the creature: does it join you?
-  function resolveOffer(s, k, o) {
-    const D = CREATURES[k.type], P = s.teams[0];
+  function resolveOffer(s, k, o, t) {
+    const D = CREATURES[k.type], P = s.teams[t];
     k.offered = true; k.calm = 0;
     const clear = () => {
       for (const c of s.colonies) for (const a of c.ants) if (a.order && a.order.k === 'creature' && a.order.id === k.id) a.order.offer = false;
@@ -1327,24 +1417,23 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     };
     if (P.food < D.offer) {
       clear();
-      log(`You no longer have the ${D.offer} food to offer the ${D.name}, so your raiders attack it.`, 'bad');
+      tell(t, `You no longer have the ${D.offer} food to offer the ${D.name}, so your raiders attack it.`, 'bad');
       return;
     }
     P.food -= D.offer;
     if (rnd() < 0.5) {
-      // it joins your army
-      k.ally = true; k.seen = true; k.t = 0; k.c = 0; k.role = 'raid'; k.major = true; k.order = null; k.hitBy = -1; k.lastKill = undefined;
+      // it joins that colony's army
+      k.ally = true; k.t = t; k.c = s.colonies[t].alive && s.colonies[t].team === t ? t : (s.colonies.find(c => c.alive && c.team === t) || { id: t }).id;
+      k.role = 'raid'; k.major = true; k.order = null; k.hitBy = -1; k.lastKill = undefined;
       const prize = s.foods.find(f => f.id === k.prizeId);
-      if (prize) { prize.guarded = false; prize.found = 1; }
+      if (prize) { prize.guarded = false; prize.found |= 1 << t; }
       k.prizeId = null;
       for (const c of s.colonies) for (const a of c.ants) if (a.order && a.order.k === 'creature' && a.order.id === k.id) a.order = null;
-      for (const T of s.teams) if (T.id === 0 && T.alarm && T.alarm.id === k.id) T.alarm = null;
-      log(`The ${D.name} ate your ${D.offer} food and joined your raiders! The food it was guarding is yours to take.`, 'alert');
-      Snd.play('found');
+      for (const T of s.teams) if (T.alarm && T.alarm.id === k.id) T.alarm = null;
+      tell(t, `The ${D.name} ate your ${D.offer} food and joined your raiders! The food it was guarding is yours to take.`, 'alert', 'found');
     } else {
       clear();
-      log(`The ${D.name} ate your ${D.offer} food and turned on your raiders. Fight it!`, 'bad');
-      Snd.play('horn');
+      tell(t, `The ${D.name} ate your ${D.offer} food and turned on your raiders. Fight it!`, 'bad', 'horn');
     }
   }
 
@@ -1370,7 +1459,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const foe = nearestAnt(a.x, a.y, fighter ? 14 : 1.6, a.t);
     if (foe && foe.d2 < 1.7) {
       foe.o.hp -= antDmg(a); foe.o.hitBy = a.t;
-      if (a.t === 0 || foe.o.t === 0) fightHits++;
+      fight(a.t); fight(foe.o.t);
       steerTo(a, foe.o.x, foe.o.y, 0.5);
       return;
     }
@@ -1378,14 +1467,14 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     let cr = null, cd = fighter ? 400 : 30;
     for (const k of s.creatures) {
       // your own recruited creatures are friends, and a creature you're offering food to is left in peace
-      if ((k.ally && k.t === a.t) || (a.t === 0 && k.calm > s.tick)) continue;
+      if ((k.ally && k.t === a.t) || (a.t === k.calmT && k.calm > s.tick)) continue;
       const d = dist2(a, k); if (d < cd) { cd = d; cr = k; }
     }
     if (cr && fighter) {
       const reach = CREATURES[cr.type].size + 1.2;
       if (cd < reach * reach) {
         cr.hp -= antDmg(a); cr.hitBy = a.t;
-        if (a.t === 0) fightHits++;
+        fight(a.t); if (cr.ally) fight(cr.t);
         steerTo(a, cr.x, cr.y, 0.5);
         return;
       }
@@ -1393,7 +1482,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (cr && !fighter && a.state !== 'enter') {
       // foragers can't fight a creature: run, and raise the alarm for the raiders
       T.alarm = { x: cr.x, y: cr.y, t: DAY * 0.6, id: cr.id };
-      if (a.t === 0 && !cr.warned) { cr.warned = true; log(`Foragers ran into a ${CREATURES[cr.type].name} ${whereIs(cr.x, cr.y)}! Raiders are answering the alarm.`, 'bad'); }
+      if (!((cr.warned || 0) & (1 << a.t))) { cr.warned = (cr.warned || 0) | (1 << a.t); tell(a.t, `Foragers ran into a ${CREATURES[cr.type].name} ${whereIs(cr.x, cr.y)}! Raiders are answering the alarm.`, 'bad'); }
       steerAngle(a, Math.atan2(a.y - cr.y, a.x - cr.x), 0.7);
       move(a, spd * 1.15);
       return;
@@ -1451,8 +1540,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
           if (g.hunt && a.order.offer) {
             // carrying a food offer: walk up peacefully
             const k = g.hunt, reach = CREATURES[k.type].size + 1.5;
-            k.calm = s.tick + 20;
-            if (d2 < reach * reach) { resolveOffer(s, k, a.order); return; }
+            k.calm = s.tick + 20; k.calmT = a.t;
+            if (d2 < reach * reach) { resolveOffer(s, k, a.order, a.t); return; }
             steerTo(a, g.x, g.y, 0.3); a.a += (rnd() - 0.5) * 0.2; move(a, spd);
             return;
           }
@@ -1522,7 +1611,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (best) {
       const r = foodR(best) + 0.5;
       if (bd < r * r) {
-        if (!(best.found & (1 << a.t)) && a.t === 0) log(`Scouts found ${FOOD_KINDS[best.kind].name} ${best.where}.`);
+        if (!(best.found & (1 << a.t))) tell(a.t, `Scouts found ${FOOD_KINDS[best.kind].name} ${best.where}.`);
         best.found |= 1 << a.t;
         const take = Math.min(best.amount, a.major ? 3 : 2);
         best.amount -= take; a.carry = take; a.lost = 0; a.trail = 1; a.state = 'return'; a.a += Math.PI;
@@ -1549,16 +1638,18 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   }
 
   // ---------- creatures ----------
+  // a creature killed one of a player's ants: mark the spot and tell that player
   function creatureKill(s, k, o) {
-    s.teams[0].lost++;
+    const t = o.t;
+    s.teams[t].lost++;
     k.lastKill = s.tick;
-    let m = s.marks.find(m => (m.x - o.x) ** 2 + (m.y - o.y) ** 2 < 49);
+    let m = s.marks.find(m => m.tm === t && (m.x - o.x) ** 2 + (m.y - o.y) ** 2 < 49);
     if (m) { m.n++; m.t = DAY / 2; m.x = (m.x + o.x) / 2; m.y = (m.y + o.y) / 2; }
-    else s.marks.push({ x: o.x, y: o.y, n: 1, t: DAY / 2, born: s.tick });
-    let n = s.news.find(n => n.id === k.id);
-    if (!n) { n = { id: k.id, type: k.type, n: 0, at: s.tick, x: o.x, y: o.y }; s.news.push(n); }
+    else s.marks.push({ x: o.x, y: o.y, n: 1, t: DAY / 2, born: s.tick, tm: t });
+    let n = s.news.find(n => n.id === k.id && n.tm === t);
+    if (!n) { n = { id: k.id, type: k.type, n: 0, at: s.tick, x: o.x, y: o.y, tm: t }; s.news.push(n); }
     n.n++; n.x = o.x; n.y = o.y;
-    Snd.play('death');
+    sfx(t, 'death');
   }
   function updateCreatures(s) {
     for (let i = s.creatures.length - 1; i >= 0; i--) {
@@ -1568,9 +1659,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         // one of your recruited creatures has fallen
         s.creatures.splice(i, 1); k.gone = true; sel.delete(k);
         addFood(s, k.x, k.y, D.body, 'carcass', 'where it fell');
-        const by = typeof k.hitBy === 'number' && k.hitBy > 0 ? k.hitBy : -1;
-        log(by > 0 ? `${TeamName(by)} killed your ${D.name}.` : `Your ${D.name} was killed.`, 'bad');
-        Snd.play('death');
+        const by = typeof k.hitBy === 'number' && k.hitBy >= 0 && k.hitBy !== k.t ? k.hitBy : -1;
+        tell(k.t, () => (by >= 0 ? `${TeamName(by)} killed your ${D.name}.` : `Your ${D.name} was killed.`), 'bad', 'death');
         for (const T of s.teams) if (T.target && T.target.type === 'creature' && T.target.id === k.id) T.target = null;
         continue;
       }
@@ -1581,19 +1671,18 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         if (prize) prize.guarded = false;
         addFood(s, k.x, k.y, D.body, 'carcass', 'where it fell');
         const by = typeof k.hitBy === 'number' && k.hitBy >= 0 ? k.hitBy : -1;
-        if (k.seen || by === 0) log(by >= 0 ? `${TeamName(by)} killed the ${D.name}. Its food is up for grabs.` : `The ${D.name} died.`, by === 0 ? 'alert' : '');
-        if (by === 0) Snd.play('slain');
+        for (const t of humans()) if (by === t || explored(t, k.x, k.y)) tell(t, () => (by >= 0 ? `${TeamName(by)} killed the ${D.name}. Its food is up for grabs.` : `The ${D.name} died.`), by === t ? 'alert' : '', by === t ? 'slain' : null);
         for (const T of s.teams) if (T.target && T.target.type === 'creature' && T.target.id === k.id) T.target = null;
         continue;
       }
       // while your raiders bring it food it leaves your ants alone
-      const near = nearestAnt(k.x, k.y, D.chase, k.calm > s.tick ? 0 : -1);
+      const near = nearestAnt(k.x, k.y, D.chase, k.calm > s.tick ? k.calmT : -1);
       const hd = Math.hypot(k.x - k.hx, k.y - k.hy);
       if (near && near.d2 < (D.reach + D.size * 0.5) ** 2) {
         const o = near.o;
         o.hp -= isFighter(o) ? D.dmg * 0.15 : D.dmg;   // soldiers are armored and sting back
         o.hitBy = 'creature';
-        if (o.hp <= 0 && o.t === 0 && !o.marked) { o.marked = true; creatureKill(s, k, o); }
+        if (o.hp <= 0 && isHum(o.t) && !o.marked) { o.marked = true; creatureKill(s, k, o); }
         steerTo(k, o.x, o.y, 0.4);
       } else if (near && hd < D.leash) {
         steerTo(k, near.o.x, near.o.y, 0.3); move(k, D.chaseSpeed);
@@ -1608,16 +1697,18 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   function allyStep(s, k, D) {
     const spd = D.chaseSpeed * 0.85;
     // anything hostile it can bite right now
-    const bite = nearestAnt(k.x, k.y, D.reach + D.size * 0.5, 0);
+    const T = k.t;
+    const bite = nearestAnt(k.x, k.y, D.reach + D.size * 0.5, T);
     let foeK = null;
-    for (const o of s.creatures) if (o !== k && !o.ally && !(o.calm > s.tick) && dist2(k, o) < (D.reach + D.size * 0.5 + CREATURES[o.type].size * 0.5) ** 2) { foeK = o; break; }
+    // wild creatures (unless its own colony is offering them food) and other players' creatures are fair game
+    for (const o of s.creatures) if (o !== k && !(o.ally && o.t === T) && !(o.calmT === T && o.calm > s.tick) && dist2(k, o) < (D.reach + D.size * 0.5 + CREATURES[o.type].size * 0.5) ** 2) { foeK = o; break; }
     if (bite) {
       const o = bite.o;
-      o.hp -= isFighter(o) ? D.dmg * 0.15 : D.dmg; o.hitBy = 0; fightHits++;
+      o.hp -= isFighter(o) ? D.dmg * 0.15 : D.dmg; o.hitBy = T; fight(T); fight(o.t);
       steerTo(k, o.x, o.y, 0.4);
       return;
     }
-    if (foeK) { foeK.hp -= D.dmg * 0.5; foeK.hitBy = 0; fightHits++; steerTo(k, foeK.x, foeK.y, 0.4); return; }
+    if (foeK) { foeK.hp -= D.dmg * 0.5; foeK.hitBy = T; fight(T); steerTo(k, foeK.x, foeK.y, 0.4); return; }
     const g = k.order ? orderGoal(s, k) : null;
     if (k.order && !g) k.order = null;
     if (g && g.patrol) {
@@ -1631,7 +1722,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (g) {
       const d2 = dist2(k, g);
       if (g.assault && d2 < 6) { assault(s, k, g.assault); k.a += (rnd() - 0.5) * 0.8; return; }
-      const foe = nearestAnt(k.x, k.y, D.chase, 0);
+      const foe = nearestAnt(k.x, k.y, D.chase, T);
       if (foe && (g.hold ? (foe.o.x - g.x) ** 2 + (foe.o.y - g.y) ** 2 < 144 : foe.d2 < 25)) steerTo(k, foe.o.x, foe.o.y, 0.4);
       else if (g.hunt) steerTo(k, g.x, g.y, 0.3);
       else if (g.hold && d2 < 12) { k.a += (rnd() - 0.5) * 0.5; move(k, D.speed * 0.4); return; }
@@ -1641,10 +1732,10 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       return;
     }
     // no orders: stay near your nearest mound and see off anything that comes close
-    const mine = s.colonies.filter(c => c.alive && c.team === 0);
+    const mine = s.colonies.filter(c => c.alive && c.team === T);
     if (!mine.length) { k.a += (rnd() - 0.5) * 0.4; move(k, D.speed); return; }
     const H = mine.reduce((p, q) => (dist2(k, { x: q.nx, y: q.ny }) < dist2(k, { x: p.nx, y: p.ny }) ? q : p));
-    const foe = nearestAnt(k.x, k.y, D.chase * 1.5, 0);
+    const foe = nearestAnt(k.x, k.y, D.chase * 1.5, T);
     const hd2 = (k.x - H.nx) ** 2 + (k.y - H.ny) ** 2;
     if (foe && hd2 < 40 * 40) { steerTo(k, foe.o.x, foe.o.y, 0.35); move(k, spd); }
     else if (hd2 > 20 * 20) { goTo(k, H.id, 0.3); move(k, spd); }
@@ -1658,7 +1749,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     let N = 0, raid = 0;
     for (const c of mine) { N += c.ants.length; raid += c.raiders; }
     // on Easy rivals act as if the match were younger, on Hard older; they also want bigger or smaller armies
-    const D = DF(), day = s.tick / DAY - D.delay, ai = COLONY_DEFS[T.id].ai, army = n => Math.round(n * D.army);
+    const D = DF(), day = s.tick / DAY - D.delay, ai = COLONY_DEFS[T.id].ai || 'opportunist', army = n => Math.round(n * D.army);
     if (ai === 'grower') T.weights = N < 120 ? { ...AI_WEIGHTS.grower } : { forage: 50, dig: 10, nurse: 15, defend: 10, raid: 15 };
     if (mine.some(c => s.tick - c.underAttack < 400)) { T.target = null; return; }
     if (T.target) {
@@ -1687,12 +1778,13 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (pick && raid < (pick.defenders + pick.raiders * 0.5 + pick.insideN * 0.5) * D.army * Math.max(0.55, 1.3 - Math.max(0, day) / 50)) pick = null;   // bolder as the match drags on
     if (pick) {
       T.target = { type: 'colony', id: pick.id };
-      const P = s.teams[0];
-      if (pick.team === 0) {
-        s.warn = { id: pick.id, team: T.id, n: raid, t: s.tick };
-        log(knowsTeam(P, T.id) ? `${TeamName(T.id)} is marching ${raid} raiders on ${moundLabel(pick)}!` : `Scouts report an army of rival ants heading for ${moundLabel(pick)}!`, 'bad');
-        Snd.play('horn');
-      } else if (knowsTeam(P, T.id) && (P.knows & (1 << pick.id))) log(`${TeamName(T.id)} is attacking ${moundLabel(pick)}.`);
+      for (const h of humans()) {
+        const P = s.teams[h];
+        if (pick.team === h) {
+          s.warns[h] = { id: pick.id, team: T.id, n: raid, t: s.tick };
+          tell(h, () => (knowsTeam(P, T.id) ? `${TeamName(T.id)} is marching ${raid} raiders on ${moundLabel(pick)}!` : `Scouts report an army of rival ants heading for ${moundLabel(pick)}!`), 'bad', 'horn');
+        } else if (knowsTeam(P, T.id) && (P.knows & (1 << pick.id))) tell(h, () => `${TeamName(T.id)} is attacking ${moundLabel(pick)}.`);
+      }
     }
   }
 
@@ -1720,22 +1812,22 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
               a.inside = false; a.x = c.nx + (rnd() - 0.5); a.y = c.ny + (rnd() - 0.5); a.a = rnd() * TAU;
               a.state = 'search'; a.to = M.id; k++;
             }
-            if (k && c.team === 0 && !c.digSent) { c.digSent = true; log(`${isHome(c) ? 'Your home mound' : 'An outpost'} has every chamber dug, so its diggers are heading to ${moundLabel(M)} to dig there.`); }
+            if (k && !c.digSent) { c.digSent = true; tell(c.team, () => `${isHome(c) ? 'Your home mound' : 'An outpost'} has every chamber dug, so its diggers are heading to ${moundLabel(M)} to dig there.`); }
           }
         }
         const full = !s.colonies.some(o => o.alive && o.team === c.team && o.rooms < MAXROOMS);
         if (full && !T.digFull) {
           T.digFull = true;
-          if (c.team === 0) {
-            for (const o of s.colonies) if (o.alive && o.team === 0 && o.w.dig) { o.w = to100(o.w, 'dig'); o.made = zeroRoles(); }
-            log('Every nest you own is fully dug. Diggers are retraining into other jobs.', 'alert');
+          if (isHum(c.team)) {
+            for (const o of s.colonies) if (o.alive && o.team === c.team && o.w.dig) { o.w = to100(o.w, 'dig'); o.made = zeroRoles(); }
+            tell(c.team, 'Every nest you own is fully dug. Diggers are retraining into other jobs.', 'alert');
             tabsKey = '';
           }
         } else if (!full && T.digFull) {
           T.digFull = false;
-          if (c.team === 0) { log('One of your mounds has room to dig again. The Diggers slider is unlocked.'); tabsKey = ''; }
+          tell(c.team, 'One of your mounds has room to dig again. The Diggers slider is unlocked.'); tabsKey = '';
         }
-        if (full && c.team === 0) retrainDiggers(c, cnt);
+        if (full && isHum(c.team)) retrainDiggers(c, cnt);
         // how many enemy fighters are close to this mound
         let n = 0;
         forEachEnemyNear(c.nx, c.ny, 18, c.team, o => { if (isFighter(o)) n++; });
@@ -1757,10 +1849,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         c.dig += cnt.dig * 0.004 * (s.rain ? 0.5 : 1);
         if (c.dig >= digNeed(c)) {
           c.dig -= digNeed(c); c.rooms++; addChamber(c);
-          if (c.team === 0) {
-            log(c.rooms === MAXROOMS ? `Chamber ${c.rooms} is open${isHome(c) ? '' : ' at your outpost'}. That nest is as big as it gets.` : `Diggers opened chamber ${c.rooms}${isHome(c) ? '' : ' at your outpost'}.`);
-            Snd.play('dig');
-          }
+          tell(c.team, c.rooms === MAXROOMS ? `Chamber ${c.rooms} is open${isHome(c) ? '' : ' at your outpost'}. That nest is as big as it gets.` : `Diggers opened chamber ${c.rooms}${isHome(c) ? '' : ' at your outpost'}.`, '', 'dig');
         }
       }
       if (c.queenHp > 0 && s.tick % 80 === 0 && c.brood.length < broodCap(c) && T.food >= 1 && N + c.brood.length < housing(c)) {
@@ -1777,18 +1866,17 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         }
         if (b.t >= DAY * 3.5) {
           c.brood.splice(i, 1);
-          const r = pickRole(c, w, c.team === 0 ? null : cnt), a = makeAnt(c, rnd() < (r === 'defend' || r === 'raid' ? 0.38 : 0.03));
+          const r = pickRole(c, w, isHum(c.team) ? null : cnt), a = makeAnt(c, rnd() < (r === 'defend' || r === 'raid' ? 0.38 : 0.03));
           c.ants.push(a); setRole(a, r, c); cnt[r]++;
         }
       }
       T.food -= N * 0.00026;
       if (T.food <= 0) { T.food = 0; c.queenHp -= 0.008; }
       else if (T.food > 3) c.queenHp = Math.min(100, c.queenHp + 0.004);
-      if (c.team === 0) {
+      if (isHum(c.team)) {
         if (c.queenHp < 50 && !c.qWarn) {
           c.qWarn = true;
-          log(`The queen at ${moundLabel(c)} is badly hurt!`, 'bad');
-          Snd.play('queen');
+          tell(c.team, () => `The queen at ${moundLabel(c)} is badly hurt!`, 'bad', 'queen');
         } else if (c.queenHp > 75) c.qWarn = false;
       }
     }
@@ -1827,7 +1915,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 
   function eliminateMound(c, s) {
     const old = s.teams[c.team], K = c.killer >= 0 && c.killer !== c.team ? s.teams[c.killer] : null;
-    const label = moundLabel(c), wasMine = c.team === 0;
+    const owner = c.team;
     c.alive = false; c.queenHp = 0; c.brood = []; c.qWarn = false; c.claim = null; c.threat = 0;
     const rest = s.colonies.filter(o => o.alive && o.team === old.id);
     if (rest.length) {
@@ -1849,15 +1937,14 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (K) {
       const take = rest.length ? old.food * 0.3 : old.food;
       old.food -= take; K.food = Math.min(storage(K), K.food + take);
-      if (K.id === 0 && take >= 1) log(`Your raiders carried off ${Math.round(take)} food from the ruins.`, 'alert');
+      if (take >= 1) tell(K.id, `Your raiders carried off ${Math.round(take)} food from the ruins.`, 'alert');
     }
-    const P = s.teams[0];
-    if (wasMine) {
-      log(`${label[0].toUpperCase() + label.slice(1)} has fallen${K && knowsTeam(P, K.id) ? ` to ${teamName(K.id)}` : ''}.`, 'bad');
-      Snd.play('lose');
-    } else if (P.knows & (1 << c.id)) {
-      log(`${label[0].toUpperCase() + label.slice(1)} has fallen${K ? ` to ${teamName(K.id)}` : ''}. Its mound stands empty.`, K && K.id === 0 ? 'alert' : '');
-      if (K && K.id === 0) Snd.play('fanfare');
+    // the label is written as it was before the mound fell ("your home mound", "the Gold colony's mound")
+    const label = () => { c.alive = true; c.team = owner; const l = moundLabel(c); c.alive = false; return l[0].toUpperCase() + l.slice(1); };
+    for (const h of humans()) {
+      const P = s.teams[h];
+      if (owner === h) tell(h, () => `${label()} has fallen${K && knowsTeam(P, K.id) ? ` to ${teamName(K.id)}` : ''}.`, 'bad', 'lose');
+      else if (P.knows & (1 << c.id)) tell(h, () => `${label()} has fallen${K ? ` to ${teamName(K.id)}` : ''}. Its mound stands empty.`, K && K.id === h ? 'alert' : '', K && K.id === h ? 'fanfare' : null);
     }
     if (!rest.length) eliminateTeam(old, s, K);
   }
@@ -1865,26 +1952,33 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   function eliminateTeam(T, s, K) {
     T.alive = false; T.target = null;
     const day = Math.floor(s.tick / DAY) + 1;
-    if (T.id === 0) {
-      log('Your last queen has died.', 'bad');
-      const place = s.teams.filter(o => o.alive).length + 1;
-      s.over = 'lost';
-      Snd.play('lose');
-      showOverlay('Your last queen has died',
-        `Your colony fell on day ${day}${K ? ` to ${teamName(K.id)}` : ''}, finishing in place ${place} of 4. It peaked at ${T.peak} workers.`,
-        [{ label: 'Return to Main Menu', fn: toMainMenu }]);
-      return;
+    const alive = s.teams.filter(o => o.alive);
+    for (const h of humans()) {
+      if (h === T.id) continue;
+      const P = s.teams[h];
+      tell(h, () => (knowsTeam(P, T.id) ? `${TeamName(T.id)} is wiped out${K && knowsTeam(P, K.id) ? ` by ${teamName(K.id)}` : ''}.` : 'A rival colony you never found has been wiped out.'), K && K.id === h ? 'alert' : '');
     }
-    const P = s.teams[0];
-    log(knowsTeam(P, T.id) ? `${TeamName(T.id)} is wiped out${K && knowsTeam(P, K.id) ? ` by ${teamName(K.id)}` : ''}.` : 'A rival colony you never found has been wiped out.', K && K.id === 0 ? 'alert' : '');
-    if (s.teams.filter(o => o.alive).length === 1 && P.alive) {
-      s.over = 'won';
-      log('Every rival queen is dead. The yard is yours.', 'alert');
-      Snd.play('win');
-      let n = 0; for (const c of s.colonies) if (c.team === 0) n += c.ants.length;
-      showOverlay('The yard is yours',
-        `You wiped out every rival colony by day ${day}, with ${n} workers left and ${P.kills} enemy ants killed.`,
-        [{ label: 'Return to Main Menu', fn: toMainMenu }]);
+    if (isHum(T.id)) {
+      // a player's colony is gone
+      const place = alive.length + 1;
+      const humansLeft = alive.some(o => isHum(o.id));
+      tell(T.id, 'Your last queen has died.', 'bad', 'lose');
+      if (!humansLeft) s.over = 'lost';
+      const pv = VIEW; VIEW = T.id;
+      const text = `Your colony fell on day ${day}${K ? ` to ${teamName(K.id)}` : ''}, finishing in place ${place} of ${s.teams.filter(o => !o.empty).length}. It peaked at ${T.peak} workers.` + (humansLeft && alive.length > 1 ? ' You can keep watching the rest of the match.' : '');
+      VIEW = pv;
+      endScreen(T.id, 'Your last queen has died', text, humansLeft && alive.length > 1);
+    }
+    if (alive.length === 1 && !s.over) {
+      const W = alive[0];
+      if (isHum(W.id)) {
+        s.over = 'won';
+        tell(W.id, 'Every rival queen is dead. The yard is yours.', 'alert', 'win');
+        let n = 0; for (const c of s.colonies) if (c.team === W.id) n += c.ants.length;
+        endScreen(W.id, 'The yard is yours', `You wiped out every rival colony by day ${day}, with ${n} workers left and ${W.kills} enemy ants killed.`, false);
+        // everyone who was watching hears who won
+        for (const h of humans()) if (h !== W.id) endScreen(h, `The ${COLONY_DEFS[W.id].name} wins`, `The ${COLONY_DEFS[W.id].name} wiped out every rival by day ${day}.`, false);
+      } else s.over = 'lost';
     }
   }
 
@@ -1900,12 +1994,12 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       if (who < 0 || mixed) { if (c.claim) { c.claim.prog -= 10 / DAY; if (c.claim.prog <= 0) c.claim = null; } continue; }
       if (!c.claim || c.claim.team !== who) {
         c.claim = { team: who, prog: 0 };
-        if (who === 0) log(`Your raiders are holding the empty mound ${whereIs(c.nx, c.ny)}. Keep them there for a day and a young queen will move in.`, 'alert');
+        tell(who, `Your raiders are holding the empty mound ${whereIs(c.nx, c.ny)}. Keep them there for a day and a young queen will move in.`, 'alert');
       }
       const T = s.teams[who];
       if (c.claim.prog < 1) c.claim.prog = Math.min(1, c.claim.prog + 10 / DAY);
       else if (T.food >= CLAIM_COST) capture(c, T, s);
-      else if (who === 0 && !c.claim.poor) { c.claim.poor = true; log(`A young queen is ready to move in, but it takes ${CLAIM_COST} food. Bring more food home.`, 'bad'); }
+      else if (!c.claim.poor) { c.claim.poor = true; tell(who, `A young queen is ready to move in, but it takes ${CLAIM_COST} food. Bring more food home.`, 'bad'); }
     }
   }
 
@@ -1916,9 +2010,9 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     c.team = T.id; c.alive = true; c.queenHp = 100; c.killer = -1; c.qWarn = false;
     c.rooms = Math.max(1, Math.ceil(c.rooms / 2)); c.chambers = c.chambers.slice(0, c.rooms);
     c.dig = 0; c.brood = []; c.underAttack = c.assaulted = -9999; c.claim = null; c.threat = 0;
-    c.w = T.id === 0 ? { ...OUTPOST_WEIGHTS } : { ...T.weights }; c.made = zeroRoles(); c.retrain = null; c.digSent = false;
+    c.w = isHum(T.id) ? { ...OUTPOST_WEIGHTS } : { ...T.weights }; c.made = zeroRoles(); c.retrain = null; c.digSent = false;
     if (T.digFull && c.rooms < MAXROOMS) T.digFull = false;
-    if (T.id === 0) tabsKey = '';
+    tabsKey = '';
     for (let k = 0; k < 6; k++) c.brood.push({ t: rnd() * DAY });
     ph[c.id].fill(0);
     T.knows |= 1 << c.id;
@@ -1937,16 +2031,13 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     // raiders standing on it switch to guarding it
     for (const M of s.colonies) for (const a of M.ants) {
       if (a.t === T.id && a.role === 'raid' && !a.inside && (a.x - c.nx) ** 2 + (a.y - c.ny) ** 2 < 400 && (!a.order || a.order.id === c.id)) {
-        if (T.id === 0) { a.order = { k: 'home', id: c.id, uid: -1 - c.id }; }
+        if (isHum(T.id)) { a.order = { k: 'home', id: c.id, uid: -1 - c.id - 10 * T.id }; }
       }
     }
     if (T.target && T.target.type === 'claim' && T.target.id === c.id) T.target = null;
-    const P = s.teams[0];
-    if (T.id === 0) {
-      log(`A young queen moved into your new outpost ${whereIs(c.nx, c.ny)}! Your raiders are holding it. Press R to release them.`, 'alert');
-      Snd.play('queenIn');
-      toast(`A young queen moved into your new outpost ${whereIs(c.nx, c.ny)}.`, c.nx, c.ny, 'good');
-    } else if (P.knows & (1 << c.id)) log(`${TeamName(T.id)} moved a young queen into the empty mound ${whereIs(c.nx, c.ny)}.`, 'bad');
+    tell(T.id, `A young queen moved into your new outpost ${whereIs(c.nx, c.ny)}! Your raiders are holding it. Press R to release them.`, 'alert', 'queenIn');
+    tToast(T.id, `A young queen moved into your new outpost ${whereIs(c.nx, c.ny)}.`, c.nx, c.ny, 'good');
+    for (const h of humans()) if (h !== T.id && (s.teams[h].knows & (1 << c.id))) tell(h, () => `${TeamName(T.id)} moved a young queen into the empty mound ${whereIs(c.nx, c.ny)}.`, 'bad');
   }
 
   // ---------- the whole yard's turn ----------
@@ -1967,10 +2058,10 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     }
     if (s.rain > 0) {
       s.rain--;
-      if (s.rain === 0) log('The rain has passed. Foragers head back out.');
+      if (s.rain === 0) tellAll('The rain has passed. Foragers head back out.');
     } else if (s.tick % DAY === 0 && day >= 3 && rnd() < 0.22) {
       s.rain = (DAY * 0.5) | 0;
-      log('Rain! Trails wash away and foragers shelter in their mounds.', 'alert');
+      tellAll('Rain! Trails wash away and foragers shelter in their mounds.', 'alert');
     }
 
     let total = 0;
@@ -1992,7 +2083,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 
     for (const T of s.teams) {
       if (!T.alive) continue;
-      if (COLONY_DEFS[T.id].ai && s.tick % 300 === T.id * 7) aiThink(T, s);
+      if (!isHum(T.id) && s.tick % 300 === T.id * 7) aiThink(T, s);
       if (T.alarm && --T.alarm.t <= 0) T.alarm = null;
     }
     for (const c of s.colonies) { c.atkPrev = c.atkNow || 0; c.atkNow = 0; }
@@ -2011,17 +2102,22 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       if (s.tick - n.at < 150) continue;
       s.news.splice(i, 1);
       const msg = `A ${CREATURES[n.type].name} killed ${n.n === 1 ? 'one of your ants' : `${n.n} of your ants`} ${whereIs(n.x, n.y)}.`;
-      log(msg, 'bad');
-      toast(msg, n.x, n.y, 'bad');
+      tell(n.tm || 0, msg, 'bad');
+      tToast(n.tm || 0, msg, n.x, n.y, 'bad');
     }
-    if (s.warn && (s.tick - s.warn.t > DAY * 2 || !s.teams[s.warn.team].target || s.teams[s.warn.team].target.id !== s.warn.id || !s.colonies[s.warn.id].alive || s.colonies[s.warn.id].team !== 0)) s.warn = null;
+    for (let h = 0; h < 4; h++) {
+      const w = s.warns[h];
+      if (w && (s.tick - w.t > DAY * 2 || !s.teams[w.team].target || s.teams[w.team].target.id !== w.id || !s.colonies[w.id].alive || s.colonies[w.id].team !== h)) s.warns[h] = null;
+    }
 
-    // your colony's milestones and hunger
-    const P = s.teams[0];
-    let N = 0; for (const c of s.colonies) if (c.team === 0) N += c.ants.length;
+    // each player's milestones and hunger
     const M = [10, 25, 50, 100, 200, 300, 500, 800];
-    if (P.milestone < M.length && N >= M[P.milestone]) { log(`Your colony has ${M[P.milestone]} workers.`); P.milestone++; }
-    if (P.alive && P.food <= 0 && s.tick % DAY === 0) log('The stores are empty. Workers and queens are starving.', 'bad');
+    for (const h of humans()) {
+      const P = s.teams[h];
+      let N = 0; for (const c of s.colonies) if (c.team === h) N += c.ants.length;
+      if (P.milestone < M.length && N >= M[P.milestone]) { tell(h, `Your colony has ${M[P.milestone]} workers.`); P.milestone++; }
+      if (P.alive && P.food <= 0 && s.tick % DAY === 0) tell(h, 'The stores are empty. Workers and queens are starving.', 'bad');
+    }
     for (const T of s.teams) {
       let n = 0; for (const c of s.colonies) if (c.team === T.id) n += c.ants.length;
       T.peak = Math.max(T.peak, n);
@@ -2369,14 +2465,17 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   function selRaiders() {
     const out = [];
     for (const a of sel) {
-      if (a.gone || a.hp <= 0 || a.role !== 'raid' || a.t !== 0) sel.delete(a);
+      if (a.gone || a.hp <= 0 || a.role !== 'raid' || a.t !== ME) sel.delete(a);
       else out.push(a);
     }
     return out;
   }
-  const moundKnown = c => (c.alive && c.team === 0) || (S.teams[0].knows & (1 << c.id));
-  const creatureVisible = k => k.ally || seenNow(k.x, k.y) || (k.lastKill !== undefined && S.tick - k.lastKill < DAY / 2);
-  const moundUnderAttack = c => c.alive && c.team === 0 && (S.tick - c.assaulted < 200 || (c.threat >= 4 && S.tick - c.underAttack < 300));
+  const ownK = k => k.ally && k.t === ME;     // a creature that fights for you
+  const moundKnown = c => spectating() || (c.alive && c.team === ME) || (S.teams[ME].knows & (1 << c.id));
+  const creatureVisible = k => ownK(k) || seenNow(k.x, k.y) || (k.lastKill !== undefined && S.tick - k.lastKill < DAY / 2);
+  const moundUnderAttack = c => c.alive && c.team === ME && (S.tick - c.assaulted < 200 || (c.threat >= 4 && S.tick - c.underAttack < 300));
+  const myMarks = () => S.marks.filter(m => (m.tm || 0) === ME);
+  const spotted = new Set();      // creatures this screen has already announced
 
   function edgeArrow(ctx, wx, wy, col, label, time) {
     const p = toScreen(wx, wy), m = 30;
@@ -2399,10 +2498,10 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   }
 
   function drawField(time, frame) {
-    const s = S, ctx = fctx, z = cam.z, P0 = s.teams[0];
+    const s = S, ctx = fctx, z = cam.z, P0 = s.teams[ME];
     computeSeen(s);
-    for (const k of s.creatures) if (!k.seen && seenNow(k.x, k.y)) {
-      k.seen = true;
+    for (const k of s.creatures) if (!spotted.has(k.id) && !k.ally && seenNow(k.x, k.y) && !spectating()) {
+      spotted.add(k.id);
       const D = CREATURES[k.type], f = s.foods.find(f => f.id === k.prizeId);
       log(`Scouts spotted a ${D.name}${f ? ` guarding ${FOOD_KINDS[f.kind].name} ${f.where}` : ''}.`, 'alert');
       Snd.play('spotted');
@@ -2418,7 +2517,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 
     // your scent trails, from every mound you own
     if (frame % 2 === 0) {
-      const d = phImg.data, mine = s.colonies.filter(c => c.team === 0 && (c.alive || c.ants.length)).map(c => ph[c.id]);
+      const d = phImg.data, mine = s.colonies.filter(c => c.team === ME && (c.alive || c.ants.length)).map(c => ph[c.id]);
       for (let i = 0, j = 3; i < GW * GH; i++, j += 4) {
         let v = 0;
         for (const P of mine) if (P[i] > v) v = P[i];
@@ -2460,7 +2559,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 
     // food
     for (const f of s.foods) {
-      if (!vis(f.x, f.y) || !(seenNow(f.x, f.y) || ((f.found & 1) && explored(0, f.x, f.y)))) continue;
+      if (!vis(f.x, f.y) || !(seenNow(f.x, f.y) || ((f.found & (1 << ME)) && explored(ME, f.x, f.y)))) continue;
       const k = FOOD_KINDS[f.kind], r = foodR(f), rr = seeded(f.seed);
       ctx.fillStyle = 'rgba(0,0,0,0.25)';
       ctx.beginPath(); ctx.ellipse(f.x + 0.25, f.y + 0.35, r, r * 0.8, 0, 0, TAU); ctx.fill();
@@ -2485,12 +2584,12 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     // where your raiders are headed: one dotted line per order
     const groups = new Map();
     for (const c of s.colonies) for (const a of c.ants) {
-      if (a.t !== 0 || !a.order || a.inside) continue;
+      if (a.t !== ME || !a.order || a.inside) continue;
       let g = groups.get(a.order.uid);
       if (!g) { g = { o: a.order, x: 0, y: 0, n: 0, a }; groups.set(a.order.uid, g); }
       g.x += a.x; g.y += a.y; g.n++;
     }
-    for (const k of s.creatures) if (k.ally && k.order) {
+    for (const k of s.creatures) if (ownK(k) && k.order) {
       let g = groups.get(k.order.uid);
       if (!g) { g = { o: k.order, x: 0, y: 0, n: 0, a: k }; groups.set(k.order.uid, g); }
       g.x += k.x; g.y += k.y; g.n++;
@@ -2524,13 +2623,13 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     // ants
     for (const c of s.colonies) {
       for (const a of c.ants) {
-        if (a.inside || !vis(a.x, a.y) || (a.t && !seenNow(a.x, a.y))) continue;
+        if (a.inside || !vis(a.x, a.y) || (a.t !== ME && !seenNow(a.x, a.y))) continue;
         const d = COLONY_DEFS[a.t], L = a.major ? 2.1 : 1.6;
         if (a.role === 'defend') {
           ctx.strokeStyle = 'rgba(240,229,211,0.75)'; ctx.lineWidth = Math.max(0.12, 0.9 / z);
           ctx.beginPath(); ctx.arc(a.x, a.y, L * 0.62, 0, TAU); ctx.stroke();
         }
-        if (a.role === 'raid' && a.t === 0) {
+        if (a.role === 'raid' && a.t === ME) {
           ctx.fillStyle = '#ff8a3d';
           ctx.beginPath(); ctx.arc(a.x - Math.cos(a.a) * L * 0.9, a.y - Math.sin(a.a) * L * 0.9, Math.max(0.35, 1.6 / z), 0, TAU); ctx.fill();
         }
@@ -2552,11 +2651,11 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     for (const k of s.creatures) {
       if (!vis(k.x, k.y) || !creatureVisible(k)) continue;
       if (k.ally) {
-        // yours: a red ring underneath, green when selected
+        // yours: a red ring underneath, green when selected. Another player's: a ring in their colour
         const R = CREATURES[k.type].size + 1.6;
-        ctx.strokeStyle = sel.has(k) ? '#9fe870' : 'rgba(255,106,61,0.9)'; ctx.lineWidth = Math.max(0.3, 1.5 / z);
+        ctx.strokeStyle = sel.has(k) ? '#9fe870' : ownK(k) ? 'rgba(255,106,61,0.9)' : COLONY_DEFS[k.t].head; ctx.lineWidth = Math.max(0.3, 1.5 / z);
         ctx.beginPath(); ctx.arc(k.x, k.y, R, 0, TAU); ctx.stroke();
-      } else if (k.calm > s.tick) {
+      } else if (k.calm > s.tick && k.calmT === ME) {
         ctx.strokeStyle = 'rgba(243,227,181,0.8)'; ctx.lineWidth = Math.max(0.25, 1.2 / z); ctx.setLineDash([1, 1]);
         ctx.beginPath(); ctx.arc(k.x, k.y, CREATURES[k.type].size + 2, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
       }
@@ -2577,7 +2676,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     ctx.drawImage(fogCan, -FC / 2, -FC / 2, FW * FC, FH * FC);
 
     // red X where creatures killed your ants (drawn over the fog so you can't miss them)
-    for (const m of s.marks) {
+    const marks = myMarks();
+    for (const m of marks) {
       const fade = Math.min(1, m.t / (DAY * 0.08));
       const r = Math.max(2.2 + Math.min(4, m.n * 0.6), 7 / z);
       ctx.strokeStyle = `rgba(255,40,30,${(0.35 + 0.65 * flash) * fade})`; ctx.lineWidth = Math.max(0.6, 3.2 / z); ctx.lineCap = 'round';
@@ -2610,21 +2710,21 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         ctx.strokeStyle = c.alive ? COLONY_DEFS[c.team].head : 'rgba(240,229,211,0.5)'; ctx.globalAlpha = c.alive ? 1 : 0.5; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(m.x, m.y, 9, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
       }
-      for (const [t, x, y] of LABELS) if (explored(0, x, y)) tag(t, x, y, '#f0e5d3');
-      for (const k of s.creatures) if (creatureVisible(k)) tag((k.ally ? 'your ' : '') + CREATURES[k.type].name, k.x, k.y - CREATURES[k.type].size - 4 / z - 6 / z, '#ffd65a');
+      for (const [t, x, y] of LABELS) if (spectating() || explored(ME, x, y)) tag(t, x, y, '#f0e5d3');
+      for (const k of s.creatures) if (creatureVisible(k)) tag((ownK(k) ? 'your ' : k.ally ? COLONY_DEFS[k.t].short + ' ' : '') + CREATURES[k.type].name, k.x, k.y - CREATURES[k.type].size - 4 / z - 6 / z, '#ffd65a');
     }
     for (const c of s.colonies) {
       if (!moundKnown(c)) continue;
       const d = COLONY_DEFS[c.team];
-      let t = !c.alive ? 'Empty mound' : c.team === 0 ? (isHome(c) ? 'Your mound' : 'Your outpost') : d.name + (isHome(c) ? '' : ' outpost');
+      let t = !c.alive ? 'Empty mound' : c.team === ME ? (isHome(c) ? 'Your mound' : 'Your outpost') : d.name + (isHome(c) ? '' : ' outpost');
       if (!c.alive && c.claim) t += ` · ${Math.round(c.claim.prog * 100)}%`;
-      tag(t, c.nx, c.ny - (z < 2.8 ? 14 / z : 7), c.alive && c.team === 0 ? '#f08a63' : '#f0e5d3');
+      tag(t, c.nx, c.ny - (z < 2.8 ? 14 / z : 7), c.alive && c.team === ME ? '#f08a63' : '#f0e5d3');
     }
-    for (const m of s.marks) if (m.n > 1) tag(`×${m.n}`, m.x + 6 / z + 3, m.y - 6 / z - 3, '#fff', 'rgba(200,30,20,0.9)');
+    for (const m of marks) if (m.n > 1) tag(`×${m.n}`, m.x + 6 / z + 3, m.y - 6 / z - 3, '#fff', 'rgba(200,30,20,0.9)');
 
     // arrows to trouble you can't see
     for (const c of s.colonies) if (moundUnderAttack(c)) edgeArrow(ctx, c.nx, c.ny, '#ff4a36', isHome(c) ? 'Mound attacked' : 'Outpost attacked', time);
-    for (const m of s.marks) if (s.tick - m.born < DAY / 4) edgeArrow(ctx, m.x, m.y, '#ff4a36', `${m.n} killed`, time);
+    for (const m of marks) if (s.tick - m.born < DAY / 4) edgeArrow(ctx, m.x, m.y, '#ff4a36', `${m.n} killed`, time);
 
     // selection box
     if (box) {
@@ -2640,7 +2740,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   const fogImg = fogCtx.createImageData(FW, FH);
   for (let j = 0; j < fogImg.data.length; j += 4) { fogImg.data[j] = 22; fogImg.data[j + 1] = 16; fogImg.data[j + 2] = 12; }
   function paintFog() {
-    const F = fog[0], d = fogImg.data;
+    const F = fog[ME], d = fogImg.data;
     for (let i = 0, j = 3; i < F.length; i++, j += 4) d[j] = seen[i] ? 0 : F[i] ? 105 : 250;
     fogCtx.putImageData(fogImg, 0, 0);
   }
@@ -2655,7 +2755,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     for (const f of S.foods) if (seenNow(f.x, f.y)) mctx.fillRect(f.x - 2.5, f.y - 2.5, 5, 5);
     for (const c of S.colonies) {
       for (const a of c.ants) {
-        if (a.inside || (a.t && !seenNow(a.x, a.y))) continue;
+        if (a.inside || (a.t !== ME && !seenNow(a.x, a.y))) continue;
         mctx.fillStyle = COLONY_DEFS[a.t].dot;
         mctx.fillRect(a.x - 1.5, a.y - 1.5, 3, 3);
       }
@@ -2669,11 +2769,11 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       mctx.beginPath(); mctx.arc(c.nx, c.ny, hit ? 11 : 7, 0, TAU); mctx.stroke(); mctx.globalAlpha = 1;
     }
     mctx.fillStyle = '#ffffff';
-    for (const k of S.creatures) { if (!creatureVisible(k)) continue; mctx.fillStyle = k.ally ? '#ff6a3d' : '#ffffff'; mctx.beginPath(); mctx.arc(k.x, k.y, 5, 0, TAU); mctx.fill(); }
+    for (const k of S.creatures) { if (!creatureVisible(k)) continue; mctx.fillStyle = k.ally ? COLONY_DEFS[k.t].dot : '#ffffff'; mctx.beginPath(); mctx.arc(k.x, k.y, 5, 0, TAU); mctx.fill(); }
     mctx.fillStyle = '#ffffff';
     if (flash) {
       mctx.strokeStyle = '#ff2a1a'; mctx.lineWidth = 4;
-      for (const m of S.marks) { mctx.beginPath(); mctx.moveTo(m.x - 7, m.y - 7); mctx.lineTo(m.x + 7, m.y + 7); mctx.moveTo(m.x + 7, m.y - 7); mctx.lineTo(m.x - 7, m.y + 7); mctx.stroke(); }
+      for (const m of myMarks()) { mctx.beginPath(); mctx.moveTo(m.x - 7, m.y - 7); mctx.lineTo(m.x + 7, m.y + 7); mctx.moveTo(m.x + 7, m.y - 7); mctx.lineTo(m.x - 7, m.y + 7); mctx.stroke(); }
     }
     const hw = CW / 2 / cam.z, hh = CH / 2 / cam.z;
     mctx.strokeStyle = '#f0e5d3'; mctx.lineWidth = 3;
@@ -2721,17 +2821,17 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 
 
   let nestSel = 0;     // which of your mounds the nest panel shows
-  const myMounds = () => S.colonies.filter(c => c.alive && c.team === 0);
+  const myMounds = () => S.colonies.filter(c => c.alive && c.team === ME);
   function nestMound() {
     const c = S.colonies[nestSel];
-    if (c && c.alive && c.team === 0) return c;
+    if (c && c.alive && c.team === ME) return c;
     const m = myMounds();
     if (m.length) { nestSel = m[0].id; return m[0]; }
-    return S.colonies[0];
+    return S.colonies[ME];
   }
 
   function drawNest(time) {
-    const s = nestMound(), T = S.teams[0], ctx = nctx;
+    const s = nestMound(), T = S.teams[ME], ctx = nctx, col = COLONY_DEFS[s.team];
     ctx.drawImage(soil, 0, 0, NW, NH);
     const sy = NH * SURF, ex = NW * 0.5;
     const X = c => c.x * NW, Y = c => c.y * NH;
@@ -2782,7 +2882,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 
     // queen
     const q = s.chambers[0];
-    if (s.queenHp > 0) drawAnt(ctx, X(q) + Math.sin(time / 900) * 1.5, Y(q), 0, 22, '#b8441f', '#4a2213');
+    if (s.queenHp > 0) drawAnt(ctx, X(q) + Math.sin(time / 900) * 1.5, Y(q), 0, 22, col.major, col.body);
 
     // inside workers
     const insiders = s.ants.filter(a => a.inside);
@@ -2791,7 +2891,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       const c = s.chambers[i % s.chambers.length], rr = seeded(c.seed + i * 3.3);
       const an = rr() * TAU + time / (1800 + i * 37), d = 0.4 + rr() * 0.5;
       const x = X(c) + Math.cos(an) * c.rx * NW * d, y = Y(c) + Math.sin(an) * c.ry * NH * d;
-      drawAnt(ctx, x, y, an + Math.PI / 2, insiders[i].major ? 7 : 5, '#c9562c', '#5a2a16');
+      drawAnt(ctx, x, y, an + Math.PI / 2, insiders[i].major ? 7 : 5, col.head, col.body);
     }
 
     // labels
@@ -2983,6 +3083,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 
   // ---------- HUD ----------
   const $ = id => document.getElementById(id);
+  const esc = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   let logDirty = true;
   const spark = $('spark'), sctx = spark.getContext('2d');
 
@@ -3000,7 +3101,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (spark.width !== Math.round(w * dpr) || spark.height !== Math.round(h * dpr)) { spark.width = Math.round(w * dpr); spark.height = h * dpr; }
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     sctx.clearRect(0, 0, w, h);
-    const nowRow = S.teams.map(T => { let n = 0; for (const c of S.colonies) for (const a of c.ants) if (a.t === T.id) n++; return n; });
+    const nowRow = teamCounts().map(x => x.n);
     const H = S.hist.concat([nowRow]);
     const max = Math.max(10, ...H.flat());
     sctx.strokeStyle = 'rgba(181,159,134,0.2)'; sctx.lineWidth = 1;
@@ -3013,19 +3114,27 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     for (let c = 3; c >= 0; c--) {
       sctx.beginPath();
       H.forEach((row, i) => (i ? sctx.lineTo(xs(i), ys(row[c])) : sctx.moveTo(xs(i), ys(row[c]))));
-      sctx.strokeStyle = c === 0 ? '#ff6a3d' : COLONY_DEFS[c].head; sctx.lineWidth = c === 0 ? 2 : 1.3;
+      sctx.strokeStyle = c === 0 ? '#ff6a3d' : COLONY_DEFS[c].head; sctx.lineWidth = c === ME ? 2 : 1.3;
       sctx.stroke();
     }
+  }
+  // ants, defenders and raiders per colony. A player on another screen only gets ants they can see,
+  // so the host sends these totals along with each update.
+  function teamCounts() {
+    if (NET.role === 'guest' && S.counts) return S.counts;
+    const out = [0, 1, 2, 3].map(() => ({ n: 0, def: 0, raid: 0 }));
+    for (const c of S.colonies) for (const a of c.ants) { const o = out[a.t]; o.n++; if (a.role === 'defend') o.def++; else if (a.role === 'raid') o.raid++; }
+    return out;
   }
 
   let tabsKey = '', hintText = '', hintUntil = 0;
   function updateHud() {
-    const s = S, P = s.teams[0], M = nestMound(), mine = myMounds();
+    const s = S, P = s.teams[ME], M = nestMound(), mine = myMounds();
     const cnt = { forage: 0, dig: 0, nurse: 0, defend: 0, raid: 0 };
     let majors = 0, N = 0;
-    for (const c of s.colonies) for (const a of c.ants) { if (a.t !== 0) continue; cnt[a.role]++; N++; if (a.major) majors++; }
+    for (const c of s.colonies) for (const a of c.ants) { if (a.t !== ME) continue; cnt[a.role]++; N++; if (a.major) majors++; }
     $('day').textContent = Math.floor(s.tick / DAY) + 1;
-    $('weather').textContent = s.rain ? 'Raining' : (mine.some(moundUnderAttack) ? 'Under attack' : 'Clear');
+    $('weather').textContent = NET.role === 'guest' && S.hostSpeed === 0 && !s.over ? 'Paused by host' : spectating() ? 'Watching' : s.rain ? 'Raining' : (mine.some(moundUnderAttack) ? 'Under attack' : 'Clear');
     $('sWorkers').textContent = N;
     $('sMajors').innerHTML = `${majors} <small>${N ? Math.round(majors / N * 100) : 0}%</small>`;
     $('sFood').innerHTML = `${P.food.toFixed(0)} <small>/ ${storage(P)}</small>`;
@@ -3042,7 +3151,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     $('sKills').textContent = P.kills;
     $('sLost').textContent = P.lost;
     $('sMounds').textContent = mine.length;
-    $('zraid').textContent = `All raiders (${cnt.raid + s.creatures.filter(k => k.ally).length})`;
+    $('zraid').textContent = `All raiders (${cnt.raid + s.creatures.filter(ownK).length})`;
     $('nestHead').textContent = mine.length > 1 ? 'Your nests' : 'Your nest';
     syncWork(M);
 
@@ -3056,26 +3165,28 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     }
 
     // colonies table
+    const counts = teamCounts();
     $('colonies').innerHTML = s.teams.map(T => {
       const d = COLONY_DEFS[T.id];
-      if (T.id && T.alive && !knowsTeam(P, T.id)) {
+      // who runs this colony: you, another player (by name), or the computer
+      const who = T.id === ME ? d.short : isHum(T.id) ? ((S.names && S.names[T.id]) || 'Player') : T.empty ? 'Empty' : (S.multi ? 'Computer' : AI_LABEL[d.ai]);
+      if (T.id !== ME && T.alive && !knowsTeam(P, T.id) && !spectating()) {
         return `<li class="unknown"><span class="sw" style="background:${d.head};border-color:${d.body}"></span>
-        <span class="cn"><b>${d.short}</b><small>Unknown</small></span>
+        <span class="cn"><b>${d.short}</b><small>${S.multi ? who + ' · ' : ''}Unknown</small></span>
         <span class="cs">Not found yet<small>Send raiders out to scout</small></span>
         <span class="cq"></span></li>`;
       }
       const ms = s.colonies.filter(c => c.alive && c.team === T.id);
-      let n = 0, def = 0, raid = 0;
-      for (const c of s.colonies) for (const a of c.ants) if (a.t === T.id) { n++; if (a.role === 'defend') def++; else if (a.role === 'raid') raid++; }
+      const { n, def, raid } = counts[T.id];
       const tgt = resolveTarget(s, T.target, T.id);
       const hit = ms.some(c => s.tick - c.underAttack < 300 && c.threat >= 3);
-      let status = !T.alive ? 'Wiped out' : hit ? 'Under attack' : tgt ? (tgt.type === 'colony' ? `Attacking ${tgt.M.team === 0 ? 'you' : COLONY_DEFS[tgt.M.team].short}` : tgt.type === 'claim' ? 'Taking an empty mound' : `Hunting ${CREATURES[tgt.k.type].name}`) : 'Building up';
+      let status = T.empty ? 'Nobody here' : !T.alive ? 'Wiped out' : hit ? 'Under attack' : tgt ? (tgt.type === 'colony' ? `Attacking ${tgt.M.team === ME ? 'you' : COLONY_DEFS[tgt.M.team].short}` : tgt.type === 'claim' ? 'Taking an empty mound' : `Hunting ${CREATURES[tgt.k.type].name}`) : 'Building up';
       if (ms.length > 1) status = `${ms.length} mounds · ${status}`;
-      if (T.id && T.alive) { let g = 0; for (const c of ms) if (P.knows & (1 << c.id)) g += c.insideN + c.defenders; status = `${g} guarding · ${status}`; }
+      if (T.id !== ME && T.alive) { let g = 0; for (const c of ms) if (P.knows & (1 << c.id) || spectating()) g += c.insideN + c.defenders; status = `${g} guarding · ${status}`; }
       const q = ms.length ? Math.max(...ms.map(c => c.queenHp)) : 0;
-      return `<li class="${T.alive ? '' : 'out'}${T.id === 0 ? ' you' : ''}">
+      return `<li class="${T.alive ? '' : 'out'}${T.id === ME ? ' you' : ''}">
         <span class="sw" style="background:${d.head};border-color:${d.body}"></span>
-        <span class="cn"><b>${T.id === 0 ? 'You' : d.short}</b><small>${T.id === 0 ? 'Red' : AI_LABEL[d.ai]}</small></span>
+        <span class="cn"><b>${T.id === ME ? 'You' : d.short}</b><small>${esc(who)}</small></span>
         <span class="cs" title="${n} ants, ${def} defenders, ${raid} raiders. ${status}">${n} ants · ${def}d · ${raid}r<small>${status}</small></span>
         <span class="cq" title="Healthiest queen ${Math.ceil(q)}%"><i style="width:${q}%"></i></span>
       </li>`;
@@ -3088,13 +3199,13 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 
     let carrying = 0, searching = 0, far = 0;
     for (const c of s.colonies) for (const a of c.ants) {
-      if (a.t !== 0 || a.role !== 'forage' || a.inside) continue;
+      if (a.t !== ME || a.role !== 'forage' || a.inside) continue;
       if (a.state === 'return') carrying++;
       else if (a.state === 'search') { searching++; far = Math.max(far, homeAt(a.c, a.x, a.y) / maxHome[a.c]); }
     }
-    const known = s.foods.filter(f => f.found & 1).length;
+    const known = s.foods.filter(f => f.found & (1 << ME)).length;
     let line;
-    if (!P.alive) line = 'Your colony has fallen.';
+    if (!P.alive) line = spectating() ? 'Your colony has fallen. You are watching the rest of the match.' : 'Your colony has fallen.';
     else if (s.rain) line = 'Foragers are sheltering from the rain.';
     else if (!cnt.forage) line = 'No foragers assigned. Move the Foragers slider up to find food.';
     else if (known) line = `${known} food source${known > 1 ? 's' : ''} known. ${carrying} ant${carrying === 1 ? '' : 's'} carrying food home.`;
@@ -3133,19 +3244,19 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       stage.classList.add('alarm');
       Snd.play('siren');
       for (const m of under) if (!wasAttacked.has(m.id)) {
-        if (speed > 1) setSpeed(1);
+        if (speed > 1 && !S.multi) setSpeed(1);
         log(`${moundLabel(m)[0].toUpperCase() + moundLabel(m).slice(1)} is under attack!`, 'bad');
       }
       if (now - titleT > 700) { titleT = now; titleOn = !titleOn; document.title = titleOn ? '⚠ Under attack · Red Mound' : baseTitle; }
     } else {
       stage.classList.remove('alarm');
       if (document.title !== baseTitle) document.title = baseTitle;
-      const w = s.warn;
+      const w = s.warns && s.warns[ME];
       if (w && !s.over) {
         const c = s.colonies[w.id];
         bn.hidden = false; bn.className = 'banner warn';
         $('bnTitle').textContent = 'An army is coming';
-        $('bnText').textContent = `${knowsTeam(s.teams[0], w.team) ? `The ${COLONY_DEFS[w.team].name}` : 'A rival colony'} is marching about ${w.n} raiders on ${moundLabel(c)}. Get ready.`;
+        $('bnText').textContent = `${knowsTeam(s.teams[ME], w.team) ? `The ${COLONY_DEFS[w.team].name}` : 'A rival colony'} is marching about ${w.n} raiders on ${moundLabel(c)}. Get ready.`;
         bn.dataset.x = c.nx; bn.dataset.y = c.ny;
       } else bn.hidden = true;
     }
@@ -3178,21 +3289,33 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     });
     $('overlay').hidden = false;
   }
-  function toMainMenu() { matchLive = false; showScreen('menu'); }
-  function restart() {
-    applyStarts(pickStarts());
+  function toMainMenu() { matchLive = false; if (NET.role) netLeave(); showScreen('menu'); }
+  // the end of a match (or of your colony) for player t
+  function endScreen(t, title, text, canWatch) {
+    if (t !== ME) { const o = outFor(t); if (o) o.ov = { title, text, watch: canWatch }; return; }
+    showOverlay(title, text, canWatch
+      ? [{ label: 'Keep watching', fn: () => {} }, { label: 'Return to Main Menu', fn: toMainMenu }]
+      : [{ label: 'Return to Main Menu', fn: toMainMenu }]);
+  }
+  // a fresh match. Single player: you are Red against three computer colonies.
+  // Multiplayer: the host passes who plays which colony and the mound sites.
+  function restart(opt = {}) {
+    ME = VIEW = opt.me ?? 0;
+    applyStarts(opt.starts || pickStarts());
     ph = COLONY_DEFS.map(() => new Float32Array(GW * GH));
     fog = COLONY_DEFS.map(() => new Uint8Array(FW * FH));
     if (rtOpen) closeRetrain();
-    S = newState();
-    sel.clear(); nestSel = 0; tabsKey = ''; closeOffer();
+    S = newState(opt.human, opt.empty);
+    S.multi = !!opt.multi; S.names = opt.names || null;
+    sel.clear(); spotted.clear(); nestSel = ME; tabsKey = ''; closeOffer();
     $('toasts').innerHTML = '';
     logDirty = true;
-    log('Four young colonies share the yard, but nobody knows where the others are. Send raiders out to scout.', 'alert');
+    const nCol = S.teams.filter(T => !T.empty).length;
+    tellAll(`${['', 'One', 'Two', 'Three', 'Four'][nCol]} young colonies share the yard, but nobody knows where the others are. Send raiders out to scout.`, 'alert');
     explore(S);
-    cam.x = S.colonies[0].nx; cam.y = S.colonies[0].ny + 10; cam.z = 4; clampCam();
+    cam.x = S.colonies[ME].nx; cam.y = S.colonies[ME].ny + 10; cam.z = 4; clampCam();
     $('overlay').hidden = true;
-    showDiff();
+    showDiff(); syncSliders();
   }
   function showDiff() {
     const k = (S && S.diff) || 'normal', t = $('diffTag');
@@ -3214,38 +3337,38 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   function issueOrder(w) {
     const list = selRaiders();
     if (!list.length) { hintText = coarse ? 'Turn on Select and drag a box around raiders first.' : 'Select raiders first: drag a box around them, or press A for all of them.'; hintUntil = performance.now() + 2500; updateHud(); return; }
-    const k = S.creatures.find(k => !k.ally && creatureVisible(k) && (k.x - w.x) ** 2 + (k.y - w.y) ** 2 < (CREATURES[k.type].size + 6) ** 2);
+    const k = S.creatures.find(k => !ownK(k) && creatureVisible(k) && (k.x - w.x) ** 2 + (k.y - w.y) ** 2 < (CREATURES[k.type].size + 6) ** 2);
     // a wild creature: ask whether to attack it or offer it food
-    if (k && !k.offered && !list.every(a => a.ally)) { openOffer(k, list); return; }
+    if (k && !k.ally && !k.offered && !list.every(a => a.ally)) { openOffer(k, list); return; }
     const M = S.colonies.find(c => moundKnown(c) && (c.nx - w.x) ** 2 + (c.ny - w.y) ** 2 < 12 * 12);
     let o, msg, col = 'rgba(143,208,255,0.95)';
-    if (k) { o = { k: 'creature', id: k.id }; msg = `${troops(list)} going after the ${CREATURES[k.type].name}.`; col = '#ff5a3c'; }
-    else if (M && M.alive && M.team === 0) { o = { k: 'home', id: M.id }; msg = `${list.length} raiders are heading to ${moundLabel(M)}.`; }
+    if (k) { o = { k: 'creature', id: k.id }; msg = `${troops(list)} going after the ${k.ally ? COLONY_DEFS[k.t].short + ' ' : ''}${CREATURES[k.type].name}.`; col = '#ff5a3c'; }
+    else if (M && M.alive && M.team === ME) { o = { k: 'home', id: M.id }; msg = `${list.length} raiders are heading to ${moundLabel(M)}.`; }
     else if (M && M.alive) { o = { k: 'colony', id: M.id }; const g = M.insideN + M.defenders; msg = `${list.length} raiders are marching on ${moundLabel(M)}. They will face about ${g} ant${g === 1 ? '' : 's'} guarding it${g > list.length * 1.6 ? '. That is a lot: bring more raiders.' : '.'}`; col = '#ff5a3c'; }
     else if (M) { o = { k: 'colony', id: M.id }; msg = `${list.length} raiders are going to hold the empty mound. Keep them there and a young queen moves in.`; }
     else { const p = nearestOpen(w.x, w.y); o = { k: 'move', x: p.x, y: p.y }; msg = null; }
-    o.uid = S.uid++;
-    for (const a of list) { a.order = o; a.hasP = false; }
+    act({ k: 'order', u: unitIds(list), o });
     const tx = o.k === 'move' ? o.x : k ? k.x : M.nx, ty = o.k === 'move' ? o.y : k ? k.y : M.ny;
     orderFx.push({ x: tx, y: ty, t: performance.now(), col });
     if (msg) log(msg, o.k === 'colony' && M.alive ? 'alert' : '');
     Snd.play('order');
   }
   const troops = list => { const n = list.length; return n === 1 ? (list[0].ally ? `Your ${CREATURES[list[0].type].name} is` : '1 raider is') : `${n} raiders are`; };
+  // the ids of the ants and creatures in a selection, as a command names them
+  const unitIds = list => ({ a: list.filter(u => !u.ally).map(u => u.id), k: list.filter(u => u.ally).map(u => u.id) });
   function sendAt(k, list, offer) {
-    if (!S.creatures.includes(k)) return;
+    if (!S.creatures.some(o => o.id === k.id)) return;
     const D = CREATURES[k.type];
     // only ants carry the food; your creatures wait for the outcome
     const ants = offer ? list.filter(a => !a.ally) : list;
-    const o = { k: 'creature', id: k.id, uid: S.uid++, offer: !!offer };
-    for (const a of ants) { a.order = o; a.hasP = false; }
+    act({ k: 'order', u: unitIds(ants), o: { k: 'creature', id: k.id, offer: !!offer } });
     orderFx.push({ x: k.x, y: k.y, t: performance.now(), col: offer ? '#f3e3b5' : '#ff5a3c' });
     log(offer ? `${troops(ants)} taking ${D.offer} food to the ${D.name}. About half the time it joins you.` : `${troops(list)} going after the ${D.name}.`);
     Snd.play('order');
   }
   let offerFor = null;
   function openOffer(k, list) {
-    const D = CREATURES[k.type], P = S.teams[0], m = $('offerMenu'), p = toScreen(k.x, k.y);
+    const D = CREATURES[k.type], P = S.teams[ME], m = $('offerMenu'), p = toScreen(k.x, k.y);
     offerFor = { k, list };
     $('ofTitle').textContent = `${D.name[0].toUpperCase()}${D.name.slice(1)}`;
     const ok = P.food >= D.offer;
@@ -3267,35 +3390,34 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   function patrol() {
     const list = selRaiders();
     if (!list.length) { hintText = 'Select raiders first, then press Patrol (or P).'; hintUntil = performance.now() + 2500; updateHud(); return; }
-    const mine = S.colonies.filter(c => c.alive && c.team === 0);
+    const mine = myMounds();
     if (!mine.length) return;
     let cx = 0, cy = 0;
     for (const a of list) { cx += a.x; cy += a.y; }
     cx /= list.length; cy /= list.length;
     const M = mine.reduce((p, q) => ((q.nx - cx) ** 2 + (q.ny - cy) ** 2 < (p.nx - cx) ** 2 + (p.ny - cy) ** 2 ? q : p));
-    const o = { k: 'patrol', id: M.id, uid: S.uid++, n: list.length, rot: rnd() * TAU };
-    // hand out ring spots in order around the mound so nobody crosses the middle
-    list.sort((p, q) => ringAngle(p, M, o.rot) - ringAngle(q, M, o.rot));
-    list.forEach((a, i) => { a.order = o; a.slot = i; a.hasP = false; a.ps = null; });
+    act({ k: 'patrol', u: unitIds(list), m: M.id, rot: rnd() * TAU });
     orderFx.push({ x: M.nx, y: M.ny, t: performance.now(), col: 'rgba(143,208,255,0.95)' });
     log(`${troops(list).replace(/ is$| are$/, '')} ${list.length === 1 ? 'is' : 'are'} patrolling ${moundLabel(M)}.`);
     Snd.play('order');
   }
   function releaseOrders() {
     let list = selRaiders();
-    if (!list.length) { list = S.creatures.filter(k => k.ally && k.order); for (const c of S.colonies) for (const a of c.ants) if (a.t === 0 && a.order) list.push(a); }
-    for (const a of list) a.order = null;
-    if (list.length) log(`${list.length} raiders are back on their own: hunting, scouting and guarding.`);
+    const all = !list.length;
+    if (all) { list = S.creatures.filter(k => ownK(k) && k.order); for (const c of S.colonies) for (const a of c.ants) if (a.t === ME && a.order) list.push(a); }
+    if (!list.length) return;
+    act({ k: 'release', u: all ? null : unitIds(list) });
+    log(`${list.length} raiders are back on their own: hunting, scouting and guarding.`);
   }
   function raidersOnScreen() {
     const out = [];
     for (const c of S.colonies) for (const a of c.ants) {
-      if (a.t !== 0 || a.role !== 'raid' || a.inside) continue;
+      if (a.t !== ME || a.role !== 'raid' || a.inside) continue;
       const p = toScreen(a.x, a.y);
       if (p.x >= 0 && p.y >= 0 && p.x <= CW && p.y <= CH) out.push(a);
     }
     for (const k of S.creatures) {
-      if (!k.ally) continue;
+      if (!ownK(k)) continue;
       const p = toScreen(k.x, k.y);
       if (p.x >= 0 && p.y >= 0 && p.x <= CW && p.y <= CH) out.push(k);
     }
@@ -3303,34 +3425,103 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   }
   function selectAll() {
     sel.clear();
-    for (const c of S.colonies) for (const a of c.ants) if (a.t === 0 && a.role === 'raid') sel.add(a);
-    for (const k of S.creatures) if (k.ally) sel.add(k);
+    for (const c of S.colonies) for (const a of c.ants) if (a.t === ME && a.role === 'raid') sel.add(a);
+    for (const k of S.creatures) if (ownK(k)) sel.add(k);
     Snd.play('select'); updateHud();
   }
   function pickAt(sx, sy) {
     let best = null, bd = 12 * 12;
     for (const c of S.colonies) for (const a of c.ants) {
-      if (a.t !== 0 || a.role !== 'raid' || a.inside) continue;
+      if (a.t !== ME || a.role !== 'raid' || a.inside) continue;
       const p = toScreen(a.x, a.y), d = (p.x - sx) ** 2 + (p.y - sy) ** 2;
       if (d < bd) { bd = d; best = a; }
     }
     for (const k of S.creatures) {
-      if (!k.ally) continue;
+      if (!ownK(k)) continue;
       const p = toScreen(k.x, k.y), d = (p.x - sx) ** 2 + (p.y - sy) ** 2;
       if (d < Math.max(bd, (CREATURES[k.type].size * cam.z + 8) ** 2)) { bd = d; best = k; }
     }
     return best;
   }
-  function paint(p) {
-    const mine = myMounds();
+  // painting a trail: drawn here at once; a player on another screen also sends the strokes to the host
+  let paintBuf = [];
+  function paintAt(t, x, y) {
+    const mine = S.colonies.filter(c => c.alive && c.team === t);
     if (!mine.length) return;
-    const c = mine.reduce((a, b) => ((b.nx - p.x) ** 2 + (b.ny - p.y) ** 2 < (a.nx - p.x) ** 2 + (a.ny - p.y) ** 2 ? b : a));
+    const c = mine.reduce((a, b) => ((b.nx - x) ** 2 + (b.ny - y) ** 2 < (a.nx - x) ** 2 + (a.ny - y) ** 2 ? b : a));
     const P = ph[c.id];
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
-      const x = (p.x + dx) | 0, y = (p.y + dy) | 0;
-      if (x < 0 || y < 0 || x >= GW || y >= GH) continue;
+      const px = (x + dx) | 0, py = (y + dy) | 0;
+      if (px < 0 || py < 0 || px >= GW || py >= GH) continue;
       const fall = 1 - Math.hypot(dx, dy) / 3;
-      if (fall > 0) P[y * GW + x] = Math.min(1, P[y * GW + x] + 0.5 * fall);
+      if (fall > 0) P[py * GW + px] = Math.min(1, P[py * GW + px] + 0.5 * fall);
+    }
+  }
+  function paint(p) {
+    if (S.over || !S.teams[ME].alive) return;
+    paintAt(ME, p.x, p.y);
+    if (NET.role === 'guest') paintBuf.push([Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10]);
+  }
+
+  // ---------- commands ----------
+  // Everything a player does to the match goes through act(). On this screen (single player or host)
+  // it happens at once; a guest sends it to the host, which runs the match for everyone.
+  function act(c) {
+    if (NET.role === 'guest') {
+      netSend({ t: 'cmd', c });
+      if (c.k === 'mix' || c.k === 'retrain') applyCmd(ME, c);   // show it now; the host's update confirms it
+      return;
+    }
+    applyCmd(ME, c);
+  }
+  // the raiders and creatures of colony t that a command names
+  function findUnits(t, u) {
+    if (!u) return [];
+    const ia = new Set(u.a || []), ik = new Set(u.k || []), out = [];
+    for (const c of S.colonies) for (const a of c.ants) if (a.t === t && a.role === 'raid' && ia.has(a.id)) out.push(a);
+    for (const k of S.creatures) if (k.ally && k.t === t && ik.has(k.id)) out.push(k);
+    return out;
+  }
+  const num = v => (typeof v === 'number' && isFinite(v) ? v : 0);
+  function applyCmd(t, c) {
+    if (!S || S.over || !c || !isHum(t) || !S.teams[t].alive) return;
+    const ownMound = id => { const M = S.colonies[id | 0]; return M && M.alive && M.team === t ? M : null; };
+    if (c.k === 'order') {
+      const list = findUnits(t, c.u), src = c.o || {};
+      if (!list.length || !['move', 'creature', 'colony', 'home'].includes(src.k)) return;
+      const o = { k: src.k, uid: S.uid++ };
+      if (src.k === 'move') { o.x = clamp(num(src.x), 2, GW - 2); o.y = clamp(num(src.y), 2, GH - 2); }
+      else { o.id = src.id | 0; if (src.k !== 'creature' && !S.colonies[o.id]) return; }
+      if (src.k === 'creature' && src.offer) o.offer = true;
+      for (const a of list) { if (o.offer && a.ally) continue; a.order = o; a.hasP = false; }
+    } else if (c.k === 'patrol') {
+      const list = findUnits(t, c.u), M = ownMound(c.m);
+      if (!list.length || !M) return;
+      const o = { k: 'patrol', id: M.id, uid: S.uid++, n: list.length, rot: num(c.rot) };
+      // hand out ring spots in order around the mound so nobody crosses the middle
+      list.sort((p, q) => ringAngle(p, M, o.rot) - ringAngle(q, M, o.rot));
+      list.forEach((a, i) => { a.order = o; a.slot = i; a.hasP = false; a.ps = null; });
+    } else if (c.k === 'release') {
+      let list = findUnits(t, c.u);
+      if (!c.u) { list = S.creatures.filter(k => k.ally && k.t === t); for (const M of S.colonies) for (const a of M.ants) if (a.t === t) list.push(a); }
+      for (const a of list) a.order = null;
+    } else if (c.k === 'mix') {
+      const M = ownMound(c.m);
+      if (!M || !c.w) return;
+      const w = zeroRoles(); let sum = 0;
+      for (const r of ROLES) { w[r] = clamp(Math.round(num(c.w[r])), 0, 100); sum += w[r]; }
+      if (sum !== 100) return;
+      M.w = w; M.made = zeroRoles();
+      if (t === ME && isHome(M)) homeMix = { ...w };
+    } else if (c.k === 'retrain') {
+      const M = ownMound(c.m);
+      if (!M) return;
+      if (!c.plan) { M.retrain = null; return; }
+      const from = zeroRoles(), to = zeroRoles();
+      for (const r of ROLES) { from[r] = Math.max(0, num(c.plan.from && c.plan.from[r]) | 0); to[r] = Math.max(0, num(c.plan.to && c.plan.to[r]) | 0); }
+      M.retrain = ROLES.some(r => from[r]) ? { from, to } : null;
+    } else if (c.k === 'paint' && Array.isArray(c.p)) {
+      for (const p of c.p.slice(0, 400)) if (Array.isArray(p)) paintAt(t, num(p[0]), num(p[1]));
     }
   }
   const pointers = new Map();
@@ -3400,7 +3591,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         // tell them why nothing got picked
         let d = 0;
         for (const c of S.colonies) for (const a of c.ants) {
-          if (a.t !== 0 || a.role !== 'defend' || a.inside) continue;
+          if (a.t !== ME || a.role !== 'defend' || a.inside) continue;
           const q = toScreen(a.x, a.y);
           if (q.x >= x0 && q.x <= x1 && q.y >= y0 && q.y <= y1) d++;
         }
@@ -3473,7 +3664,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   }
   function syncRetrain() {
     const N = ROLES.reduce((t, r) => t + rtNow[r], 0), sum = ROLES.reduce((t, r) => t + rtWant[r], 0), left = N - sum;
-    const locked = S.teams[0].digFull;
+    const locked = S.teams[ME].digFull;
     for (const row of $('rtRows').children) {
       const r = row.dataset.r, inp = row.querySelector('input');
       if (document.activeElement !== inp) inp.value = rtWant[r];
@@ -3501,12 +3692,12 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     syncRetrain();
   });
   $('rtCancel').addEventListener('click', closeRetrain);
-  $('rtStop').addEventListener('click', () => { rtM.retrain = null; log(`Retraining stopped at ${moundLabel(rtM)}.`); closeRetrain(); updateHud(); });
+  $('rtStop').addEventListener('click', () => { act({ k: 'retrain', m: rtM.id, plan: null }); log(`Retraining stopped at ${moundLabel(rtM)}.`); closeRetrain(); updateHud(); });
   $('rtOk').addEventListener('click', () => {
     const M = rtM, from = zeroRoles(), to = zeroRoles();
     let n = 0;
     for (const r of ROLES) { const d = rtWant[r] - rtNow[r]; if (d < 0) { from[r] = -d; n -= d; } else to[r] = d; }
-    M.retrain = n ? { from, to } : null;
+    act({ k: 'retrain', m: M.id, plan: n ? { from, to } : null });
     if (n) { log(`${n} ant${n === 1 ? ' is' : 's are'} retraining at ${moundLabel(M)}.`); Snd.play('order'); }
     closeRetrain(); updateHud();
   });
@@ -3523,6 +3714,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   mini.addEventListener('contextmenu', ev => ev.preventDefault());
 
   function setSpeed(v) {
+    if (NET.role === 'guest' && NET.inMatch) return;   // the host sets the pace for everyone
     speed = v;
     document.querySelectorAll('#speed button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.speed === v)));
   }
@@ -3763,11 +3955,11 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     C1: [307, 346], C2: [190, 387], C3: [115, 456], C4: [235, 497], C5: [353, 518], K1: [262, 428],
     C6: [717, 346], C7: [838, 387], C8: [911, 456], C9: [790, 497], C10: [672, 518], K2: [764, 428]
   };
-  const ME = [['E', 'SL1'], ['SL1', 'SL2'], ['SL2', 'G1'], ['G1', 'GL'], ['E', 'SR1'], ['SR1', 'SR2'], ['SR2', 'G2'], ['G2', 'GR'],
+  const MEDGE = [['E', 'SL1'], ['SL1', 'SL2'], ['SL2', 'G1'], ['G1', 'GL'], ['E', 'SR1'], ['SR1', 'SR2'], ['SR2', 'G2'], ['G2', 'GR'],
     ['E', 'J'], ['J', 'JL'], ['JL', 'C1'], ['J', 'JR'], ['JR', 'C6'], ['C1', 'C2'], ['C2', 'C3'], ['C1', 'K1'], ['C2', 'K1'], ['K1', 'C4'], ['C3', 'C4'], ['C4', 'C5'],
     ['C6', 'C7'], ['C7', 'C8'], ['C6', 'K2'], ['C7', 'K2'], ['K2', 'C9'], ['C8', 'C9'], ['C9', 'C10']];
   const MNB = {};
-  for (const [a, b] of ME) { (MNB[a] = MNB[a] || []).push(b); (MNB[b] = MNB[b] || []).push(a); }
+  for (const [a, b] of MEDGE) { (MNB[a] = MNB[a] || []).push(b); (MNB[b] = MNB[b] || []).push(a); }
   const isRoom = n => n[0] === 'C';
   const menuAntsC = $('menuAnts'), mag = menuAntsC.getContext('2d');
   const mAnts = Array.from({ length: 30 }, (_, i) => {
@@ -3786,7 +3978,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     g.clearRect(0, 0, 1024, 576);
     // faint tunnels joining the chambers
     g.lineCap = 'round'; g.lineJoin = 'round';
-    for (const [a, b] of ME) {
+    for (const [a, b] of MEDGE) {
       if (MN[a][1] < 310 && MN[b][1] < 310 && a !== 'E' && b !== 'E') continue;
       if ((a === 'E' && b !== 'J') || (b === 'E' && a !== 'J')) continue;
       g.strokeStyle = 'rgba(28,14,7,0.55)'; g.lineWidth = 7;
@@ -3859,6 +4051,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     diffKey = b.dataset.diff;
     try { localStorage.setItem('redmound-diff', diffKey); } catch (e) {}
     $('diffPick').hidden = true;
+    // a new single-player game leaves any online match
+    if (NET.role) netLeave(true);
     restart(); matchLive = true; showScreen('game');
   }));
   $('diffCancel').addEventListener('click', () => { $('diffPick').hidden = true; });
@@ -3874,11 +4068,455 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   $('mMute').addEventListener('click', () => { Snd.init(); Snd.setMuted(!Snd.muted); if (!Snd.muted && menuOpen) setTimeout(() => Snd.musicStart(), 60); syncSound(); });
   $('mVol').addEventListener('input', () => { Snd.init(); Snd.setVol(+$('mVol').value / 100); if (Snd.muted) Snd.setMuted(false); syncSound(); });
 
+  // ---------- multiplayer ----------
+  // The host's browser runs the match. Guests send what they do (act) and get back, ten times a second,
+  // what their own colony can see. Browsers find each other through PeerJS's free public broker.
+  const PEER_SRC = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+  const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const peerId = code => 'redmound-' + code.toLowerCase();
+  function outFor(t) { return NET.role === 'host' ? NET.out[t] : null; }
+  const newOut = () => ({ log: [], sfx: [], toast: [], ov: null });
+  function loadPeer() {
+    return new Promise((res, rej) => {
+      if (window.Peer) return res();
+      const sc = document.createElement('script');
+      sc.src = PEER_SRC; sc.onload = () => res(); sc.onerror = () => rej(new Error('Could not load the connection library.'));
+      document.head.appendChild(sc);
+    });
+  }
+  const mpMsg = (t, bad) => { const m = $('mpMsg'); m.textContent = t || ''; m.style.color = bad ? '#ff8a6a' : ''; };
+  const myName = () => ($('mpName').value.trim() || 'Player').slice(0, 16);
+  try { $('mpName').value = localStorage.getItem('redmound-name') || ''; } catch (e) {}
+  function netSend(m) { if (NET.conn && NET.conn.open) { try { NET.conn.send(m); } catch (e) {} } }
+  function hostSend(conn, m) { if (conn && conn.open) { try { conn.send(m); } catch (e) {} } }
+  const slotOf = pid => NET.slots ? NET.slots.findIndex(s => s.pid === pid) : -1;
+
+  function openMulti() {
+    $('mpPop').hidden = false;
+    if (!NET.role) { $('mpStart').hidden = false; $('mpLobby').hidden = true; $('mpTitle').textContent = 'Multiplayer'; mpMsg(''); }
+    $('mpDiff').value = diffKey;
+  }
+  function closeMulti() { $('mpPop').hidden = true; }
+
+  // ---- hosting ----
+  async function hostGame() {
+    try { localStorage.setItem('redmound-name', $('mpName').value.trim()); } catch (e) {}
+    mpMsg('Setting up a room...');
+    try { await loadPeer(); } catch (e) { mpMsg(e.message, true); return; }
+    for (let tries = 0; tries < 5; tries++) {
+      let code = '';
+      for (let i = 0; i < 4; i++) code += CODE_CHARS[(Math.random() * CODE_CHARS.length) | 0];
+      const ok = await new Promise(res => {
+        const p = new Peer(peerId(code));
+        p.on('open', () => { NET.peer = p; NET.code = code; res(true); });
+        p.on('error', err => { if (!NET.peer || NET.peer !== p) { p.destroy(); res(err.type === 'unavailable-id' ? false : err); } else netError(err); });
+      });
+      if (ok === true) break;
+      if (ok !== false) { mpMsg(`Couldn't reach the connection service (${ok.type || 'error'}). Check your internet and try again.`, true); return; }
+    }
+    if (!NET.peer) { mpMsg("Couldn't get a room code. Try again.", true); return; }
+    NET.role = 'host'; NET.inMatch = false; NET.mySlot = 0;
+    NET.slots = [{ kind: 'human', name: myName(), pid: 'host' }, { kind: 'open' }, { kind: 'open' }, { kind: 'open' }];
+    NET.peer.on('connection', conn => {
+      conn.on('data', d => hostRecv(conn, d));
+      conn.on('close', () => guestGone(conn));
+      conn.on('error', () => guestGone(conn));
+    });
+    NET.peer.on('disconnected', () => { try { NET.peer.reconnect(); } catch (e) {} });
+    mpMsg('Share the room code. Friends choose Multiplayer, then Join.');
+    renderLobby();
+  }
+  function lobbyState(forPid) {
+    return { t: 'lobby', code: NET.code, diff: diffKey, you: slotOf(forPid), slots: NET.slots.map(s => ({ kind: s.kind, name: s.name || '' })) };
+  }
+  function broadcastLobby() {
+    for (const [pid, g] of NET.conns) hostSend(g.conn, lobbyState(pid));
+    renderLobby();
+  }
+  function hostRecv(conn, d) {
+    if (!d || typeof d !== 'object') return;
+    const pid = conn.peer;
+    if (d.t === 'hello') {
+      const name = String(d.name || 'Player').slice(0, 16);
+      NET.conns.set(pid, { conn, name });
+      if (!NET.inMatch) {
+        let i = NET.slots.findIndex((s, k) => k === d.want && s.kind === 'open');
+        if (i < 0) i = NET.slots.findIndex(s => s.kind === 'open');
+        if (i < 0) { hostSend(conn, { t: 'full', why: 'Every colony in that game is taken.' }); setTimeout(() => conn.close(), 300); NET.conns.delete(pid); return; }
+        NET.slots[i] = { kind: 'human', name, pid };
+        broadcastLobby();
+      } else {
+        // joining a match in progress: take back a colony whose player dropped out
+        let i = NET.slots.findIndex((s, k) => k === d.want && s.kind === 'left');
+        if (i < 0) i = NET.slots.findIndex(s => s.kind === 'left');
+        if (i < 0 || !S.teams[i].alive) { hostSend(conn, { t: 'full', why: 'That match has already started, and no colony is free.' }); setTimeout(() => conn.close(), 300); NET.conns.delete(pid); return; }
+        NET.slots[i] = { kind: 'human', name, pid };
+        S.human[i] = true; S.names[i] = name; NET.out[i] = newOut();
+        const T = S.teams[i]; T.target = null;
+        for (const c of S.colonies) if (c.team === i && c.alive && !c.w) c.w = { ...T.weights };
+        hostSend(conn, startMsg(i, true));
+        tellAll(`${name} is back and running the ${COLONY_DEFS[i].name} again.`, 'alert');
+      }
+    } else if (d.t === 'take' && !NET.inMatch) {
+      const i = d.slot | 0, from = slotOf(pid);
+      if (from < 0 || !NET.slots[i] || NET.slots[i].kind !== 'open') return;
+      NET.slots[i] = NET.slots[from]; NET.slots[from] = { kind: 'open' };
+      broadcastLobby();
+    } else if (d.t === 'cmd' && NET.inMatch) {
+      const i = slotOf(pid);
+      if (i >= 0) applyCmd(i, d.c);
+    }
+  }
+  function guestGone(conn) {
+    const pid = conn.peer, g = NET.conns.get(pid);
+    if (!g) return;
+    NET.conns.delete(pid);
+    const i = slotOf(pid);
+    if (i < 0) return;
+    if (!NET.inMatch) { NET.slots[i] = { kind: 'open' }; broadcastLobby(); return; }
+    // mid-match: the computer runs their colony until they come back
+    NET.slots[i] = { kind: 'left', name: g.name };
+    NET.out[i] = null;
+    if (S && S.human) {
+      S.human[i] = false;
+      const T = S.teams[i]; T.weights = { ...PLAYER_WEIGHTS };
+      for (const c of S.colonies) if (c.team === i) for (const a of c.ants) a.order = null;
+      for (const k of S.creatures) if (k.ally && k.t === i) k.order = null;
+      if (T.alive) tellAll(`${g.name} left. The computer is running the ${COLONY_DEFS[i].name} until they rejoin with the room code.`, 'bad');
+    }
+  }
+  function hostTake(i) {
+    if (NET.slots[i].kind === 'human') return;
+    const from = NET.mySlot;
+    NET.slots[i] = NET.slots[from]; NET.slots[from] = { kind: 'open' }; NET.mySlot = i;
+    broadcastLobby();
+  }
+  function hostSetKind(i, kind) {
+    if (NET.slots[i].kind === 'human') return;
+    NET.slots[i] = { kind };
+    broadcastLobby();
+  }
+  function startMsg(i, rejoin) {
+    return {
+      t: 'start', me: i, starts: S.starts, human: S.human, empty: S.empty, names: S.names, diff: S.diff, code: NET.code, tk: S.tick,
+      fog: rejoin ? fog[i].buffer.slice(0) : null, rejoin: !!rejoin
+    };
+  }
+  function hostStart() {
+    if (NET.inMatch) return;
+    for (const s of NET.slots) if (s.kind === 'open') s.kind = 'ai';
+    const human = NET.slots.map(s => s.kind === 'human'), empty = NET.slots.map(s => s.kind === 'empty');
+    if (human.filter(Boolean).length + NET.slots.filter(s => s.kind === 'ai').length < 2) {
+      mpMsg('A match needs at least two colonies. Set an Empty colony to Computer.', true);
+      broadcastLobby();
+      return;
+    }
+    diffKey = $('mpDiff').value in DIFFS ? $('mpDiff').value : 'normal';
+    const names = NET.slots.map(s => (s.kind === 'human' ? s.name : null));
+    NET.inMatch = true;
+    restart({ me: NET.mySlot, human, empty, multi: true, names });
+    NET.out = [0, 1, 2, 3].map(i => (human[i] && i !== NET.mySlot ? newOut() : null));
+    for (const [pid, g] of NET.conns) { const i = slotOf(pid); if (i >= 0) hostSend(g.conn, startMsg(i, false)); }
+    NET.lastSend = 0;
+    closeMulti(); matchLive = true; setSpeed(1); syncNetUi(); showScreen('game');
+  }
+
+  // ---- what the host sends each player ----
+  const seenT = new Uint8Array(FW * FH);
+  const ROLE_IX = { forage: 0, dig: 1, nurse: 2, defend: 3, raid: 4 };
+  function makeSnap(t, withPh) {
+    const s = S, T = s.teams[t], watching = !T.alive && !s.over;
+    computeSeen(s, seenT, t);
+    const sees = (x, y) => watching || seenT[fogIdx(x, y)] === 1;
+    // orders of this player's raiders, numbered so each ant can point at one
+    const orders = [], oix = new Map();
+    const orderIx = o => { if (!o) return 255; let i = oix.get(o.uid); if (i === undefined) { i = orders.length; if (i >= 250) return 255; oix.set(o.uid, i); orders.push({ uid: o.uid, k: o.k, x: o.x, y: o.y, id: o.id, offer: !!o.offer, n: o.n, rot: o.rot }); } return i; };
+    // ants: all of yours, and the others you can see on the surface. 14 bytes each.
+    const list = [];
+    for (const c of s.colonies) for (const a of c.ants) if (a.t === t || (!a.inside && sees(a.x, a.y))) list.push(a);
+    const buf = new ArrayBuffer(list.length * 14), dv = new DataView(buf);
+    list.forEach((a, i) => {
+      const o = i * 14;
+      dv.setUint32(o, a.id >>> 0);
+      dv.setUint16(o + 4, clamp(Math.round(a.x * 50), 0, 65535)); dv.setUint16(o + 6, clamp(Math.round(a.y * 50), 0, 65535));
+      dv.setUint8(o + 8, ((((a.a % TAU) + TAU) % TAU) / TAU * 256) & 255);
+      dv.setUint8(o + 9, (ROLE_IX[a.role] ?? 2) | (a.major ? 8 : 0) | (a.carry ? 16 : 0) | (a.inside ? 32 : 0) | (a.state === 'return' ? 64 : 0));
+      dv.setUint8(o + 10, a.t | (a.c << 2));
+      dv.setUint8(o + 11, a.t === t ? orderIx(a.order) : 255);
+      dv.setUint8(o + 12, a.t === t ? (a.slot || 0) & 255 : 0);
+      dv.setUint8(o + 13, a.hp > 0 ? 1 : 0);
+    });
+    const counts = teamCounts();
+    const msg = {
+      t: 'snap', tk: s.tick, rain: s.rain, over: s.over, sp: speed, human: s.human, names: s.names, uid: s.uid,
+      teams: s.teams.map(o => ({ alive: o.alive, food: o.food, knows: o.knows, kills: o.kills, lost: o.lost, peak: o.peak, digFull: !!o.digFull, target: o.target, alarm: o.id === t ? o.alarm : null, empty: !!o.empty })),
+      cols: s.colonies.map(c => {
+        const own = c.team === t && c.alive;
+        return {
+          team: c.team, alive: c.alive, queenHp: c.queenHp, dig: c.dig, rooms: c.rooms, insideN: c.insideN, defenders: c.defenders, raiders: c.raiders,
+          underAttack: c.underAttack, assaulted: c.assaulted, threat: c.threat, claim: c.claim, w: own ? c.w : null, retrain: own ? c.retrain : null,
+          br: own ? c.brood.map(b => b.t | 0) : null, ch: own ? c.chambers : null
+        };
+      }),
+      ab: buf, orders,
+      ks: s.creatures.map(k => ({ id: k.id, type: k.type, x: k.x, y: k.y, a: k.a, hp: k.hp, maxHp: k.maxHp, ally: !!k.ally, kt: k.ally ? k.t : -1, calm: k.calm || 0, calmT: k.calmT ?? -1, offered: !!k.offered, lastKill: k.lastKill, prizeId: k.prizeId, o: k.ally && k.t === t ? orderIx(k.order) : 255, slot: k.slot || 0 })),
+      foods: s.foods.map(f => ({ id: f.id, x: f.x, y: f.y, amount: f.amount, kind: f.kind, where: f.where, seed: f.seed, found: f.found, guarded: f.guarded })),
+      marks: s.marks.filter(m => m.tm === t), warn: s.warns[t], counts, hist: s.tick % 60 === 0 || withPh ? s.hist : null,
+      fh: fights[t]
+    };
+    fights[t] = 0;
+    const o = NET.out[t];
+    if (o) { msg.ev = { log: o.log, sfx: [...new Set(o.sfx)], toast: o.toast, ov: o.ov }; NET.out[t] = newOut(); }
+    if (withPh) {
+      // scent trails of this player's mounds, only the cells that have any scent
+      msg.ph = [];
+      for (const c of s.colonies) if (c.team === t && (c.alive || c.ants.length)) {
+        const P = ph[c.id], idx = [], val = [];
+        for (let i = 0; i < P.length; i++) if (P[i] > 0.01) { idx.push(i); val.push(Math.min(255, P[i] * 255) | 0); }
+        msg.ph.push({ id: c.id, i: Uint32Array.from(idx).buffer, v: Uint8Array.from(val).buffer });
+      }
+    }
+    return msg;
+  }
+  function netTick(time) {
+    const now = performance.now();
+    if (NET.role === 'host' && NET.inMatch && now - NET.lastSend >= 100) {
+      const withPh = now - NET.lastPh >= 500;
+      if (withPh) NET.lastPh = now;
+      NET.lastSend = now;
+      for (const [pid, g] of NET.conns) {
+        const i = slotOf(pid);
+        if (i >= 0 && NET.slots[i].kind === 'human') hostSend(g.conn, makeSnap(i, withPh));
+      }
+    } else if (NET.role === 'guest' && paintBuf.length && now - NET.lastPaint >= 100) {
+      NET.lastPaint = now;
+      netSend({ t: 'cmd', c: { k: 'paint', p: paintBuf.splice(0, 400) } });
+    }
+  }
+
+  // A hidden tab gets no animation frames, which would freeze the match for everyone. While the
+  // host's tab is in the background, a timer (which browsers slow to about once a second) catches
+  // the match up by the time that has passed and keeps the updates going.
+  let bgLast = 0, lastFrameAt = 0;
+  setInterval(() => {
+    const now = performance.now();
+    if (NET.role !== 'host' || !NET.inMatch || !S || now - lastFrameAt < 500) { bgLast = 0; return; }
+    if (bgLast) { const n = Math.min(240, Math.round((now - bgLast) / (1000 / 60)) * speed); for (let i = 0; i < n && !S.over; i++) step(); }
+    bgLast = now;
+    NET.lastSend = 0; netTick(now);
+  }, 250);
+
+  // ---- joining ----
+  async function joinGame() {
+    try { localStorage.setItem('redmound-name', $('mpName').value.trim()); } catch (e) {}
+    const code = $('mpCode').value.toUpperCase().replace(/^ANT-?/, '').replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 4) { mpMsg('Room codes are 4 letters and numbers, like ANT-K7Q2.', true); return; }
+    mpMsg('Looking for that game...');
+    try { await loadPeer(); } catch (e) { mpMsg(e.message, true); return; }
+    netLeave(true);
+    const p = new Peer();
+    NET.peer = p; NET.code = code;
+    p.on('error', err => {
+      if (err.type === 'peer-unavailable') { mpMsg(`No game found with the code ANT-${code}. Check the code with the host.`, true); netLeave(true); }
+      else netError(err);
+    });
+    p.on('open', () => {
+      const conn = p.connect(peerId(code), { reliable: true });
+      NET.conn = conn;
+      let want = -1;
+      try { const r = JSON.parse(localStorage.getItem('redmound-rejoin') || 'null'); if (r && r.code === code) want = r.slot; } catch (e) {}
+      conn.on('open', () => { NET.role = 'guest'; netSend({ t: 'hello', name: myName(), want }); mpMsg('Connected. Waiting for the host...'); });
+      conn.on('data', guestRecv);
+      conn.on('close', () => hostGone());
+      conn.on('error', () => hostGone());
+    });
+  }
+  function guestRecv(d) {
+    if (!d || typeof d !== 'object') return;
+    if (d.t === 'lobby') {
+      NET.slots = d.slots; NET.mySlot = d.you; diffKey = d.diff in DIFFS ? d.diff : diffKey; NET.code = d.code || NET.code;
+      $('mpStart').hidden = true; $('mpLobby').hidden = false;
+      mpMsg('Waiting for the host to start the match. You can switch to an open colony.');
+      renderLobby();
+    } else if (d.t === 'full') {
+      mpMsg(d.why || 'That game is full.', true); netLeave(true);
+    } else if (d.t === 'start') guestStart(d);
+    else if (d.t === 'snap') applySnap(d);
+    else if (d.t === 'end') { const was = NET.inMatch; netLeave(true); if (was) showOverlay('The match is over', 'The host ended the match.', [{ label: 'Return to Main Menu', fn: toMainMenu }]); else { mpMsg('The host closed the room.', true); $('mpStart').hidden = false; $('mpLobby').hidden = true; } }
+  }
+  function hostGone() {
+    if (NET.role !== 'guest') return;
+    const was = NET.inMatch;
+    netLeave(true);
+    if (was) showOverlay('Lost the host', "The connection to the host's game was lost. If they are still playing, rejoin with the same room code.", [{ label: 'Return to Main Menu', fn: toMainMenu }]);
+    else { mpMsg('Lost the connection to the host.', true); $('mpStart').hidden = false; $('mpLobby').hidden = true; }
+  }
+  function guestStart(d) {
+    diffKey = d.diff in DIFFS ? d.diff : 'normal';
+    restart({ me: d.me, starts: d.starts, human: d.human, empty: d.empty, multi: true, names: d.names });
+    // the host runs the match: start from nothing and fill in from its updates
+    S.log = []; logDirty = true; S.tick = d.tk || 0;
+    for (const c of S.colonies) { c.ants = []; c.brood = []; }
+    S.foods = []; S.creatures = [];
+    NET.antMap.clear(); NET.kMap.clear(); NET.orders.clear();
+    if (d.fog) fog[ME] = new Uint8Array(d.fog);
+    NET.inMatch = true; NET.snapAt = performance.now();
+    try { localStorage.setItem('redmound-rejoin', JSON.stringify({ code: NET.code, slot: d.me })); } catch (e) {}
+    log(d.rejoin ? `You rejoined the match as the ${COLONY_DEFS[ME].name}.` : `The match is on. You are the ${COLONY_DEFS[ME].name}. Send raiders out to scout.`, 'alert');
+    closeMulti(); matchLive = true; syncNetUi(); showScreen('game');
+  }
+  const ROLE_OF = ['forage', 'dig', 'nurse', 'defend', 'raid'];
+  function applySnap(d) {
+    if (!NET.inMatch || !S) return;
+    const now = performance.now();
+    NET.snapGap = clamp(now - NET.snapAt, 60, 300); NET.snapAt = now;
+    S.tick = d.tk; S.rain = d.rain; S.over = d.over; S.hostSpeed = d.sp; S.human = d.human; S.names = d.names; S.uid = d.uid;
+    d.teams.forEach((o, i) => Object.assign(S.teams[i], o));
+    d.cols.forEach((o, i) => {
+      const c = S.colonies[i];
+      c.team = o.team; c.alive = o.alive; c.queenHp = o.queenHp; c.dig = o.dig; c.rooms = o.rooms; c.insideN = o.insideN;
+      c.defenders = o.defenders; c.raiders = o.raiders; c.underAttack = o.underAttack; c.assaulted = o.assaulted; c.threat = o.threat; c.claim = o.claim;
+      if (o.w) c.w = o.w;
+      c.retrain = o.retrain;
+      c.brood = o.br ? o.br.map(t => ({ t })) : [];
+      if (o.ch) c.chambers = o.ch;
+    });
+    // orders, shared between the ants that carry them so the map draws one line per group
+    const ords = (d.orders || []).map(o => { let x = NET.orders.get(o.uid); if (!x) { x = {}; NET.orders.set(o.uid, x); } return Object.assign(x, o); });
+    // ants
+    const dv = new DataView(d.ab instanceof ArrayBuffer ? d.ab : d.ab.buffer || d.ab), n = dv.byteLength / 14, seenIds = new Set();
+    for (const c of S.colonies) c.ants = [];
+    for (let i = 0; i < n; i++) {
+      const o = i * 14, id = dv.getUint32(o);
+      let a = NET.antMap.get(id);
+      const x = dv.getUint16(o + 4) / 50, y = dv.getUint16(o + 6) / 50;
+      if (!a) { a = { id, x, y, fx: x, fy: y, hasP: false, life: 1, age: 0 }; NET.antMap.set(id, a); }
+      else { a.fx = a.x; a.fy = a.y; }
+      a.tx = x; a.ty = y;
+      a.a = dv.getUint8(o + 8) / 256 * TAU;
+      const f = dv.getUint8(o + 9);
+      a.role = ROLE_OF[f & 7] || 'nurse'; a.major = !!(f & 8); a.carry = f & 16 ? 1 : 0;
+      const wasInside = a.inside; a.inside = !!(f & 32);
+      if (wasInside && !a.inside) { a.fx = x; a.fy = y; }
+      a.state = f & 64 ? 'return' : 'search';
+      const tc = dv.getUint8(o + 10); a.t = tc & 3; a.c = tc >> 2;
+      const oi = dv.getUint8(o + 11); a.order = oi === 255 ? null : ords[oi] || null;
+      a.slot = dv.getUint8(o + 12);
+      a.hp = dv.getUint8(o + 13); a.gone = false;
+      seenIds.add(id);
+      (S.colonies[a.c] || S.colonies[a.t]).ants.push(a);
+    }
+    for (const [id, a] of NET.antMap) if (!seenIds.has(id)) { a.gone = true; NET.antMap.delete(id); }
+    // creatures
+    const ks = [], kSeen = new Set();
+    for (const o of d.ks || []) {
+      let k = NET.kMap.get(o.id);
+      if (!k) { k = { id: o.id, x: o.x, y: o.y, fx: o.x, fy: o.y }; NET.kMap.set(o.id, k); } else { k.fx = k.x; k.fy = k.y; }
+      k.tx = o.x; k.ty = o.y;
+      Object.assign(k, { type: o.type, a: o.a, hp: o.hp, maxHp: o.maxHp, ally: o.ally, calm: o.calm, calmT: o.calmT, offered: o.offered, lastKill: o.lastKill, prizeId: o.prizeId, slot: o.slot, gone: false });
+      if (o.ally) { k.t = o.kt; k.role = 'raid'; k.major = true; } else { delete k.t; }
+      k.order = o.o === 255 ? null : ords[o.o] || null;
+      kSeen.add(o.id); ks.push(k);
+    }
+    for (const [id, k] of NET.kMap) if (!kSeen.has(id)) { k.gone = true; NET.kMap.delete(id); }
+    S.creatures = ks;
+    S.foods = d.foods || [];
+    S.marks = d.marks || [];
+    S.warns = [null, null, null, null]; S.warns[ME] = d.warn;
+    if (d.hist) S.hist = d.hist;
+    S.counts = d.counts;
+    fights[ME] += d.fh || 0;
+    if (d.ph) for (const p of d.ph) {
+      const P = ph[p.id], idx = new Uint32Array(p.i), val = new Uint8Array(p.v);
+      // keep strokes painted here in the last moment, the host just hasn't sent them back yet
+      if (!paintBuf.length && now - NET.lastPaint > 400) P.fill(0);
+      for (let i = 0; i < idx.length; i++) P[idx[i]] = Math.max(P[idx[i]] * (paintBuf.length ? 1 : 0), val[i] / 255);
+    }
+    // your colony's view of the yard builds up from what your ants see
+    for (const c of S.colonies) if (c.alive && c.team === ME) markCircle(fog[ME], c.nx, c.ny, 6);
+    for (const a of NET.antMap.values()) if (a.t === ME && !a.inside) markCircle(fog[ME], a.tx, a.ty, 3);
+    for (const k of S.creatures) if (ownK(k)) markCircle(fog[ME], k.tx, k.ty, 5);
+    if (d.ev) {
+      for (const e of d.ev.log || []) { S.log.unshift(e); if (S.log.length > 60) S.log.pop(); logDirty = true; }
+      for (const n of d.ev.sfx || []) Snd.play(n);
+      for (const t of d.ev.toast || []) toast(t[0], t[1], t[2], t[3]);
+      if (d.ev.ov) endScreen(ME, d.ev.ov.title, d.ev.ov.text, d.ev.ov.watch);
+    }
+  }
+  // between updates, slide everything from where it was toward where the host says it is now
+  function guestFrame() {
+    const f = clamp((performance.now() - NET.snapAt) / NET.snapGap, 0, 1);
+    for (const a of NET.antMap.values()) { a.x = a.fx + (a.tx - a.fx) * f; a.y = a.fy + (a.ty - a.fy) * f; }
+    for (const k of NET.kMap.values()) { k.x = k.fx + (k.tx - k.fx) * f; k.y = k.fy + (k.ty - k.fy) * f; }
+  }
+
+  // ---- leaving ----
+  function netLeave(quiet) {
+    if (NET.role === 'host') for (const g of NET.conns.values()) hostSend(g.conn, { t: 'end' });
+    const p = NET.peer;
+    NET.role = null; NET.inMatch = false; NET.conn = null; NET.conns.clear(); NET.slots = null; NET.peer = null;
+    NET.out = [null, null, null, null]; paintBuf = [];
+    if (p) setTimeout(() => { try { p.destroy(); } catch (e) {} }, 200);
+    if (!quiet) closeMulti();
+    syncNetUi();
+  }
+  function netError(err) {
+    const t = err && err.type;
+    if (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed') mpMsg("Lost touch with the connection service. Check your internet.", true);
+    else if (t === 'browser-incompatible') mpMsg("This browser can't play online. Try a current Chrome, Edge, Firefox or Safari.", true);
+    else if (t !== 'peer-unavailable') mpMsg(`Connection problem (${t || 'unknown'}).`, true);
+  }
+
+  // ---- lobby screen ----
+  function renderLobby() {
+    if (!NET.slots) return;
+    $('mpStart').hidden = true; $('mpLobby').hidden = false;
+    $('mpTitle').textContent = NET.role === 'host' ? 'Your game' : 'Joined game';
+    $('mpCodeShow').textContent = 'ANT-' + NET.code;
+    const host = NET.role === 'host';
+    $('mpSlots').innerHTML = NET.slots.map((s, i) => {
+      const d = COLONY_DEFS[i], me = i === NET.mySlot;
+      let who, ctl = '';
+      if (s.kind === 'human') who = esc(s.name || 'Player') + (me ? ' (you)' : '');
+      else if (s.kind === 'open') who = 'Open: waiting for a player';
+      else if (s.kind === 'ai') who = 'Computer';
+      else who = 'Empty';
+      if (host && s.kind !== 'human') {
+        ctl = `<select data-kind="${i}" aria-label="${d.short} colony"><option value="open"${s.kind === 'open' ? ' selected' : ''}>Open</option><option value="ai"${s.kind === 'ai' ? ' selected' : ''}>Computer</option><option value="empty"${s.kind === 'empty' ? ' selected' : ''}>Empty</option></select><button type="button" class="btn ghost" data-take="${i}">Play</button>`;
+      } else if (!host && s.kind === 'open') ctl = `<button type="button" class="btn ghost" data-take="${i}">Take</button>`;
+      return `<li><span class="sw" style="background:${d.head};border-color:${d.body}"></span><b>${d.short}</b><span class="who${me ? ' me' : ''}">${who}</span>${ctl}</li>`;
+    }).join('');
+    $('mpDiff').value = diffKey; $('mpDiff').disabled = !host;
+    $('mpGo').hidden = !host;
+    $('mpDiffRow').title = host ? '' : 'The host picks the difficulty';
+  }
+  $('mpSlots').addEventListener('change', ev => { const el = ev.target.closest('select[data-kind]'); if (el && NET.role === 'host') hostSetKind(+el.dataset.kind, el.value); });
+  $('mpSlots').addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-take]');
+    if (!b) return;
+    const i = +b.dataset.take;
+    if (NET.role === 'host') hostTake(i); else netSend({ t: 'take', slot: i });
+  });
+  $('mpDiff').addEventListener('change', () => { if (NET.role === 'host') { diffKey = $('mpDiff').value; broadcastLobby(); } });
+  $('mpHost').addEventListener('click', hostGame);
+  $('mpJoin').addEventListener('click', joinGame);
+  $('mpCode').addEventListener('keydown', ev => { if (ev.key === 'Enter') joinGame(); });
+  $('mpGo').addEventListener('click', hostStart);
+  $('mpCopy').addEventListener('click', () => { try { navigator.clipboard.writeText('ANT-' + NET.code); mpMsg('Room code copied.'); } catch (e) {} });
+  $('mpBack').addEventListener('click', () => { if (NET.role && !NET.inMatch) netLeave(); else closeMulti(); });
+  $('mMulti').addEventListener('click', () => { if (NET.inMatch) return; openMulti(); });
+  // things only the host can do (speed) and the menu's Multiplayer button follow the role
+  function syncNetUi() {
+    const guest = NET.role === 'guest' && NET.inMatch;
+    document.querySelectorAll('#speed button').forEach(b => { b.disabled = guest; b.title = guest ? 'The host controls the speed' : ''; });
+    $('mMulti').hidden = NET.inMatch;
+  }
+
   // ---------- boot ----------
   function syncSliders() { if (S) syncWork(nestMound()); }
   // the Workforce panel shows the selected mound's sliders and head counts
   function syncWork(M) {
-    const cnt = zeroRoles(), locked = S.teams[0].digFull;
+    const cnt = zeroRoles(), locked = S.teams[ME].digFull;
     for (const a of M.ants) cnt[a.role]++;
     for (const r of ROLES) {
       const el = $('w-' + r);
@@ -3894,7 +4532,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   }
   // move one slider; the others shift to keep the total at 100%
   function setMix(M, r, v) {
-    const locked = S.teams[0].digFull, rs = ROLES.filter(x => x !== r && !(x === 'dig' && locked));
+    const locked = S.teams[ME].digFull, rs = ROLES.filter(x => x !== r && !(x === 'dig' && locked));
     v = clamp(Math.round(v), 0, 100);
     if (!rs.length) v = 100;
     const rest = 100 - v, sum = rs.reduce((t, x) => t + M.w[x], 0);
@@ -3904,8 +4542,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const fr = rs.map(x => { const f = sum ? M.w[x] * rest / sum : rest / rs.length; w[x] = Math.floor(f); left -= w[x]; return [x, f - w[x]]; });
     fr.sort((a, b) => b[1] - a[1]);
     for (let k = 0; left > 0 && fr.length; k++, left--) w[fr[k % fr.length][0]]++;
-    M.w = w; M.made = zeroRoles();
-    if (isHome(M)) homeMix = { ...w };
+    act({ k: 'mix', m: M.id, w });
     syncWork(M);
   }
   function resize() { sizeField(); sizeNest(); }
@@ -3960,7 +4597,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 
   function start(data) {
     buildNav(); buildYard();
-    if (data && data.S && (data.S.ver === 6 || data.S.ver === 7) && data.ph && data.fog) {
+    if (data && data.S && (data.S.ver === 6 || data.S.ver === 7) && data.ph && data.fog && !data.S.multi) {
       applyStarts(data.S.starts);
       S = data.S;
       if (S.ver === 6) {
@@ -3968,6 +4605,13 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         for (const c of S.colonies) { c.w = to100(c.team === 0 ? S.teams[0].weights : S.teams[c.team].weights); c.made = zeroRoles(); c.retrain = null; }
         S.ver = 7;
       }
+      // saves from before multiplayer: you are Red, everyone else is the computer
+      S.human = S.human || [true, false, false, false]; S.empty = S.empty || [false, false, false, false];
+      S.warns = S.warns || [S.warn || null, null, null, null]; S.multi = false; ME = VIEW = 0;
+      let maxId = 0;
+      for (const c of S.colonies) for (const a of c.ants) maxId = Math.max(maxId, a.id || 0);
+      nextAid = maxId + 1;
+      for (const c of S.colonies) for (const a of c.ants) if (!a.id) a.id = nextAid++;
       const H = S.colonies.find(c => c.alive && c.team === 0 && isHome(c));
       if (H) homeMix = { ...H.w }; ph = data.ph.map(a => Float32Array.from(a)); fog = data.fog.map(a => Uint8Array.from(a)); speed = data.speed ?? 1; tool = data.tool === 'trail' ? 'trail' : 'command'; logDirty = true;
       if (data.cam) Object.assign(cam, data.cam);
@@ -3979,6 +4623,12 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (window.ResizeObserver) { const ro = new ResizeObserver(() => resize()); ro.observe($('stage')); ro.observe($('nestbox')); }
     let frame = 0;
     function loop(time) {
+      lastFrameAt = performance.now();
+      // a multiplayer match keeps running while a player looks at the menu or the retrain panel
+      if (NET.role === 'host' && S && S.multi && matchLive) {
+        if (menuOpen || rtOpen) for (let i = 0; i < speed; i++) step();
+        netTick(time);
+      } else if (NET.role === 'guest') netTick(time);
       if (menuOpen) {
         if (scrMode === 'tut') drawScreensBg(time);
         if (scrMode === 'menu') drawMenuAnts(time);
@@ -3987,9 +4637,10 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         requestAnimationFrame(loop);
         return;
       }
-      if (!rtOpen) for (let i = 0; i < speed; i++) step();
+      if (NET.role === 'guest') guestFrame(time);
+      else if (!rtOpen) for (let i = 0; i < speed; i++) step();
       drawField(time, frame); drawNest(time);
-      if (fightHits) { Snd.play('fight', Math.min(1, fightHits / 25)); fightHits = 0; }
+      if (fights[ME]) { Snd.play('fight', Math.min(1, fights[ME] / 25)); fights[ME] = 0; }
       if (frame % 3 === 0) drawMini(time);
       if (frame % 5 === 0) updateAlerts(time);
       if (frame % 10 === 0) updateHud();
