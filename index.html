@@ -1,0 +1,1529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Red Mound</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a field-notebook dashboard. The yard canvas leads; the underground
+   cross-section and colony ledger sit in a side column that stacks on phones.
+   Deliberately single-theme: the whole page lives in the soil. */
+:root {
+  --loam: #241913;      /* page ground */
+  --loam-2: #33241b;    /* panels */
+  --loam-3: #47331f;    /* panel edges, tracks */
+  --clay: #d9542b;      /* fire ant red, primary accent */
+  --amber: #e8a33a;     /* pheromone, food */
+  --sage: #9aa868;      /* grass, good state */
+  --bone: #f0e5d3;      /* text */
+  --dust: #b59f86;      /* muted text */
+  --danger: #ef6f5b;
+  --font-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--loam);
+  color: var(--bone);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.app {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 14px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  justify-content: space-between;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.mark {
+  width: 34px; height: 34px; flex: none;
+  border-radius: 50% 50% 46% 46% / 64% 64% 36% 36%;
+  background: radial-gradient(circle at 50% 40%, #a5734a, #6b4a2f 70%);
+  position: relative;
+}
+.mark::after {
+  content: ""; position: absolute; left: 50%; top: 46%; width: 8px; height: 8px;
+  margin-left: -4px; border-radius: 50%; background: var(--clay);
+}
+h1 {
+  font-family: var(--font-display);
+  font-stretch: 125%;
+  font-weight: 900;
+  font-size: 26px;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  margin: 0;
+  text-transform: uppercase;
+}
+h1 span { color: var(--clay); }
+.brand p { margin: 3px 0 0; color: var(--dust); font-size: 13px; }
+.clock { display: flex; align-items: baseline; gap: 10px; font-family: var(--font-data); }
+.clock .lbl { color: var(--dust); text-transform: uppercase; letter-spacing: 0.12em; font-size: 11px; }
+.clock .num { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.clock .weather { color: var(--dust); font-size: 12px; min-width: 9ch; }
+.seg { display: inline-flex; border: 1px solid var(--loam-3); border-radius: 8px; overflow: hidden; }
+.seg button {
+  font: 600 13px var(--font-data);
+  color: var(--bone);
+  background: var(--loam-2);
+  border: 0;
+  border-right: 1px solid var(--loam-3);
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--clay); color: #fff; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 960px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+
+.fieldwrap { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.tools .seg button { font-family: var(--font-body); font-weight: 600; }
+.toolhint { color: var(--dust); font-size: 13px; }
+.stage { position: relative; border-radius: 10px; overflow: hidden; background: #3d4526; }
+#field { display: block; width: 100%; touch-action: none; cursor: crosshair; }
+#field.look { cursor: grab; }
+.zoomctl { position: absolute; top: 10px; left: 10px; display: flex; flex-wrap: wrap; gap: 4px; }
+.zoomctl button {
+  font: 600 13px var(--font-data); color: var(--bone); background: rgba(36, 25, 19, 0.82);
+  border: 1px solid var(--loam-3); border-radius: 6px; min-width: 32px; height: 32px; padding: 0 9px; cursor: pointer;
+}
+#mini {
+  position: absolute; right: 10px; bottom: 10px; display: block;
+  border: 1px solid rgba(240, 229, 211, 0.55); border-radius: 4px; cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); touch-action: none;
+}
+.overlay {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  background: rgba(20, 13, 9, 0.72);
+  padding: 16px;
+}
+.overlay .box {
+  max-width: 420px; background: var(--loam-2); border: 1px solid var(--loam-3);
+  border-radius: 10px; padding: 20px 22px; display: flex; flex-direction: column; gap: 10px;
+}
+.overlay h2 { font-family: var(--font-display); font-stretch: 112%; font-weight: 800; font-size: 22px; margin: 0; text-wrap: balance; }
+.overlay p { margin: 0; color: var(--dust); }
+.btn {
+  font: 700 14px var(--font-body); color: #fff; background: var(--clay);
+  border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer; align-self: flex-start;
+}
+.btn.ghost { background: transparent; color: var(--bone); border: 1px solid var(--loam-3); }
+.btn:disabled { background: var(--loam-3); color: var(--dust); cursor: not-allowed; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.fstatus { margin: 0; font-family: var(--font-data); font-size: 13px; color: var(--amber); }
+.note { color: var(--dust); font-size: 13px; margin: 0; max-width: 75ch; }
+.note i { color: var(--bone); }
+
+.side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.card { background: var(--loam-2); border: 1px solid var(--loam-3); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.card h2 {
+  margin: 0; font-family: var(--font-display); font-stretch: 110%; font-weight: 800;
+  font-size: 12px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--dust);
+}
+#nest { display: block; width: 100%; border-radius: 6px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin: 0; }
+.stats div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.stats dt { color: var(--dust); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; }
+.stats dd { margin: 0; font-family: var(--font-data); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stats dd small { font-weight: 400; color: var(--dust); font-size: 12px; }
+.meter { height: 5px; background: var(--loam-3); border-radius: 3px; overflow: hidden; margin-top: 3px; }
+.meter i { display: block; height: 100%; width: 0; background: var(--sage); transition: width .3s; }
+.meter.warn i { background: var(--amber); }
+.meter.bad i { background: var(--danger); }
+#spark { display: block; width: 100%; height: 48px; }
+
+.roles { display: flex; flex-direction: column; gap: 8px; }
+.role { display: grid; grid-template-columns: 76px minmax(0, 1fr) 70px; align-items: center; gap: 10px; }
+.role label { font-weight: 600; }
+.role output { font-family: var(--font-data); font-size: 12px; text-align: right; color: var(--dust); font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; accent-color: var(--clay); }
+
+#log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 13px; max-height: 190px; overflow-y: auto; }
+#log li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 6px; }
+#log time { font-family: var(--font-data); color: var(--dust); font-size: 12px; }
+#log li.alert span { color: var(--amber); }
+#log li.bad span { color: var(--danger); }
+@media (prefers-reduced-motion: reduce) { .meter i { transition: none; } }
+</style>
+</head>
+<body style="margin:0">
+
+<div class="app">
+  <header class="bar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <div>
+        <h1>Red <span>Mound</span></h1>
+        <p>Raise a fire ant colony from one queen</p>
+      </div>
+    </div>
+    <div class="clock" aria-live="polite">
+      <span class="lbl">Day</span><span class="num" id="day">1</span><span class="weather" id="weather">Clear</span>
+    </div>
+    <div class="seg" role="group" aria-label="Simulation speed" id="speed">
+      <button type="button" data-speed="0" aria-pressed="false">Pause</button>
+      <button type="button" data-speed="1" aria-pressed="true">1×</button>
+      <button type="button" data-speed="2" aria-pressed="false">2×</button>
+      <button type="button" data-speed="4" aria-pressed="false">4×</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="fieldwrap" aria-label="The yard">
+      <div class="tools">
+        <div class="seg" role="group" aria-label="Click tool" id="tools">
+          <button type="button" data-tool="look" aria-pressed="true">Look around</button>
+          <button type="button" data-tool="trail" aria-pressed="false">Paint trail</button>
+          <button type="button" data-tool="rally" aria-pressed="false">Rally soldiers</button>
+        </div>
+        <span class="toolhint" id="toolhint">Drag to move around the yard. Scroll or pinch to zoom.</span>
+      </div>
+      <div class="stage">
+        <canvas id="field" class="look" aria-label="Top-down view of the yard around the mound"></canvas>
+        <div class="zoomctl">
+          <button type="button" id="zin" aria-label="Zoom in">+</button>
+          <button type="button" id="zout" aria-label="Zoom out">−</button>
+          <button type="button" id="zhome">Mound</button>
+          <button type="button" id="zall">Whole yard</button>
+        </div>
+        <canvas id="mini" aria-label="Map of the whole yard. Click to move the view there."></canvas>
+        <div class="overlay" id="overlay" hidden>
+          <div class="box">
+            <h2 id="ovTitle"></h2>
+            <p id="ovText"></p>
+            <div class="row" id="ovButtons"></div>
+          </div>
+        </div>
+      </div>
+      <p class="fstatus" id="fstatus" aria-live="polite">Foragers are heading out.</p>
+      <p class="note">Red imported fire ants (<i>Solenopsis invicta</i>) come in many sizes. Small minor workers forage and nurse, and big-headed majors defend. Foragers that find food lay an amber scent trail on the way home, and the trail fades unless more ants reinforce it. Keys: Space pauses, 1 to 3 set the speed, + and − zoom.</p>
+    </section>
+
+    <aside class="side">
+      <section class="card">
+        <h2>Underground</h2>
+        <canvas id="nest" aria-label="Cross-section of the nest"></canvas>
+      </section>
+
+      <section class="card">
+        <h2>Colony</h2>
+        <dl class="stats">
+          <div><dt>Workers</dt><dd id="sWorkers">0</dd></div>
+          <div><dt>Majors</dt><dd id="sMajors">0</dd></div>
+          <div><dt>Food</dt><dd id="sFood">0</dd><span class="meter" id="mFood"><i></i></span></div>
+          <div><dt>Queen health</dt><dd id="sQueen">100%</dd><span class="meter" id="mQueen"><i></i></span></div>
+          <div><dt>Brood</dt><dd id="sBrood">0</dd></div>
+          <div><dt>Housing</dt><dd id="sHouse">0</dd><span class="meter" id="mHouse"><i></i></span></div>
+          <div><dt>Chambers</dt><dd id="sRooms">1</dd><span class="meter" id="mDig"><i></i></span></div>
+          <div><dt>Raiders</dt><dd id="sRaid">0</dd></div>
+        </dl>
+        <canvas id="spark" aria-label="Worker population over time"></canvas>
+        <button class="btn" id="flight" type="button" disabled>Nuptial flight: needs 250 workers, 8 chambers</button>
+      </section>
+
+      <section class="card">
+        <h2>Workforce</h2>
+        <div class="roles">
+          <div class="role"><label for="w-forage">Foragers</label><input id="w-forage" type="range" min="0" max="100" value="55"><output id="o-forage"></output></div>
+          <div class="role"><label for="w-dig">Diggers</label><input id="w-dig" type="range" min="0" max="100" value="15"><output id="o-dig"></output></div>
+          <div class="role"><label for="w-nurse">Nurses</label><input id="w-nurse" type="range" min="0" max="100" value="20"><output id="o-nurse"></output></div>
+          <div class="role"><label for="w-soldier">Soldiers</label><input id="w-soldier" type="range" min="0" max="100" value="10"><output id="o-soldier"></output></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Colony log</h2>
+        <ol id="log"></ol>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<script>
+(() => {
+  // ---------- constants ----------
+  const GW = 600, GH = 390, NX = 270, NY = 95;   // the whole lot; mound in the back lawn
+  const DAY = 1800;              // ticks per game day (30 s at 1x)
+  const MAXROOMS = 16;
+  const ROLES = ['forage', 'dig', 'nurse', 'soldier'];
+  const TAU = Math.PI * 2;
+  const rnd = Math.random;
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const housing = s => 15 + 25 * s.rooms;
+  const broodCap = s => 6 + 10 * s.rooms;
+  const storage = s => 40 + 35 * s.rooms;
+  const digNeed = s => 40 + 25 * s.rooms;
+
+  let phFood = new Float32Array(GW * GH);
+  let S = null;
+  let speed = 1, tool = 'look';
+
+  // ---------- state ----------
+  function makeAnt(major) {
+    return {
+      x: NX, y: NY, a: rnd() * TAU, role: 'nurse', inside: true, shelter: false,
+      state: 'search', carry: 0, trail: 0, age: 0, lost: 0,
+      life: (18 + rnd() * 14) * DAY | 0, hp: major ? 6 : 3, major: !!major,
+      px: 0, py: 0, hasP: false
+    };
+  }
+
+  function newState() {
+    const s = {
+      ver: 3, tick: 0, food: 40, queenHp: 100, dig: 0, rooms: 1, chambers: [],
+      ants: [], brood: [], foods: [], raiders: [], log: [], hist: [],
+      over: null, won: false, rally: null, rain: 0,
+      nextRaid: DAY * 5, nextFood: 0, peak: 0, milestone: 0, raidActive: false,
+      weights: { forage: 55, dig: 15, nurse: 20, soldier: 10 }
+    };
+    addChamber(s);
+    for (let i = 0; i < 8; i++) s.ants.push(makeAnt(false));
+    for (let i = 0; i < 6; i++) s.brood.push({ t: rnd() * DAY * 2 });
+    for (let i = 0; i < 3; i++) spawnFood(s, true);
+    return s;
+  }
+
+  function addChamber(s) {
+    const ch = s.chambers;
+    for (let k = 0; k < 60; k++) {
+      let px = 0.5, py = 0.2, parent = -1;
+      if (ch.length) { parent = (rnd() * ch.length) | 0; px = ch[parent].x; py = ch[parent].y; }
+      const x = clamp(px + (rnd() - 0.5) * 0.4, 0.1, 0.9);
+      const y = ch.length ? clamp(py + (rnd() - 0.35) * 0.22, 0.34, 0.9) : 0.5;
+      const rx = 0.05 + rnd() * 0.025, ry = 0.028 + rnd() * 0.012;
+      if (ch.some(c => Math.abs(c.x - x) < (c.rx + rx) * 1.15 && Math.abs(c.y - y) < (c.ry + ry) * 1.7)) continue;
+      ch.push({ x, y, rx, ry, parent, kind: ch.length === 0 ? 'queen' : ['rest', 'brood', 'food'][ch.length % 3], seed: rnd() * 1000 });
+      return;
+    }
+  }
+
+  // ---------- the yard ----------
+  // North (top) is the back fence; the street runs along the bottom.
+  const Y = {
+    street: [0, 364, 600, 390], sidewalk: [0, 348, 600, 359],
+    house: [170, 205, 400, 300], garage: [400, 215, 470, 295],
+    driveway: [405, 295, 465, 364], walk: [271, 300, 285, 348],
+    patio: [235, 172, 345, 205], shed: [500, 38, 560, 88],
+    garden: [350, 45, 450, 108], ac: [150, 240, 166, 256], car: [413, 306, 457, 343],
+    beds: [[175, 193, 232, 205], [348, 193, 398, 205], [28, 25, 140, 37], [175, 300, 262, 309], [293, 300, 398, 309]],
+    trees: [
+      { x: 105, y: 95, r: 52, tr: 6, name: 'oak', food: 'acorns' },
+      { x: 480, y: 152, r: 40, tr: 5, name: 'pecan tree', food: 'pecans' },
+      { x: 82, y: 312, r: 38, tr: 5, name: 'maple', food: 'seeds' },
+      { x: 545, y: 312, r: 30, tr: 4, name: 'crepe myrtle', food: 'honeydew', bloom: true }
+    ],
+    picnic: [158, 128, 192, 142], bowl: { x: 362, y: 166 },
+    trash: [{ x: 482, y: 230 }, { x: 496, y: 230 }],
+    fence: [[18, 18, 582, 18], [18, 18, 18, 250], [582, 18, 582, 250], [18, 250, 170, 250], [470, 250, 500, 250], [522, 250, 582, 250]],
+    hose: { x: 412, y: 209 }
+  };
+  const LABELS = [
+    ['House', 285, 252], ['Garage', 435, 255], ['Driveway', 435, 352], ['Patio', 290, 189], ['Shed', 530, 63],
+    ['Garden', 400, 77], ['Picnic table', 175, 150], ['Street', 300, 378], ['Sidewalk', 120, 354],
+    ['Oak', 105, 95], ['Pecan tree', 480, 152], ['Maple', 82, 312], ['Crepe myrtle', 545, 312],
+    ['Trash cans', 489, 244], ['Dog bowl', 362, 177], ['Back fence', 300, 11], ['Gate', 511, 258]
+  ];
+
+  const blocked = new Uint8Array(GW * GH);
+  const home = new Float32Array(GW * GH);   // walking distance to the mound, around obstacles
+  let maxHome = 1;
+  function blockRect(r) {
+    for (let y = Math.max(0, r[1] | 0); y < Math.min(GH, Math.ceil(r[3])); y++)
+      for (let x = Math.max(0, r[0] | 0); x < Math.min(GW, Math.ceil(r[2])); x++) blocked[y * GW + x] = 1;
+  }
+  function blockCircle(cx, cy, r) {
+    for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++)
+      for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++)
+        if (x >= 0 && y >= 0 && x < GW && y < GH && (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r) blocked[y * GW + x] = 1;
+  }
+  function buildNav() {
+    blocked.fill(0);
+    [Y.house, Y.garage, Y.shed, Y.ac, Y.car].forEach(blockRect);
+    Y.trees.forEach(t => blockCircle(t.x, t.y, t.tr));
+    Y.trash.forEach(t => blockCircle(t.x, t.y, 6));
+    home.fill(1e9);
+    const q = new Int32Array(GW * GH);
+    let h = 0, t = 0;
+    const start = NY * GW + NX;
+    home[start] = 0; q[t++] = start;
+    while (h < t) {
+      const i = q[h++], x = i % GW, y = (i / GW) | 0, d = home[i] + 1;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= GW || ny >= GH) continue;
+        const j = ny * GW + nx;
+        if (blocked[j] || home[j] <= d) continue;
+        home[j] = d; q[t++] = j;
+      }
+    }
+    maxHome = 1;
+    for (let i = 0; i < home.length; i++) if (home[i] < 1e8 && home[i] > maxHome) maxHome = home[i];
+  }
+  const isOpen = (x, y) => x >= 2 && y >= 2 && x < GW - 2 && y < GH - 2 && !blocked[(y | 0) * GW + (x | 0)] && home[(y | 0) * GW + (x | 0)] < 1e8;
+  const homeAt = (x, y) => home[(y | 0) * GW + (x | 0)];
+  const DIRS = Array.from({ length: 16 }, (_, i) => [Math.cos(i * TAU / 16), Math.sin(i * TAU / 16), i * TAU / 16]);
+  function homeAngle(a) {
+    let best = Infinity, ang = Math.atan2(NY - a.y, NX - a.x);
+    for (const [c, s, an] of DIRS) {
+      const x = a.x + c * 2.5, y = a.y + s * 2.5;
+      if (x < 0 || y < 0 || x >= GW || y >= GH) continue;
+      const i = (y | 0) * GW + (x | 0);
+      if (blocked[i]) continue;
+      const v = home[i] + 0.02 * Math.hypot(x - NX, y - NY);
+      if (v < best) { best = v; ang = an; }
+    }
+    return ang;
+  }
+
+  const FOOD_KINDS = {
+    seeds: { name: 'seeds', col: '#d9c58f', rim: '#a8925c' },
+    cricket: { name: 'a dead cricket', col: '#7a4b2a', rim: '#4b2c16' },
+    honeydew: { name: 'honeydew', col: '#f1c45a', rim: '#c48f25' },
+    crumbs: { name: 'crumbs', col: '#ead19c', rim: '#b8955a' },
+    kibble: { name: 'dog kibble', col: '#8a5a33', rim: '#5e3a1e' },
+    scraps: { name: 'food scraps', col: '#cfa56a', rim: '#8f6b3a' },
+    acorns: { name: 'a cracked acorn', col: '#a8773f', rim: '#6a4520' },
+    pecans: { name: 'a cracked pecan', col: '#b58a55', rim: '#6f4c26' },
+    caterpillar: { name: 'a caterpillar', col: '#9bbb52', rim: '#5d7a2a' }
+  };
+  // where food turns up, and how likely each place is
+  const ZONES = [
+    { w: 3, where: 'in the back lawn', kinds: ['seeds', 'cricket'], pick: () => [25 + rnd() * 550, 25 + rnd() * 220] },
+    ...Y.trees.map(t => ({
+      w: 1.1, where: `under the ${t.name}`, kinds: [t.food, 'honeydew'],
+      pick: () => { const a = rnd() * TAU, d = t.tr + 3 + rnd() * (t.r * 0.85 - t.tr); return [t.x + Math.cos(a) * d, t.y + Math.sin(a) * d]; }
+    })),
+    { w: 1.5, where: 'under the picnic table', kinds: ['crumbs'], pick: () => [150 + rnd() * 50, 122 + rnd() * 26] },
+    { w: 1, where: 'on the patio', kinds: ['crumbs', 'cricket'], pick: () => [Y.patio[0] + rnd() * 110, Y.patio[1] + rnd() * 33] },
+    { w: 1.2, where: 'by the dog bowl', kinds: ['kibble'], pick: () => [Y.bowl.x + (rnd() - 0.5) * 20, Y.bowl.y + (rnd() - 0.5) * 16] },
+    { w: 1.2, where: 'by the trash cans', kinds: ['scraps'], pick: () => [468 + rnd() * 42, 220 + rnd() * 26] },
+    { w: 1.5, where: 'in the garden', kinds: ['caterpillar', 'cricket'], pick: () => [Y.garden[0] + rnd() * 100, Y.garden[1] + rnd() * 63] },
+    { w: 1, where: 'in a flower bed', kinds: ['caterpillar', 'seeds'], pick: () => { const b = Y.beds[(rnd() * Y.beds.length) | 0]; return [b[0] + rnd() * (b[2] - b[0]), b[1] + rnd() * (b[3] - b[1])]; } },
+    { w: 1, where: 'in the front yard', kinds: ['seeds', 'cricket'], pick: () => [25 + rnd() * 550, 312 + rnd() * 32] },
+    { w: 0.6, where: 'on the sidewalk', kinds: ['crumbs'], pick: () => [3 + rnd() * 594, 349 + rnd() * 9] }
+  ];
+  const ZW = ZONES.reduce((t, z) => t + z.w, 0);
+
+  function spawnFood(s, near) {
+    let x, y, zone;
+    for (let k = 0; k < 40; k++) {
+      if (near) { zone = ZONES[0]; const a = rnd() * TAU, d = 14 + rnd() * 20; x = NX + Math.cos(a) * d; y = NY + Math.sin(a) * d; }
+      else { let r = rnd() * ZW; zone = ZONES.find(z => (r -= z.w) < 0) || ZONES[0]; [x, y] = zone.pick(); }
+      if (isOpen(x, y) && Math.hypot(x - NX, y - NY) > 10) break;
+      x = undefined;
+    }
+    if (x === undefined) return;
+    const amount = 45 + (rnd() * 70 | 0);
+    s.foods.push({
+      x, y, amount, max: amount, kind: zone.kinds[(rnd() * zone.kinds.length) | 0], where: zone.where,
+      seed: rnd() * 1000, found: false, life: DAY * (3 + rnd() * 2) | 0
+    });
+  }
+  const foodR = f => 0.7 + Math.sqrt(f.amount) * 0.2;
+
+  function spawnRaid(s, day) {
+    const n = Math.min(30, 3 + Math.floor(day / 2.2));
+    const opts = [
+      ['from behind the back fence', () => [30 + rnd() * 540, 4 + rnd() * 9]],
+      ["from the neighbor's yard to the east", () => [588 + rnd() * 8, 30 + rnd() * 200]],
+      ['from the street', () => [20 + rnd() * 560, 367 + rnd() * 18]],
+      ["from the neighbor's yard to the west", () => [4 + rnd() * 8, 30 + rnd() * 200]]
+    ][(rnd() * 4) | 0];
+    const [cx, cy] = opts[1]();
+    for (let i = 0; i < n; i++) {
+      let x = cx + (rnd() - 0.5) * 8, y = cy + (rnd() - 0.5) * 8;
+      if (!isOpen(x, y)) { x = cx; y = cy; }
+      s.raiders.push({ x, y, a: 0, hp: 5 });
+    }
+    s.raidActive = true;
+    log(`${n} rival raiders are coming ${opts[0]}.`, 'bad');
+  }
+
+  function log(text, cls) {
+    if (!S) return;
+    S.log.unshift({ d: Math.floor(S.tick / DAY) + 1, text, cls: cls || '' });
+    if (S.log.length > 40) S.log.pop();
+    logDirty = true;
+  }
+
+  // ---------- roles ----------
+  function setRole(a, r) {
+    a.role = r; a.shelter = false;
+    const out = r === 'forage' || r === 'soldier';
+    if (r === 'soldier') { a.carry = 0; }
+    if (out && a.inside) {
+      a.inside = false; a.x = NX + (rnd() - 0.5); a.y = NY + (rnd() - 0.5);
+      a.a = rnd() * TAU; a.state = 'search'; a.hasP = false;
+    } else if (!out && !a.inside) {
+      a.state = 'enter';
+    } else if (out && a.state === 'enter') {
+      a.state = a.carry ? 'return' : 'search';
+    }
+  }
+
+  function rebalance(s, cnt) {
+    const N = s.ants.length;
+    if (!N) return;
+    const w = s.weights;
+    const sum = ROLES.reduce((t, r) => t + w[r], 0);
+    if (!sum) return;
+    const target = {};
+    let assigned = 0;
+    ROLES.forEach(r => { target[r] = Math.floor(N * w[r] / sum); assigned += target[r]; });
+    const order = [...ROLES].sort((a, b) => w[b] - w[a]);
+    for (let k = 0; assigned < N; k++) { const r = order[k % 4]; if (w[r] > 0) { target[r]++; assigned++; } }
+    const def = {};
+    ROLES.forEach(r => def[r] = target[r] - cnt[r]);
+    let moves = 0;
+    for (const a of s.ants) {
+      if (moves >= 6) break;
+      if (def[a.role] >= 0) continue;
+      let to = null;
+      if (a.major && def.soldier > 0) to = 'soldier';
+      else to = ROLES.find(r => r !== 'soldier' && def[r] > 0) || (def.soldier > 0 ? 'soldier' : null);
+      if (to) { def[a.role]++; def[to]--; setRole(a, to); moves++; }
+    }
+  }
+
+  // ---------- simulation ----------
+  function steerTo(a, tx, ty, k) {
+    let d = Math.atan2(ty - a.y, tx - a.x) - a.a;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    a.a += clamp(d, -k, k);
+  }
+  function ph(x, y) {
+    const ix = x | 0, iy = y | 0;
+    if (ix < 0 || iy < 0 || ix >= GW || iy >= GH) return 0;
+    return phFood[iy * GW + ix];
+  }
+  function steerAngle(a, ang, k) {
+    let d = ang - a.a;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    a.a += clamp(d, -k, k);
+  }
+  function goHome(a, k) {
+    if ((a.x - NX) ** 2 + (a.y - NY) ** 2 < 9) steerTo(a, NX, NY, k);
+    else steerAngle(a, homeAngle(a), k);
+  }
+  function move(a, spd) {
+    const nx = a.x + Math.cos(a.a) * spd, ny = a.y + Math.sin(a.a) * spd;
+    if (nx < 1 || ny < 1 || nx >= GW - 1 || ny >= GH - 1 || blocked[(ny | 0) * GW + (nx | 0)]) {
+      a.a += (rnd() < 0.5 ? -1 : 1) * (0.7 + rnd() * 1.4);   // bumped into something: turn away
+      return;
+    }
+    a.x = nx; a.y = ny;
+  }
+  const dist2 = (a, b) => { const dx = a.x - b.x, dy = a.y - b.y; return dx * dx + dy * dy; };
+
+  function deposit(s, a) {
+    if (a.carry) { s.food = Math.min(storage(s), s.food + a.carry); a.carry = 0; }
+  }
+
+  function updateSurface(a, s) {
+    const spd = (a.major ? 0.24 : 0.28) * (s.rain ? 0.8 : 1);
+    const dn2 = (a.x - NX) ** 2 + (a.y - NY) ** 2;
+
+    // self-defence and soldiering
+    let foe = null, fd = a.role === 'soldier' ? 196 : 1.6;
+    for (const r of s.raiders) { const d = dist2(a, r); if (d < fd) { fd = d; foe = r; } }
+    if (foe && fd < 1.6) {
+      foe.hp -= a.role === 'soldier' ? (a.major ? 0.06 : 0.03) : 0.015;
+      steerTo(a, foe.x, foe.y, 0.5);
+      return;
+    }
+
+    if (a.state === 'enter' || (s.rain && a.role === 'forage')) {
+      goHome(a, 0.35); a.a += (rnd() - 0.5) * 0.2; move(a, spd);
+      if (dn2 < 2.2) {
+        deposit(s, a); a.inside = true;
+        if (a.state !== 'enter') a.shelter = true;
+        a.state = 'search';
+      }
+      return;
+    }
+
+    if (a.role === 'soldier') {
+      if (foe) steerTo(a, foe.x, foe.y, 0.4);
+      else if (s.rally) {
+        if ((a.x - s.rally.x) ** 2 + (a.y - s.rally.y) ** 2 > 9) steerTo(a, s.rally.x, s.rally.y, 0.3);
+        a.a += (rnd() - 0.5) * 0.6;
+      } else {
+        if (!a.hasP || (a.x - a.px) ** 2 + (a.y - a.py) ** 2 < 2) {
+          for (let k = 0; k < 10; k++) {
+            const ang = rnd() * TAU, d = 5 + rnd() * 14;
+            a.px = NX + Math.cos(ang) * d; a.py = NY + Math.sin(ang) * d;
+            if (isOpen(a.px, a.py)) break;
+          }
+          a.hasP = true;
+        }
+        steerTo(a, a.px, a.py, 0.15); a.a += (rnd() - 0.5) * 0.3;
+      }
+      move(a, spd);
+      return;
+    }
+
+    // forager
+    if (a.state === 'return') {
+      goHome(a, 0.2); a.a += (rnd() - 0.5) * 0.25; move(a, spd);
+      const ix = a.x | 0, iy = a.y | 0, i = iy * GW + ix;
+      if (i >= 0 && i < phFood.length) phFood[i] = Math.min(1, phFood[i] + 0.35 * a.trail);
+      a.trail *= 0.998;
+      if (dn2 < 2.2) { deposit(s, a); a.state = 'search'; a.a += Math.PI + (rnd() - 0.5); }
+      return;
+    }
+
+    // searching
+    let best = null, bd = 81;
+    for (const f of s.foods) { const d = dist2(a, f); if (d < bd) { bd = d; best = f; } }
+    if (best) {
+      const r = foodR(best) + 0.5;
+      if (bd < r * r) {
+        if (!best.found) { best.found = true; log(`Scouts found ${FOOD_KINDS[best.kind].name} ${best.where}.`); }
+        const take = Math.min(best.amount, a.major ? 3 : 2);
+        best.amount -= take; a.carry = take; a.lost = 0; a.trail = 1; a.state = 'return'; a.a += Math.PI;
+        return;
+      }
+      steerTo(a, best.x, best.y, 0.25);
+    } else {
+      const sd = 3.5, sa = 0.55;
+      const l = ph(a.x + Math.cos(a.a - sa) * sd, a.y + Math.sin(a.a - sa) * sd);
+      const c = ph(a.x + Math.cos(a.a) * sd, a.y + Math.sin(a.a) * sd);
+      const r = ph(a.x + Math.cos(a.a + sa) * sd, a.y + Math.sin(a.a + sa) * sd);
+      const onTrail = Math.max(l, c, r) > 0.01;
+      if (onTrail) {
+        if (l > c && l > r) a.a -= 0.2;
+        else if (r > c && r > l) a.a += 0.2;
+      }
+      // the longer a scout goes without finding food, the farther it ranges
+      a.lost = (a.lost || 0) + 1;
+      const range = Math.min(maxHome, 30 + a.lost * 0.025);
+      if (!onTrail && homeAt(a.x, a.y) > range) goHome(a, 0.12);
+    }
+    a.a += (rnd() - 0.5) * ((a.lost || 0) > 400 ? 0.22 : 0.35);
+    move(a, spd);
+  }
+
+  function step() {
+    const s = S;
+    if (s.over) return;
+    s.tick++;
+    const day = s.tick / DAY;
+
+    const cnt = { forage: 0, dig: 0, nurse: 0, soldier: 0 };
+    let majors = 0;
+    for (const a of s.ants) { cnt[a.role]++; if (a.major) majors++; }
+    const N = s.ants.length;
+
+    // pheromone evaporation
+    if (s.tick % 4 === 0) {
+      const ev = s.rain ? 0.885 : 0.986;
+      for (let i = 0; i < phFood.length; i++) phFood[i] *= ev;
+    }
+
+    // weather and events
+    if (s.rain > 0) {
+      s.rain--;
+      if (s.rain === 0) log('The rain has passed. Foragers head back out.');
+    } else if (s.tick % DAY === 0 && day >= 3 && rnd() < 0.22) {
+      s.rain = (DAY * 0.5) | 0;
+      log('Rain! Trails wash away and foragers shelter in the mound.', 'alert');
+    }
+    if (s.tick >= s.nextRaid) { spawnRaid(s, day); s.nextRaid = s.tick + DAY * (2.5 + rnd() * 2.5) | 0; }
+    // food turns up at random times; the gaps can be long, so the yard can run dry
+    if (s.tick >= s.nextFood) {
+      if (s.foods.length < 14) spawnFood(s);
+      const mean = DAY * 0.32 / (1 + N / 150);
+      s.nextFood = s.tick + Math.max(60, Math.round(-Math.log(1 - rnd()) * mean));
+    }
+    // piles nobody is harvesting get eaten by other creatures or dry out
+    for (let i = s.foods.length - 1; i >= 0; i--) {
+      const f = s.foods[i];
+      if (!f.found && f.life !== undefined) f.life--;
+      if (f.amount <= 0.01 || f.life <= 0) s.foods.splice(i, 1);
+    }
+    if (s.rally && --s.rally.t <= 0) s.rally = null;
+
+    if (s.tick % 30 === 0) rebalance(s, cnt);
+
+    // digging
+    if (cnt.dig && s.rooms < MAXROOMS) {
+      s.dig += cnt.dig * 0.004 * (s.rain ? 0.5 : 1);
+      if (s.dig >= digNeed(s)) {
+        s.dig -= digNeed(s); s.rooms++; addChamber(s);
+        log(s.rooms === MAXROOMS ? `Chamber ${s.rooms} is open. The nest is as big as it gets.` : `Diggers opened chamber ${s.rooms}.`);
+      }
+    }
+
+    // queen lays
+    if (s.queenHp > 0 && s.tick % 80 === 0 && s.brood.length < broodCap(s) && s.food >= 1 && N + s.brood.length < housing(s)) {
+      s.food -= 1; s.brood.push({ t: 0 });
+    }
+
+    // brood development
+    const dev = 0.6 + 0.8 * Math.min(1, cnt.nurse / Math.max(1, s.brood.length / 3));
+    const majorChance = 0.06 + 0.25 * (s.weights.soldier / Math.max(1, ROLES.reduce((t, r) => t + s.weights[r], 0)));
+    for (let i = s.brood.length - 1; i >= 0; i--) {
+      const b = s.brood[i];
+      b.t += dev;
+      if (b.t >= DAY && b.t < DAY * 2.5) {
+        if (s.food > 0) s.food -= 0.0006;
+        else if (rnd() < 1 / 900) { s.brood.splice(i, 1); continue; }
+      }
+      if (b.t >= DAY * 3.5) {
+        s.brood.splice(i, 1);
+        s.ants.push(makeAnt(rnd() < majorChance));
+      }
+    }
+
+    // upkeep and starvation
+    s.food -= N * 0.00026;
+    if (s.food <= 0) {
+      s.food = 0;
+      s.queenHp -= 0.008;
+      if (s.tick % DAY === 0) log('The stores are empty. Workers and queen are starving.', 'bad');
+    } else if (s.food > 3) s.queenHp = Math.min(100, s.queenHp + 0.004);
+
+    // ants
+    const starving = s.food <= 0;
+    for (let i = s.ants.length - 1; i >= 0; i--) {
+      const a = s.ants[i];
+      a.age++;
+      if (a.age > a.life || a.hp <= 0 || (starving && rnd() < 0.00015)) { s.ants.splice(i, 1); continue; }
+      if (a.inside) {
+        if (a.shelter && !s.rain) { a.shelter = false; a.inside = false; a.x = NX; a.y = NY; a.a = rnd() * TAU; }
+        continue;
+      }
+      updateSurface(a, s);
+    }
+
+    // raiders
+    const defenders = cnt.dig + cnt.nurse;
+    for (let i = s.raiders.length - 1; i >= 0; i--) {
+      const r = s.raiders[i];
+      if (r.hp <= 0) {
+        s.raiders.splice(i, 1);
+        s.food = Math.min(storage(s), s.food + 1);
+        continue;
+      }
+      let tgt = null, td = 1.6;
+      for (const a of s.ants) { if (a.inside) continue; const d = dist2(a, r); if (d < td) { td = d; tgt = a; } }
+      if (tgt) { tgt.hp -= 0.02; continue; }
+      goHome(r, 0.2); r.a += (rnd() - 0.5) * 0.4; move(r, 0.17);
+      if ((r.x - NX) ** 2 + (r.y - NY) ** 2 < 4) {
+        r.hp -= 0.002 + defenders * 0.0005;
+        s.food = Math.max(0, s.food - 0.006);
+        if (s.brood.length && rnd() < 1 / 200) s.brood.pop();
+        if (!s.brood.length && s.food <= 0) s.queenHp -= 0.03;
+      }
+    }
+    if (s.raidActive && !s.raiders.length) { s.raidActive = false; log('The raid is over. Fire ants carry the fallen raiders home as food.'); }
+
+    // milestones, history, end states
+    const M = [10, 25, 50, 100, 200, 300, 500, 800];
+    if (s.milestone < M.length && N >= M[s.milestone]) { log(`The colony has ${M[s.milestone]} workers.`); s.milestone++; }
+    s.peak = Math.max(s.peak, N);
+    if (s.tick % (DAY / 4) === 0) { s.hist.push(N); if (s.hist.length > 90) s.hist.shift(); }
+    if (!s.won && N >= 250 && s.rooms >= 8) { s.won = true; log('The colony is mature. Winged queens are ready for a nuptial flight.', 'alert'); }
+    if (s.queenHp <= 0) {
+      s.queenHp = 0; s.over = 'dead';
+      log('The queen has died.', 'bad');
+      showOverlay('The queen has died',
+        `Your colony lasted ${Math.floor(day) + 1} days and peaked at ${s.peak} workers. Without a queen, no new workers are born.`,
+        [{ label: 'Start a new colony', fn: restart }]);
+    }
+  }
+
+  // ---------- rendering: yard ----------
+  const field = document.getElementById('field');
+  const fctx = field.getContext('2d');
+  const mini = document.getElementById('mini');
+  const mctx = mini.getContext('2d');
+  const K = 5;                                   // ground texture pixels per cell
+  const ground = document.createElement('canvas');
+  const canopy = document.createElement('canvas');
+  const miniBase = document.createElement('canvas');
+  const phCan = document.createElement('canvas');
+  phCan.width = GW; phCan.height = GH;
+  const phCtx = phCan.getContext('2d');
+  const phImg = phCtx.createImageData(GW, GH);
+  for (let j = 0; j < phImg.data.length; j += 4) { phImg.data[j] = 240; phImg.data[j + 1] = 170; phImg.data[j + 2] = 60; }
+
+  const cam = { x: NX, y: NY + 20, z: 4 };
+  let CW = 800, CH = 500, DPR = 1, MW = 170, MH = 110;
+  const minZoom = () => Math.max(CW / GW, CH / GH);
+  function clampCam() {
+    cam.z = clamp(cam.z, minZoom(), 9);
+    const hw = CW / 2 / cam.z, hh = CH / 2 / cam.z;
+    cam.x = clamp(cam.x, hw, GW - hw); cam.y = clamp(cam.y, hh, GH - hh);
+  }
+  const toWorld = (sx, sy) => ({ x: cam.x + (sx - CW / 2) / cam.z, y: cam.y + (sy - CH / 2) / cam.z });
+  const toScreen = (x, y) => ({ x: (x - cam.x) * cam.z + CW / 2, y: (y - cam.y) * cam.z + CH / 2 });
+  function zoomAt(sx, sy, f) {
+    const before = toWorld(sx, sy);
+    cam.z = clamp(cam.z * f, minZoom(), 9);
+    const after = toWorld(sx, sy);
+    cam.x += before.x - after.x; cam.y += before.y - after.y;
+    clampCam();
+  }
+
+  function seeded(seed) { let x = seed * 9301 + 49297; return () => { x = (x * 9301 + 49297) % 233280; return x / 233280; }; }
+
+  function drawRoof(g, r, col) {
+    const [x0, y0, x1, y1] = r, w = x1 - x0, h = y1 - y0, m = Math.min(w, h) / 2;
+    g.fillStyle = 'rgba(0,0,0,0.32)'; g.fillRect(x0 + 2, y0 + 3, w, h);
+    g.fillStyle = col; g.fillRect(x0, y0, w, h);
+    g.strokeStyle = 'rgba(0,0,0,0.16)'; g.lineWidth = 0.25; g.beginPath();
+    for (let y = y0 + 1.6; y < y1; y += 1.6) { g.moveTo(x0, y); g.lineTo(x1, y); }
+    g.stroke();
+    g.fillStyle = 'rgba(0,0,0,0.14)'; g.beginPath();
+    if (w >= h) { const cy = y0 + h / 2; g.moveTo(x0, y1); g.lineTo(x0 + m, cy); g.lineTo(x1 - m, cy); g.lineTo(x1, y1); }
+    else { const cx = x0 + w / 2; g.moveTo(x1, y0); g.lineTo(cx, y0 + m); g.lineTo(cx, y1 - m); g.lineTo(x1, y1); }
+    g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(255,240,220,0.25)'; g.lineWidth = 0.6; g.beginPath();
+    if (w >= h) {
+      const cy = y0 + h / 2;
+      g.moveTo(x0, y0); g.lineTo(x0 + m, cy); g.lineTo(x0, y1); g.moveTo(x1, y0); g.lineTo(x1 - m, cy); g.lineTo(x1, y1);
+      g.moveTo(x0 + m, cy); g.lineTo(x1 - m, cy);
+    } else {
+      const cx = x0 + w / 2;
+      g.moveTo(x0, y0); g.lineTo(cx, y0 + m); g.lineTo(x1, y0); g.moveTo(x0, y1); g.lineTo(cx, y1 - m); g.lineTo(x1, y1);
+      g.moveTo(cx, y0 + m); g.lineTo(cx, y1 - m);
+    }
+    g.stroke();
+  }
+  function fillR(g, r, col) { g.fillStyle = col; g.fillRect(r[0], r[1], r[2] - r[0], r[3] - r[1]); }
+  function speckle(g, r, n, rgb, R) {
+    for (let i = 0; i < n; i++) {
+      g.fillStyle = `rgba(${rgb},${0.15 + R() * 0.3})`;
+      g.fillRect(r[0] + R() * (r[2] - r[0]), r[1] + R() * (r[3] - r[1]), 0.35 + R() * 0.5, 0.35 + R() * 0.5);
+    }
+  }
+
+  function buildYard() {
+    ground.width = GW * K; ground.height = GH * K;
+    const g = ground.getContext('2d');
+    g.setTransform(K, 0, 0, K, 0, 0);
+    const R = seeded(42);
+
+    // lawn
+    g.fillStyle = '#56632f'; g.fillRect(0, 0, GW, GH);
+    g.fillStyle = 'rgba(25,35,15,0.28)'; g.fillRect(0, 0, GW, 17); g.fillRect(0, 17, 17, 233); g.fillRect(583, 17, 17, 233);
+    for (let i = 0; i < 45; i++) {
+      const x = R() * GW, y = R() * 340, r = 6 + R() * 22;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, 'rgba(110,84,55,0.4)'); gr.addColorStop(1, 'rgba(110,84,55,0)');
+      g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+    }
+    for (const t of Y.trees) {
+      const gr = g.createRadialGradient(t.x + 6, t.y + 8, 0, t.x + 6, t.y + 8, t.r * 1.05);
+      gr.addColorStop(0, 'rgba(20,28,12,0.5)'); gr.addColorStop(1, 'rgba(20,28,12,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(t.x + 6, t.y + 8, t.r * 1.05, 0, TAU); g.fill();
+    }
+    {
+      const gr = g.createRadialGradient(NX, NY, 0, NX, NY, 22);
+      gr.addColorStop(0, 'rgba(120,88,56,0.9)'); gr.addColorStop(1, 'rgba(120,88,56,0)');
+      g.fillStyle = gr; g.fillRect(NX - 22, NY - 22, 44, 44);
+    }
+    const greens = ['#5f6d38', '#6e7d42', '#46522a', '#7c8b4c', '#56622f', '#8a9a5b'];
+    g.lineCap = 'round'; g.lineWidth = 0.28;
+    for (const col of greens) {
+      g.strokeStyle = col; g.beginPath();
+      for (let i = 0; i < 14000; i++) {
+        const x = R() * GW, y = R() * 362, len = 0.7 + R() * 1.1, an = -Math.PI / 2 + (R() - 0.5) * 1.2;
+        g.moveTo(x, y); g.lineTo(x + Math.cos(an) * len, y + Math.sin(an) * len);
+      }
+      g.stroke();
+    }
+
+    // street, curb, sidewalk, driveway, walk
+    fillR(g, Y.street, '#3b3c40'); speckle(g, Y.street, 2500, '150,150,150', R);
+    g.fillStyle = '#8d8981'; g.fillRect(0, 362, GW, 2.2);
+    fillR(g, Y.sidewalk, '#b9b2a6'); speckle(g, Y.sidewalk, 900, '90,85,78', R);
+    g.fillStyle = 'rgba(60,55,50,0.4)';
+    for (let x = 6; x < GW; x += 12) g.fillRect(x, 348, 0.35, 11);
+    fillR(g, Y.driveway, '#aaa397'); speckle(g, Y.driveway, 700, '90,85,78', R);
+    g.fillStyle = 'rgba(60,55,50,0.4)';
+    for (let y = 315; y < 364; y += 20) g.fillRect(405, y, 60, 0.35);
+    g.fillRect(435, 295, 0.35, 69);
+    fillR(g, Y.walk, '#b5ad9f');
+    g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(442, 330, 18, 12);            // oil stain
+
+    // patio pavers
+    fillR(g, Y.patio, '#a48c74'); speckle(g, Y.patio, 600, '70,55,40', R);
+    g.strokeStyle = 'rgba(60,45,30,0.35)'; g.lineWidth = 0.25; g.beginPath();
+    for (let x = Y.patio[0]; x <= Y.patio[2]; x += 5.5) { g.moveTo(x, Y.patio[1]); g.lineTo(x, Y.patio[3]); }
+    for (let y = Y.patio[1]; y <= Y.patio[3]; y += 5.5) { g.moveTo(Y.patio[0], y); g.lineTo(Y.patio[2], y); }
+    g.stroke();
+
+    // stepping stones from the patio to the shed
+    for (let i = 0; i <= 14; i++) {
+      const t = i / 14, u = 1 - t;
+      const x = u * u * 300 + 2 * u * t * 440 + t * t * 525, y = u * u * 168 + 2 * u * t * 165 + t * t * 92;
+      g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(x + 0.5, y + 0.6, 3.3, 2.5, 0.3, 0, TAU); g.fill();
+      g.fillStyle = '#9c968c'; g.beginPath(); g.ellipse(x, y, 3.2, 2.4, 0.3 + R() * 0.6, 0, TAU); g.fill();
+    }
+
+    // flower beds
+    const blooms = ['#e2556b', '#f2d24b', '#f0eee8', '#b07ad9', '#ef8a3c'];
+    for (const b of Y.beds) {
+      fillR(g, b, '#5b3b26'); speckle(g, b, (b[2] - b[0]) * 6, '30,18,10', R);
+      for (let i = 0; i < (b[2] - b[0]) * 0.9; i++) {
+        const x = b[0] + 1 + R() * (b[2] - b[0] - 2), y = b[1] + 1 + R() * (b[3] - b[1] - 2);
+        g.fillStyle = '#4f7a34'; g.beginPath(); g.arc(x, y, 1.3 + R(), 0, TAU); g.fill();
+        g.fillStyle = blooms[(R() * blooms.length) | 0]; g.beginPath(); g.arc(x + 0.3, y - 0.3, 0.6 + R() * 0.4, 0, TAU); g.fill();
+      }
+    }
+
+    // vegetable garden
+    const gd = Y.garden;
+    fillR(g, [gd[0] - 1.5, gd[1] - 1.5, gd[2] + 1.5, gd[3] + 1.5], '#8a6a45');
+    fillR(g, gd, '#4a3322'); speckle(g, gd, 1200, '25,15,8', R);
+    for (let y = gd[1] + 6; y < gd[3] - 3; y += 10) {
+      for (let x = gd[0] + 4; x < gd[2] - 3; x += 5 + R() * 2) {
+        g.fillStyle = R() < 0.5 ? '#5f8a3a' : '#79a046';
+        g.beginPath(); g.arc(x, y + (R() - 0.5), 1.8 + R() * 1.2, 0, TAU); g.fill();
+        if (y < gd[1] + 30 && R() < 0.4) { g.fillStyle = '#d6452f'; g.beginPath(); g.arc(x + 0.8, y + 0.6, 0.6, 0, TAU); g.fill(); }
+      }
+    }
+
+    // fence
+    for (const [x0, y0, x1, y1] of Y.fence) {
+      g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(x0 + 1, y0 + 1.2); g.lineTo(x1 + 1, y1 + 1.2); g.stroke();
+      g.strokeStyle = '#a07e55'; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      const len = Math.hypot(x1 - x0, y1 - y0);
+      g.fillStyle = '#7d5f3d';
+      for (let d = 0; d <= len; d += 12) {
+        const x = x0 + (x1 - x0) * d / len, y = y0 + (y1 - y0) * d / len;
+        g.fillRect(x - 1.1, y - 1.1, 2.2, 2.2);
+      }
+    }
+    g.fillStyle = '#5e4630'; g.fillRect(498.5, 248.5, 3, 3); g.fillRect(520.5, 248.5, 3, 3);   // gate posts
+    g.strokeStyle = '#a07e55'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(522, 250); g.lineTo(531, 236); g.stroke();                       // gate swung open
+
+    // house, garage, shed
+    drawRoof(g, Y.house, '#6b5953');
+    drawRoof(g, Y.garage, '#625048');
+    g.fillStyle = '#8a4b3a'; g.fillRect(212, 222, 9, 8);
+    g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(213.5, 223.5, 6, 5);
+    drawRoof(g, Y.shed, '#7a6450');
+
+    // AC unit
+    fillR(g, Y.ac, '#9aa0a3');
+    g.fillStyle = '#5c6266'; g.beginPath(); g.arc(158, 248, 5.5, 0, TAU); g.fill();
+    g.strokeStyle = '#9aa0a3'; g.lineWidth = 0.4; g.beginPath();
+    for (let i = 0; i < 4; i++) { g.moveTo(158, 248); g.lineTo(158 + Math.cos(i * 1.57) * 5, 248 + Math.sin(i * 1.57) * 5); }
+    g.stroke();
+
+    // car on the driveway
+    const c = Y.car;
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.roundRect(c[0] + 1.5, c[1] + 2, c[2] - c[0], c[3] - c[1], 6); g.fill();
+    g.fillStyle = '#4f6f8f'; g.beginPath(); g.roundRect(c[0], c[1], c[2] - c[0], c[3] - c[1], 6); g.fill();
+    g.fillStyle = '#26303a'; g.beginPath(); g.roundRect(c[0] + 5, c[1] + 6, c[2] - c[0] - 10, 7, 2); g.fill();
+    g.fillStyle = '#5d80a3'; g.beginPath(); g.roundRect(c[0] + 6, c[1] + 13, c[2] - c[0] - 12, 13, 2); g.fill();
+    g.fillStyle = '#26303a'; g.beginPath(); g.roundRect(c[0] + 6, c[1] + 26, c[2] - c[0] - 12, 5, 2); g.fill();
+
+    // picnic table
+    const pt = Y.picnic;
+    g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(pt[0] + 1.5, pt[1] - 4, pt[2] - pt[0], pt[3] - pt[1] + 8);
+    g.fillStyle = '#86603c'; g.fillRect(pt[0], pt[1] - 5.5, pt[2] - pt[0], 3); g.fillRect(pt[0], pt[3] + 2.5, pt[2] - pt[0], 3);
+    g.fillStyle = '#9a7149'; g.fillRect(pt[0], pt[1], pt[2] - pt[0], pt[3] - pt[1]);
+    g.strokeStyle = 'rgba(50,30,15,0.5)'; g.lineWidth = 0.3; g.beginPath();
+    for (let y = pt[1] + 2.8; y < pt[3]; y += 2.8) { g.moveTo(pt[0], y); g.lineTo(pt[2], y); }
+    g.stroke();
+
+    // trash cans, dog bowl, hose
+    for (const t of Y.trash) {
+      g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.arc(t.x + 1, t.y + 1.3, 6, 0, TAU); g.fill();
+      g.fillStyle = '#2f4a3a'; g.beginPath(); g.arc(t.x, t.y, 6, 0, TAU); g.fill();
+      g.strokeStyle = '#4b6e57'; g.lineWidth = 0.8; g.beginPath(); g.arc(t.x, t.y, 4.8, 0, TAU); g.stroke();
+      g.fillStyle = '#1f3127'; g.fillRect(t.x - 2, t.y - 0.6, 4, 1.2);
+    }
+    const bw = Y.bowl;
+    g.fillStyle = '#b8bec2'; g.beginPath(); g.arc(bw.x, bw.y, 3.4, 0, TAU); g.fill();
+    g.fillStyle = '#6d7377'; g.beginPath(); g.arc(bw.x, bw.y, 2.4, 0, TAU); g.fill();
+    g.fillStyle = '#8a5a33';
+    for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(bw.x + (R() - 0.5) * 3, bw.y + (R() - 0.5) * 3, 0.45, 0, TAU); g.fill(); }
+    g.strokeStyle = '#3f7d3a'; g.lineWidth = 0.6;
+    for (let r = 1; r < 4.5; r += 0.9) { g.beginPath(); g.arc(Y.hose.x, Y.hose.y, r, 0, TAU); g.stroke(); }
+
+    // tree trunks and litter
+    for (const t of Y.trees) {
+      for (let i = 0; i < 40; i++) {
+        const a = R() * TAU, d = t.tr + R() * t.r * 0.8;
+        g.fillStyle = R() < 0.5 ? 'rgba(140,100,40,0.7)' : 'rgba(110,80,30,0.7)';
+        g.beginPath(); g.ellipse(t.x + Math.cos(a) * d, t.y + Math.sin(a) * d, 0.9, 0.5, R() * 3, 0, TAU); g.fill();
+      }
+      g.fillStyle = '#4a321e'; g.beginPath(); g.arc(t.x, t.y, t.tr + 0.8, 0, TAU); g.fill();
+      g.fillStyle = '#5e4128'; g.beginPath(); g.arc(t.x, t.y, t.tr, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(40,25,12,0.6)'; g.lineWidth = 0.3;
+      for (let r = 1; r < t.tr; r += 1.2) { g.beginPath(); g.arc(t.x, t.y, r, 0, TAU); g.stroke(); }
+    }
+
+    // canopy layer (drawn above the ants, more see-through as you zoom in)
+    const CK = 3;
+    canopy.width = GW * CK; canopy.height = GH * CK;
+    const cg = canopy.getContext('2d');
+    cg.setTransform(CK, 0, 0, CK, 0, 0);
+    const leaf = ['#2f4a22', '#3b5a2a', '#46682f', '#557a36', '#2a3f1d'];
+    for (const t of Y.trees) {
+      for (let i = 0; i < 260; i++) {
+        const a = R() * TAU, d = Math.sqrt(R()) * t.r * 0.9, rr = t.r * (0.1 + R() * 0.14);
+        cg.fillStyle = leaf[(R() * leaf.length) | 0];
+        cg.beginPath(); cg.arc(t.x + Math.cos(a) * d, t.y + Math.sin(a) * d, rr, 0, TAU); cg.fill();
+      }
+      for (let i = 0; i < 70; i++) {
+        const a = R() * TAU, d = Math.sqrt(R()) * t.r * 0.7;
+        cg.fillStyle = 'rgba(150,180,90,0.35)';
+        cg.beginPath(); cg.arc(t.x - t.r * 0.15 + Math.cos(a) * d, t.y - t.r * 0.15 + Math.sin(a) * d, t.r * 0.06, 0, TAU); cg.fill();
+      }
+      if (t.bloom) {
+        for (let i = 0; i < 160; i++) {
+          const a = R() * TAU, d = Math.sqrt(R()) * t.r * 0.9;
+          cg.fillStyle = R() < 0.5 ? '#d77fa1' : '#e9a3bf';
+          cg.beginPath(); cg.arc(t.x + Math.cos(a) * d, t.y + Math.sin(a) * d, 0.9, 0, TAU); cg.fill();
+        }
+      }
+    }
+  }
+
+  function sizeMini() {
+    MW = CW < 520 ? 120 : 170; MH = Math.round(MW * GH / GW);
+    mini.width = Math.round(MW * DPR); mini.height = Math.round(MH * DPR);
+    mini.style.width = MW + 'px'; mini.style.height = MH + 'px';
+    miniBase.width = mini.width; miniBase.height = mini.height;
+    const g = miniBase.getContext('2d');
+    g.imageSmoothingEnabled = true;
+    g.drawImage(ground, 0, 0, miniBase.width, miniBase.height);
+    g.globalAlpha = 0.85; g.drawImage(canopy, 0, 0, miniBase.width, miniBase.height);
+  }
+
+  function sizeField() {
+    CW = field.parentElement.clientWidth;
+    CH = Math.round(clamp(CW * 0.62, 300, 640));
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    field.width = Math.round(CW * DPR); field.height = Math.round(CH * DPR);
+    field.style.height = CH + 'px';
+    clampCam(); sizeMini();
+  }
+
+  function drawAnt(ctx, x, y, ang, L, head, body) {
+    const c = Math.cos(ang), s = Math.sin(ang);
+    ctx.fillStyle = body;
+    ctx.beginPath(); ctx.ellipse(x - c * 0.42 * L, y - s * 0.42 * L, 0.34 * L, 0.25 * L, ang, 0, TAU); ctx.fill();
+    ctx.fillStyle = head;
+    ctx.beginPath(); ctx.ellipse(x, y, 0.2 * L, 0.13 * L, ang, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + c * 0.34 * L, y + s * 0.34 * L, 0.16 * L, 0, TAU); ctx.fill();
+  }
+
+  function drawField(time, frame) {
+    const s = S, ctx = fctx, z = cam.z;
+    ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (CW / 2 - cam.x * z), DPR * (CH / 2 - cam.y * z));
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(ground, 0, 0, GW, GH);
+
+    if (frame % 2 === 0) {
+      const d = phImg.data;
+      for (let i = 0, j = 3; i < phFood.length; i++, j += 4) { const v = phFood[i]; d[j] = v > 0.005 ? Math.min(210, v * 320) : 0; }
+      phCtx.putImageData(phImg, 0, 0);
+    }
+    ctx.drawImage(phCan, 0, 0, GW, GH);
+
+    const vx0 = cam.x - CW / 2 / z - 4, vx1 = cam.x + CW / 2 / z + 4, vy0 = cam.y - CH / 2 / z - 4, vy1 = cam.y + CH / 2 / z + 4;
+    const vis = (x, y) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
+
+    // mound
+    const R = 2.6 + s.rooms * 0.35;
+    const mg = ctx.createRadialGradient(NX - R * 0.25, NY - R * 0.3, 0, NX, NY, R);
+    mg.addColorStop(0, '#b07d50'); mg.addColorStop(0.7, '#7d5636'); mg.addColorStop(1, 'rgba(90,62,38,0)');
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(NX, NY, R, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#1a110c'; ctx.beginPath(); ctx.arc(NX, NY, 0.7, 0, TAU); ctx.fill();
+
+    // food
+    for (const f of s.foods) {
+      if (!vis(f.x, f.y)) continue;
+      const k = FOOD_KINDS[f.kind], r = foodR(f), rr = seeded(f.seed);
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.beginPath(); ctx.ellipse(f.x + 0.25, f.y + 0.35, r, r * 0.8, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = k.rim; ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, TAU); ctx.fill();
+      ctx.fillStyle = k.col; ctx.beginPath(); ctx.arc(f.x - r * 0.12, f.y - r * 0.12, r * 0.78, 0, TAU); ctx.fill();
+      ctx.fillStyle = k.rim;
+      const dots = Math.min(10, 2 + f.amount / 8 | 0);
+      for (let i = 0; i < dots; i++) {
+        const an = rr() * TAU, dd = rr() * r * 0.7;
+        ctx.beginPath(); ctx.arc(f.x + Math.cos(an) * dd, f.y + Math.sin(an) * dd, 0.18, 0, TAU); ctx.fill();
+      }
+    }
+
+    // rally marker
+    if (s.rally) {
+      const p = 2.5 + Math.sin(time / 200) * 0.4;
+      ctx.strokeStyle = 'rgba(217,84,43,0.9)'; ctx.lineWidth = Math.max(0.3, 1.5 / z);
+      ctx.beginPath(); ctx.arc(s.rally.x, s.rally.y, p, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.arc(s.rally.x, s.rally.y, 0.5, 0, TAU); ctx.stroke();
+    }
+
+    // ants
+    for (const a of s.ants) {
+      if (a.inside || !vis(a.x, a.y)) continue;
+      const L = a.major ? 2.1 : 1.6;
+      drawAnt(ctx, a.x, a.y, a.a, L, a.major ? '#b8441f' : '#c9562c', '#5a2a16');
+      if (a.carry) {
+        ctx.fillStyle = '#f3e3b5';
+        ctx.beginPath(); ctx.arc(a.x + Math.cos(a.a) * L * 0.62, a.y + Math.sin(a.a) * L * 0.62, 0.32, 0, TAU); ctx.fill();
+      }
+    }
+    for (const r of s.raiders) if (vis(r.x, r.y)) drawAnt(ctx, r.x, r.y, r.a, 1.7, '#2b2d3a', '#14151d');
+
+    // tree canopies
+    ctx.globalAlpha = clamp(1.05 - z * 0.16, 0.25, 0.85);
+    ctx.drawImage(canopy, 0, 0, GW, GH);
+    ctx.globalAlpha = 1;
+
+    // screen-space overlays
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (s.rain) {
+      ctx.fillStyle = 'rgba(40,60,80,0.28)'; ctx.fillRect(0, 0, CW, CH);
+      ctx.strokeStyle = 'rgba(200,215,230,0.35)'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i < 220; i++) { const x = rnd() * CW, y = rnd() * CH; ctx.moveTo(x, y); ctx.lineTo(x - 3, y + 11); }
+      ctx.stroke();
+    }
+    if (z < 2.8) {
+      const m = toScreen(NX, NY);
+      ctx.strokeStyle = 'rgba(217,84,43,0.95)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(m.x, m.y, 9, 0, TAU); ctx.stroke();
+      ctx.font = '600 11px "IBM Plex Mono", ui-monospace, monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const lab = [['Your mound', NX, NY - 9 / z - 6 / z]].concat(LABELS);
+      for (const [t, x, y] of lab) {
+        const p = toScreen(x, y);
+        if (p.x < -40 || p.y < -10 || p.x > CW + 40 || p.y > CH + 10) continue;
+        ctx.fillStyle = 'rgba(20,13,9,0.75)';
+        const w = ctx.measureText(t).width + 8;
+        ctx.fillRect(p.x - w / 2, p.y - 8, w, 16);
+        ctx.fillStyle = t === 'Your mound' ? '#f08a63' : '#f0e5d3';
+        ctx.fillText(t, p.x, p.y + 0.5);
+      }
+    }
+  }
+
+  function drawMini() {
+    mctx.setTransform(1, 0, 0, 1, 0, 0);
+    mctx.drawImage(miniBase, 0, 0);
+    mctx.setTransform(DPR * MW / GW, 0, 0, DPR * MH / GH, 0, 0);
+    mctx.fillStyle = '#f1c45a';
+    for (const f of S.foods) mctx.fillRect(f.x - 2.5, f.y - 2.5, 5, 5);
+    mctx.fillStyle = '#ff6a3d';
+    for (const a of S.ants) if (!a.inside) mctx.fillRect(a.x - 1.5, a.y - 1.5, 3, 3);
+    mctx.fillStyle = '#101018';
+    for (const r of S.raiders) mctx.fillRect(r.x - 2, r.y - 2, 4, 4);
+    mctx.strokeStyle = '#d9542b'; mctx.lineWidth = 3;
+    mctx.beginPath(); mctx.arc(NX, NY, 7, 0, TAU); mctx.stroke();
+    const hw = CW / 2 / cam.z, hh = CH / 2 / cam.z;
+    mctx.strokeStyle = '#f0e5d3'; mctx.lineWidth = 3;
+    mctx.strokeRect(cam.x - hw, cam.y - hh, hw * 2, hh * 2);
+  }
+
+  // ---------- rendering: nest cross-section ----------
+  const nest = document.getElementById('nest');
+  const nctx = nest.getContext('2d');
+  const soil = document.createElement('canvas');
+  let NW = 320, NH = 220;
+  const SURF = 0.2;
+
+  function sizeNest() {
+    const w = nest.parentElement.clientWidth - 28;
+    NW = Math.max(200, w); NH = Math.round(NW * 0.68);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    nest.width = Math.round(NW * dpr); nest.height = Math.round(NH * dpr);
+    nest.style.height = NH + 'px';
+    nctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    soil.width = nest.width; soil.height = nest.height;
+    const g = soil.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const sy = NH * SURF;
+    const sky = g.createLinearGradient(0, 0, 0, sy);
+    sky.addColorStop(0, '#26323a'); sky.addColorStop(1, '#3d4b4f');
+    g.fillStyle = sky; g.fillRect(0, 0, NW, sy);
+    const lay = g.createLinearGradient(0, sy, 0, NH);
+    lay.addColorStop(0, '#6b4a2f'); lay.addColorStop(0.35, '#5a3d26'); lay.addColorStop(0.7, '#4a3220'); lay.addColorStop(1, '#3b281a');
+    g.fillStyle = lay; g.fillRect(0, sy, NW, NH - sy);
+    const rr = seeded(7);
+    for (let i = 0; i < 900; i++) {
+      g.fillStyle = `rgba(${170 + rr() * 60},${140 + rr() * 50},${100 + rr() * 40},${0.08 + rr() * 0.18})`;
+      g.beginPath(); g.arc(rr() * NW, sy + rr() * (NH - sy), 0.5 + rr() * 1.6, 0, TAU); g.fill();
+    }
+    for (let i = 0; i < 9; i++) {
+      g.fillStyle = 'rgba(140,128,110,0.45)';
+      g.beginPath(); g.ellipse(rr() * NW, sy + 20 + rr() * (NH - sy - 20), 3 + rr() * 6, 2 + rr() * 3, rr() * 3, 0, TAU); g.fill();
+    }
+    g.strokeStyle = '#7c8b4c'; g.lineWidth = 1.2;
+    for (let x = 0; x < NW; x += 2.2) {
+      g.beginPath(); g.moveTo(x, sy); g.lineTo(x + (rr() - 0.5) * 3, sy - 2 - rr() * 5); g.stroke();
+    }
+  }
+
+  function drawNest(time) {
+    const s = S, ctx = nctx;
+    ctx.drawImage(soil, 0, 0, NW, NH);
+    const sy = NH * SURF, ex = NW * 0.5;
+    const X = c => c.x * NW, Y = c => c.y * NH;
+
+    // mound
+    const mw = NW * (0.07 + s.rooms * 0.012), mh = NH * (0.025 + s.rooms * 0.007);
+    ctx.fillStyle = '#7d5636';
+    ctx.beginPath(); ctx.ellipse(ex, sy + 1, mw, mh, 0, Math.PI, TAU); ctx.fill();
+
+    // tunnels
+    ctx.strokeStyle = '#1d130d'; ctx.lineCap = 'round'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(ex, sy - mh * 0.6);
+    const c0 = s.chambers[0]; ctx.lineTo(X(c0), Y(c0)); ctx.stroke();
+    for (const c of s.chambers) {
+      if (c.parent < 0) continue;
+      const p = s.chambers[c.parent];
+      ctx.beginPath(); ctx.moveTo(X(p), Y(p));
+      ctx.quadraticCurveTo((X(p) + X(c)) / 2 + 8, (Y(p) + Y(c)) / 2, X(c), Y(c)); ctx.stroke();
+    }
+    for (const c of s.chambers) {
+      ctx.fillStyle = '#1d130d';
+      ctx.beginPath(); ctx.ellipse(X(c), Y(c), c.rx * NW, c.ry * NH, 0, 0, TAU); ctx.fill();
+    }
+
+    // contents
+    const brood = s.chambers.filter(c => c.kind === 'brood');
+    const broodRooms = brood.length ? brood : [s.chambers[0]];
+    const foodRooms = s.chambers.filter(c => c.kind === 'food');
+    const show = Math.min(s.brood.length, 90);
+    for (let i = 0; i < show; i++) {
+      const c = broodRooms[i % broodRooms.length], rr = seeded(c.seed + i * 13.7);
+      const an = rr() * TAU, d = Math.sqrt(rr()) * 0.78;
+      const x = X(c) + Math.cos(an) * c.rx * NW * d, y = Y(c) + Math.sin(an) * c.ry * NH * d;
+      const t = s.brood[i].t;
+      if (t < DAY) { ctx.fillStyle = '#f6efdc'; ctx.beginPath(); ctx.arc(x, y, 1.2, 0, TAU); ctx.fill(); }
+      else if (t < DAY * 2.5) { ctx.fillStyle = '#eddcb4'; ctx.beginPath(); ctx.ellipse(x, y, 2.2, 1.5, an, 0, TAU); ctx.fill(); }
+      else { ctx.fillStyle = '#d8bd8c'; ctx.beginPath(); ctx.ellipse(x, y, 2.6, 1.3, an, 0, TAU); ctx.fill(); }
+    }
+    if (foodRooms.length) {
+      const grains = Math.round(Math.min(1, s.food / storage(s)) * 30 * foodRooms.length);
+      for (let i = 0; i < grains; i++) {
+        const c = foodRooms[i % foodRooms.length], rr = seeded(c.seed + i * 7.1);
+        const an = rr() * TAU, d = Math.sqrt(rr()) * 0.8;
+        ctx.fillStyle = i % 3 ? '#e8a33a' : '#c98a2a';
+        ctx.beginPath(); ctx.arc(X(c) + Math.cos(an) * c.rx * NW * d, Y(c) + Math.sin(an) * c.ry * NH * d, 1.4, 0, TAU); ctx.fill();
+      }
+    }
+
+    // queen
+    const q = s.chambers[0];
+    if (s.queenHp > 0) {
+      drawAnt(ctx, X(q) + Math.sin(time / 900) * 1.5, Y(q), 0, 22, '#b8441f', '#4a2213');
+    }
+
+    // inside workers
+    let k = 0;
+    const insiders = s.ants.filter(a => a.inside);
+    const showW = Math.min(insiders.length, 80);
+    for (let i = 0; i < showW; i++) {
+      const c = s.chambers[i % s.chambers.length], rr = seeded(c.seed + i * 3.3);
+      const an = rr() * TAU + time / (1800 + i * 37), d = 0.4 + rr() * 0.5;
+      const x = X(c) + Math.cos(an) * c.rx * NW * d, y = Y(c) + Math.sin(an) * c.ry * NH * d;
+      drawAnt(ctx, x, y, an + Math.PI / 2, insiders[i].major ? 7 : 5, '#c9562c', '#5a2a16');
+      k++;
+    }
+
+    // labels
+    ctx.font = '10px "IBM Plex Mono", ui-monospace, monospace';
+    ctx.fillStyle = 'rgba(240,229,211,0.75)';
+    ctx.textAlign = 'center';
+    ctx.fillText('queen', X(q), Y(q) + q.ry * NH + 11);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(240,229,211,0.55)';
+    ctx.fillText(`${insiders.length} below`, 6, sy - 6);
+
+    if (s.rain) {
+      ctx.strokeStyle = 'rgba(200,215,230,0.4)'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i < 40; i++) { const x = rnd() * NW, y = rnd() * sy; ctx.moveTo(x, y); ctx.lineTo(x - 2, y + 7); }
+      ctx.stroke();
+    }
+  }
+
+  // ---------- HUD ----------
+  const $ = id => document.getElementById(id);
+  let logDirty = true;
+  const spark = $('spark'), sctx = spark.getContext('2d');
+
+  function meter(id, frac, warnBelow, badBelow, invert) {
+    const m = $(id); const f = clamp(frac, 0, 1);
+    m.querySelector('i').style.width = (f * 100).toFixed(1) + '%';
+    const v = invert ? 1 - f : f;
+    m.classList.toggle('bad', v < badBelow);
+    m.classList.toggle('warn', v >= badBelow && v < warnBelow);
+  }
+
+  function drawSpark() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = spark.clientWidth, h = 48;
+    if (spark.width !== Math.round(w * dpr)) { spark.width = Math.round(w * dpr); spark.height = h * dpr; }
+    sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sctx.clearRect(0, 0, w, h);
+    const H = S.hist.concat([S.ants.length]);
+    const max = Math.max(10, ...H);
+    sctx.strokeStyle = 'rgba(181,159,134,0.2)'; sctx.lineWidth = 1;
+    sctx.beginPath(); sctx.moveTo(0, h - 0.5); sctx.lineTo(w, h - 0.5); sctx.stroke();
+    if (H.length < 2) return;
+    const xs = i => (i / (H.length - 1)) * (w - 4) + 2, ys = v => h - 4 - (v / max) * (h - 14);
+    sctx.beginPath(); sctx.moveTo(xs(0), h);
+    H.forEach((v, i) => sctx.lineTo(xs(i), ys(v)));
+    sctx.lineTo(xs(H.length - 1), h); sctx.closePath();
+    sctx.fillStyle = 'rgba(217,84,43,0.18)'; sctx.fill();
+    sctx.beginPath(); H.forEach((v, i) => i ? sctx.lineTo(xs(i), ys(v)) : sctx.moveTo(xs(i), ys(v)));
+    sctx.strokeStyle = '#d9542b'; sctx.lineWidth = 1.6; sctx.stroke();
+    const lx = xs(H.length - 1), ly = ys(H[H.length - 1]);
+    sctx.fillStyle = '#d9542b'; sctx.beginPath(); sctx.arc(lx, ly, 2.6, 0, TAU); sctx.fill();
+    sctx.font = '10px "IBM Plex Mono", ui-monospace, monospace';
+    sctx.fillStyle = 'rgba(181,159,134,0.9)'; sctx.textAlign = 'left';
+    sctx.fillText(`peak ${S.peak}`, 2, 10);
+  }
+
+  function updateHud() {
+    const s = S;
+    const cnt = { forage: 0, dig: 0, nurse: 0, soldier: 0 };
+    let majors = 0;
+    for (const a of s.ants) { cnt[a.role]++; if (a.major) majors++; }
+    const N = s.ants.length;
+    $('day').textContent = Math.floor(s.tick / DAY) + 1;
+    $('weather').textContent = s.rain ? 'Raining' : (s.raiders.length ? 'Under attack' : 'Clear');
+    $('sWorkers').textContent = N;
+    $('sMajors').innerHTML = `${majors} <small>${N ? Math.round(majors / N * 100) : 0}%</small>`;
+    $('sFood').innerHTML = `${s.food.toFixed(0)} <small>/ ${storage(s)}</small>`;
+    meter('mFood', s.food / storage(s), 0.25, 0.08);
+    $('sQueen').textContent = Math.ceil(s.queenHp) + '%';
+    meter('mQueen', s.queenHp / 100, 0.6, 0.3);
+    let e = 0, l = 0, p = 0;
+    for (const b of s.brood) { if (b.t < DAY) e++; else if (b.t < DAY * 2.5) l++; else p++; }
+    $('sBrood').innerHTML = `${s.brood.length} <small>${e}e ${l}l ${p}p</small>`;
+    $('sHouse').innerHTML = `${N + s.brood.length} <small>/ ${housing(s)}</small>`;
+    meter('mHouse', (N + s.brood.length) / housing(s), 0.2, 0.05, true);
+    $('sRooms').innerHTML = `${s.rooms} <small>/ ${MAXROOMS}</small>`;
+    meter('mDig', s.rooms >= MAXROOMS ? 1 : s.dig / digNeed(s), 0, 0);
+    $('sRaid').textContent = s.raiders.length;
+    $('sRaid').style.color = s.raiders.length ? 'var(--danger)' : '';
+    for (const r of ROLES) $('o-' + r).textContent = `${cnt[r]} ants`;
+    const fb = $('flight');
+    fb.disabled = !s.won || !!s.over;
+    fb.textContent = s.won ? 'Launch nuptial flight' : `Nuptial flight: needs 250 workers, 8 chambers`;
+    const th = $('toolhint');
+    if (tool === 'look') th.textContent = 'Drag to move around the yard. Scroll or pinch to zoom.';
+    else if (tool === 'trail') th.textContent = 'Drag across the yard to paint a scent trail.';
+    else th.textContent = 'Click to send soldiers to a spot for half a day.';
+    let carrying = 0, searching = 0, far = 0;
+    for (const a of s.ants) {
+      if (a.role !== 'forage' || a.inside) continue;
+      if (a.state === 'return') carrying++;
+      else if (a.state === 'search') { searching++; far = Math.max(far, homeAt(a.x, a.y)); }
+    }
+    const known = s.foods.filter(f => f.found).length;
+    const fs = $('fstatus');
+    if (s.rain) fs.textContent = 'Foragers are sheltering from the rain.';
+    else if (!cnt.forage) fs.textContent = 'No foragers assigned. Move the Foragers slider up to find food.';
+    else if (known) fs.textContent = `${known} food source${known > 1 ? 's' : ''} known. ${carrying} ant${carrying === 1 ? '' : 's'} carrying food home.`;
+    else if (carrying) fs.textContent = `No food left in the yard. ${carrying} ant${carrying === 1 ? ' is' : 's are'} still bringing the last of it home.`;
+    else fs.textContent = `No known food. ${searching} forager${searching === 1 ? ' is' : 's are'} searching, ranging up to ${Math.round(far / maxHome * 100)}% of the way across the yard.`;
+    if (logDirty) {
+      logDirty = false;
+      $('log').innerHTML = s.log.map(x => `<li class="${x.cls}"><time>Day ${x.d}</time><span>${x.text}</span></li>`).join('');
+    }
+    drawSpark();
+  }
+
+  // ---------- overlay ----------
+  function showOverlay(title, text, buttons) {
+    $('ovTitle').textContent = title; $('ovText').textContent = text;
+    const row = $('ovButtons'); row.innerHTML = '';
+    buttons.forEach((b, i) => {
+      const el = document.createElement('button');
+      el.type = 'button'; el.className = 'btn' + (i ? ' ghost' : ''); el.textContent = b.label;
+      el.addEventListener('click', () => { $('overlay').hidden = true; b.fn && b.fn(); });
+      row.appendChild(el);
+    });
+    $('overlay').hidden = false;
+  }
+  function restart() {
+    phFood = new Float32Array(GW * GH);
+    const w = S ? S.weights : null;
+    S = newState();
+    if (w) S.weights = w;
+    log('A newly mated queen seals herself underground and raises her first tiny workers.');
+    $('overlay').hidden = true;
+  }
+
+  // ---------- input ----------
+  function paint(p) {
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const x = (p.x + dx) | 0, y = (p.y + dy) | 0;
+      if (x < 0 || y < 0 || x >= GW || y >= GH) continue;
+      const fall = 1 - Math.hypot(dx, dy) / 3;
+      if (fall > 0) phFood[y * GW + x] = Math.min(1, phFood[y * GW + x] + 0.5 * fall);
+    }
+  }
+  const pointers = new Map();
+  let gesture = null;
+  function local(ev) { const r = field.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
+  field.addEventListener('pointerdown', ev => {
+    field.setPointerCapture(ev.pointerId);
+    const p = local(ev);
+    pointers.set(ev.pointerId, p);
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      gesture = { type: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+      return;
+    }
+    const w = toWorld(p.x, p.y);
+    if (tool === 'look' || ev.button === 1 || ev.button === 2) gesture = { type: 'pan', x: p.x, y: p.y };
+    else if (S.over) gesture = null;
+    else if (tool === 'rally') { S.rally = { x: w.x, y: w.y, t: DAY / 2 }; gesture = null; }
+    else { gesture = { type: 'paint' }; paint(w); }
+    if (gesture && gesture.type === 'pan') field.style.cursor = 'grabbing';
+  });
+  field.addEventListener('pointermove', ev => {
+    if (!pointers.has(ev.pointerId)) return;
+    const p = local(ev);
+    pointers.set(ev.pointerId, p);
+    if (!gesture) return;
+    if (gesture.type === 'pinch' && pointers.size >= 2) {
+      const [a, b] = [...pointers.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y) || 1, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      cam.x -= (mx - gesture.mx) / cam.z; cam.y -= (my - gesture.my) / cam.z;
+      zoomAt(mx, my, d / gesture.d);
+      gesture.d = d; gesture.mx = mx; gesture.my = my;
+    } else if (gesture.type === 'pan') {
+      cam.x -= (p.x - gesture.x) / cam.z; cam.y -= (p.y - gesture.y) / cam.z;
+      gesture.x = p.x; gesture.y = p.y; clampCam();
+    } else if (gesture.type === 'paint') paint(toWorld(p.x, p.y));
+  });
+  function pointerEnd(ev) {
+    pointers.delete(ev.pointerId);
+    field.style.cursor = '';
+    if (!pointers.size) gesture = null;
+    else if (gesture && gesture.type === 'pinch') { const p = [...pointers.values()][0]; gesture = { type: 'pan', x: p.x, y: p.y }; }
+  }
+  field.addEventListener('pointerup', pointerEnd);
+  field.addEventListener('pointercancel', pointerEnd);
+  field.addEventListener('contextmenu', ev => ev.preventDefault());
+  field.addEventListener('wheel', ev => {
+    ev.preventDefault();
+    const p = local(ev);
+    zoomAt(p.x, p.y, Math.exp(-ev.deltaY * 0.0015));
+  }, { passive: false });
+  document.getElementById('zin').addEventListener('click', () => zoomAt(CW / 2, CH / 2, 1.4));
+  document.getElementById('zout').addEventListener('click', () => zoomAt(CW / 2, CH / 2, 1 / 1.4));
+  document.getElementById('zhome').addEventListener('click', () => { cam.x = NX; cam.y = NY; cam.z = 4; clampCam(); });
+  document.getElementById('zall').addEventListener('click', () => { cam.z = 0; clampCam(); });
+  let miniDrag = false;
+  function miniJump(ev) {
+    const r = mini.getBoundingClientRect();
+    cam.x = (ev.clientX - r.left) / r.width * GW; cam.y = (ev.clientY - r.top) / r.height * GH; clampCam();
+  }
+  mini.addEventListener('pointerdown', ev => { miniDrag = true; mini.setPointerCapture(ev.pointerId); miniJump(ev); });
+  mini.addEventListener('pointermove', ev => { if (miniDrag) miniJump(ev); });
+  mini.addEventListener('pointerup', () => { miniDrag = false; });
+  mini.addEventListener('pointercancel', () => { miniDrag = false; });
+
+  function setSpeed(v) {
+    speed = v;
+    document.querySelectorAll('#speed button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.speed === v)));
+  }
+  document.querySelectorAll('#speed button').forEach(b => b.addEventListener('click', () => setSpeed(+b.dataset.speed)));
+  document.querySelectorAll('#tools button').forEach(b => b.addEventListener('click', () => {
+    tool = b.dataset.tool;
+    document.querySelectorAll('#tools button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    field.classList.toggle('look', tool === 'look');
+  }));
+  let lastSpeed = 1;
+  window.addEventListener('keydown', ev => {
+    if (ev.target.tagName === 'INPUT' && ev.key !== ' ') return;
+    if (ev.key === ' ') { ev.preventDefault(); if (speed) { lastSpeed = speed; setSpeed(0); } else setSpeed(lastSpeed); }
+    else if (ev.key === '1') setSpeed(1);
+    else if (ev.key === '2') setSpeed(2);
+    else if (ev.key === '3') setSpeed(4);
+    else if (ev.key === '+' || ev.key === '=') zoomAt(CW / 2, CH / 2, 1.4);
+    else if (ev.key === '-' || ev.key === '_') zoomAt(CW / 2, CH / 2, 1 / 1.4);
+  });
+  for (const r of ROLES) {
+    $('w-' + r).addEventListener('input', ev => { S.weights[r] = +ev.target.value; });
+  }
+  $('flight').addEventListener('click', () => {
+    const day = Math.floor(S.tick / DAY) + 1;
+    log('Winged queens and males take to the air. Some queens will found new mounds.', 'alert');
+    showOverlay('Nuptial flight!',
+      `On day ${day}, with ${S.ants.length} workers, your colony sent out its first winged queens. That is the mark of a mature fire ant colony.`,
+      [{ label: 'Keep playing', fn: null }, { label: 'Start a new colony', fn: restart }]);
+  });
+
+  // ---------- boot ----------
+  function syncSliders() { for (const r of ROLES) $('w-' + r).value = S.weights[r]; }
+  function resize() { sizeField(); sizeNest(); }
+
+  function start(data) {
+    buildNav(); buildYard();
+    if (data && data.S && data.S.ver === 3) {
+      S = data.S; speed = data.speed ?? 1; tool = data.tool || 'look'; logDirty = true;
+      if (data.cam) Object.assign(cam, data.cam);
+    } else restart();
+    syncSliders(); setSpeed(speed);
+    document.querySelectorAll('#tools button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.tool === tool)));
+    field.classList.toggle('look', tool === 'look');
+    resize();
+    window.addEventListener('resize', resize);
+    let frame = 0;
+    function loop(time) {
+      for (let i = 0; i < speed; i++) step();
+      drawField(time, frame); drawNest(time);
+      if (frame % 3 === 0) drawMini();
+      if (frame % 10 === 0) updateHud();
+      frame++;
+      requestAnimationFrame(loop);
+    }
+    updateHud();
+    requestAnimationFrame(loop);
+  }
+
+  try { window.claude?.hot?.snapshot?.(() => ({ S, speed, tool, cam: { ...cam } })); } catch (e) {}
+  window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+})();
+</script>
+</body>
+</html>
