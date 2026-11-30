@@ -22,13 +22,15 @@ When you play on the website and a new version is pushed, a popup offers a **Rel
 - **Foragers** lay an amber scent trail home from food. Use **Paint trail** to draw your own trails toward food.
 - **Defenders** (pale ring) never leave their own mound. **Raiders** from all your mounds fight as one army. Use **Command raiders** to send them anywhere in the yard.
 - **Creatures:** spiders, beetles and centipedes guard big prizes. Foragers flee them, but soldiers can bring them down. A red X marks where one killed your ants.
+- **Recruit creatures:** right-click a creature with raiders selected and choose **Attack** or **Offer food** (20 for a spider, 25 for a beetle, 40 for a centipede). About half the time it joins you as a raider (red ring) and the prize it guarded is free to take. If it refuses, your raiders fight it. Each creature hears only one offer.
+- **Patrol:** select raiders and press **Patrol** (or P). They spread out in a ring around the nearest of your mounds, intercept anything that comes near your workers, and return to their spots instead of chasing far.
 - **Outposts:** wipe out a mound, hold it with raiders for a day, and a young queen moves in as your outpost.
 - **Workforce:** each mound has its own sliders that add up to 100%. They set what new ants become when they hatch (foragers, diggers, nurses, defenders or raiders). Home and Outpost tabs switch between mounds in the Workforce and Nest panels.
 - **Retrain** lets you set how many ants each mound should have in each job. Ants switch jobs a few at a time, about 12 per game day.
 - **Diggers** at a fully dug mound move to one of your mounds that still has room. When every nest is full, the Diggers slider locks at 0% and the diggers retrain into other jobs.
 - Alerts and banners warn you when a mound is under attack, with a button to jump there.
 
-**Keys:** Space pauses, 1 2 3 set the speed, + and - zoom, arrow keys pan, A selects all raiders, R releases them, Esc clears.
+**Keys:** Space pauses, 1 2 3 set the speed, + and - zoom, arrow keys pan, A selects all raiders, P sets them to patrol, R releases them, Esc clears.
 
 ## Hosting on GitHub Pages
 

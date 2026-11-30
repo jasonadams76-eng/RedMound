@@ -360,6 +360,14 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 .clock .difftag { font: 600 11px var(--font-data); text-transform: uppercase; letter-spacing: 0.1em; padding: 2px 6px; border-radius: 5px; border: 1px solid var(--loam-3); color: var(--dust); }
 .clock .difftag.easy { color: #9fe870; border-color: #4f7a35; }
 .clock .difftag.hard { color: #ff8a6a; border-color: #8a3a22; }
+.offermenu { position: absolute; z-index: 5; width: 230px; background: rgba(36,25,19,0.96); border: 1px solid #b8541d; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 6px 24px rgba(0,0,0,0.55); }
+.offermenu[hidden] { display: none; }
+.offermenu b { font-size: 15px; padding-right: 20px; }
+.offermenu small { color: var(--dust); font-size: 12px; line-height: 1.35; }
+.offermenu .btn { padding: 7px 10px; font-size: 13px; }
+.offermenu .ofbtn { background: #8a6a1e; }
+.offermenu .ofbtn:disabled { background: var(--loam-3); }
+.ofx { position: absolute; top: 6px; right: 6px; background: none; border: 0; color: var(--dust); cursor: pointer; font-size: 14px; }
 .updbar { position: fixed; z-index: 90; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(460px, calc(100% - 24px)); }
 /* splash and menu use full pictures; the page fits them to the screen and blurs a copy behind */
 .imgscr { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; overflow: auto; background: #120b07; padding: 0; height: auto; width: auto; }
@@ -443,6 +451,13 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       <button type="button" id="zhome">Mound</button>
       <button type="button" id="zall">Whole yard</button>
       <button type="button" id="zraid" class="raidbtn">All raiders</button>
+      <button type="button" id="zpatrol" class="raidbtn" title="Selected raiders ring the nearest of your mounds and guard it (P)">Patrol</button>
+    </div>
+    <div class="offermenu" id="offerMenu" hidden role="dialog" aria-labelledby="ofTitle">
+      <b id="ofTitle"></b>
+      <div class="row"><button type="button" class="btn" id="ofAttack">Attack</button><button type="button" class="btn ofbtn" id="ofOffer">Offer food</button></div>
+      <small id="ofNote"></small>
+      <button type="button" class="ofx" id="ofCancel" aria-label="Cancel">✕</button>
     </div>
     <div class="alerts">
       <div class="banner" id="banner" role="alert" hidden>
@@ -462,7 +477,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         <p>Foragers lay an amber scent trail home from food. <b>Defenders</b> (pale ring) never leave their own mound. <b>Raiders</b> from all your mounds fight as one army, scout the dark yard and go where you send them.</p>
         <p>Spiders, beetles and centipedes guard big prizes. Foragers flee them, but soldiers can bring them down. A red X marks where one killed your ants.</p>
         <p>Wipe out a mound, hold it with raiders for a day, and a young queen moves in as your outpost.</p>
-        <p class="keys">Space pause · 1 2 3 speed · + − zoom · arrows pan · A all raiders · R release · Esc clear</p>
+        <p>Right-click a wild creature to <b>attack</b> it or <b>offer it food</b>: about half the time it joins your raiders. <b>Patrol</b> (P) rings your selected raiders around the nearest of your mounds to guard your workers.</p>
+        <p class="keys">Space pause · 1 2 3 speed · + − zoom · arrows pan · A all raiders · P patrol · R release · Esc clear</p>
         <button type="button" class="btn" id="helpClose">Got it</button>
       </div>
     </div>
@@ -665,6 +681,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       if (c.alive) markCircle(fog[c.team], c.nx, c.ny, 6);
       for (const a of c.ants) if (!a.inside) markCircle(fog[a.t], a.x, a.y, 3);
     }
+    for (const k of s.creatures) if (k.ally) markCircle(fog[k.t], k.x, k.y, 5);
     for (const T of s.teams) {
       if (!T.alive) continue;
       const F = fog[T.id];
@@ -687,6 +704,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       if (c.alive && c.team === 0) markCircle(seen, c.nx, c.ny, 6);
       for (const a of c.ants) if (a.t === 0 && !a.inside) markCircle(seen, a.x, a.y, 3);
     }
+    for (const k of s.creatures) if (k.ally) markCircle(seen, k.x, k.y, 5);
   }
 
   const AI_LABEL = { raider: 'Raider', grower: 'Grower', opportunist: 'Opportunist' };
@@ -735,9 +753,10 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     return out;
   }
   const CREATURES = {
-    spider: { name: 'wolf spider', hp: 30, dmg: 0.3, reach: 2.2, size: 3, speed: 0.12, chaseSpeed: 0.3, chase: 12, leash: 18, prize: 220, prizeKind: 'grasshopper', body: 60, w: 0.6 },
-    beetle: { name: 'ground beetle', hp: 80, dmg: 0.08, reach: 1.8, size: 2.6, speed: 0.06, chaseSpeed: 0.1, chase: 6, leash: 10, prize: 180, prizeKind: 'peach', body: 80, w: 0.28 },
-    centipede: { name: 'centipede', hp: 110, dmg: 0.45, reach: 2.8, size: 4.5, speed: 0.2, chaseSpeed: 0.38, chase: 16, leash: 24, prize: 420, prizeKind: 'lizard', body: 90, w: 0.12 }
+    // offer: food it takes to try winning one over to your side
+    spider: { name: 'wolf spider', offer: 20, hp: 30, dmg: 0.3, reach: 2.2, size: 3, speed: 0.12, chaseSpeed: 0.3, chase: 12, leash: 18, prize: 220, prizeKind: 'grasshopper', body: 60, w: 0.6 },
+    beetle: { name: 'ground beetle', offer: 25, hp: 80, dmg: 0.08, reach: 1.8, size: 2.6, speed: 0.06, chaseSpeed: 0.1, chase: 6, leash: 10, prize: 180, prizeKind: 'peach', body: 80, w: 0.28 },
+    centipede: { name: 'centipede', offer: 40, hp: 110, dmg: 0.45, reach: 2.8, size: 4.5, speed: 0.2, chaseSpeed: 0.38, chase: 16, leash: 24, prize: 420, prizeKind: 'lizard', body: 90, w: 0.12 }
   };
 
   let S = null;
@@ -975,7 +994,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const prize = addFood(s, p.x, p.y, D.prize, D.prizeKind, p.zone.where, { guarded: true });
     s.creatures.push({
       id: s.uid++, type, x: p.x + 4, y: p.y, a: rnd() * TAU, hp: D.hp, maxHp: D.hp,
-      hx: p.x, hy: p.y, prizeId: prize.id, hitBy: -1, warned: false, t: 0
+      hx: p.x, hy: p.y, prizeId: prize.id, hitBy: -1, warned: false, ticks: 0
     });
   }
 
@@ -1254,7 +1273,79 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       return { x: M.nx, y: M.ny, hold: true, mound: M.id };   // empty, or ours now: hold it
     }
     if (o.k === 'home') return { x: M.nx, y: M.ny, hold: true, mound: M.id };
+    if (o.k === 'patrol') {
+      if (!M.alive || M.team !== a.t) return null;
+      const R = patrolR(M), n = Math.max(1, o.n || 1), slot = (a.slot || 0) % n;
+      // each patroller has its own spot on the ring; cache it until the ring is reshuffled
+      if (!a.ps || a.ps.n !== n || a.ps.slot !== slot || a.ps.id !== M.id) {
+        const ang = slot / n * TAU + (o.rot || 0), p = nearestOpen(M.nx + Math.cos(ang) * R, M.ny + Math.sin(ang) * R);
+        a.ps = { n, slot, id: M.id, x: p.x, y: p.y };
+      }
+      return { x: a.ps.x, y: a.ps.y, patrol: M, R };
+    }
     return null;
+  }
+  // patrol ring: about twice as far out as the defenders' zone, a little wider for big nests
+  const patrolR = M => 26 + Math.min(8, M.rooms * 0.5);
+  // the patrol's job: anything hostile inside the ring (or just outside it) and close enough to this patroller
+  function patrolThreat(s, a, M, R, look) {
+    const lim = (R + 8) ** 2;
+    let best = null, bd = look * look;
+    const f = nearestAnt(a.x, a.y, look, a.t);
+    if (f && (f.o.x - M.nx) ** 2 + (f.o.y - M.ny) ** 2 < lim) { best = f.o; bd = f.d2; }
+    for (const k of s.creatures) {
+      if (k.ally && k.t === a.t) continue;
+      if (a.t === 0 && k.calm > s.tick) continue;
+      const d = dist2(a, k);
+      if (d < bd && (k.x - M.nx) ** 2 + (k.y - M.ny) ** 2 < lim) { bd = d; best = k; }
+    }
+    return best;
+  }
+  // every so often hand out ring spots again, so the ring closes up when patrollers fall
+  function patrolUpkeep(s) {
+    const groups = new Map();
+    const add = a => { if (a.order && a.order.k === 'patrol') { let g = groups.get(a.order.uid); if (!g) groups.set(a.order.uid, g = []); g.push(a); } };
+    for (const c of s.colonies) for (const a of c.ants) if (a.t === 0) add(a);
+    for (const k of s.creatures) if (k.ally) add(k);
+    for (const g of groups.values()) {
+      // keep everyone roughly where they stand on the ring: sort by angle around the mound
+      const M = s.colonies[g[0].order.id], rot = g[0].order.rot || 0;
+      g.sort((p, q) => ringAngle(p, M, rot) - ringAngle(q, M, rot));
+      g.forEach((a, i) => { a.order.n = g.length; a.slot = i; });
+    }
+  }
+  // where something sits around a mound, measured from the ring's first spot (0 to TAU)
+  const ringAngle = (a, M, rot) => ((Math.atan2(a.y - M.ny, a.x - M.nx) - rot) % TAU + TAU) % TAU;
+
+  // a raider carrying your food offer has reached the creature: does it join you?
+  function resolveOffer(s, k, o) {
+    const D = CREATURES[k.type], P = s.teams[0];
+    k.offered = true; k.calm = 0;
+    const clear = () => {
+      for (const c of s.colonies) for (const a of c.ants) if (a.order && a.order.k === 'creature' && a.order.id === k.id) a.order.offer = false;
+      o.offer = false;
+    };
+    if (P.food < D.offer) {
+      clear();
+      log(`You no longer have the ${D.offer} food to offer the ${D.name}, so your raiders attack it.`, 'bad');
+      return;
+    }
+    P.food -= D.offer;
+    if (rnd() < 0.5) {
+      // it joins your army
+      k.ally = true; k.seen = true; k.t = 0; k.c = 0; k.role = 'raid'; k.major = true; k.order = null; k.hitBy = -1; k.lastKill = undefined;
+      const prize = s.foods.find(f => f.id === k.prizeId);
+      if (prize) { prize.guarded = false; prize.found = 1; }
+      k.prizeId = null;
+      for (const c of s.colonies) for (const a of c.ants) if (a.order && a.order.k === 'creature' && a.order.id === k.id) a.order = null;
+      for (const T of s.teams) if (T.id === 0 && T.alarm && T.alarm.id === k.id) T.alarm = null;
+      log(`The ${D.name} ate your ${D.offer} food and joined your raiders! The food it was guarding is yours to take.`, 'alert');
+      Snd.play('found');
+    } else {
+      clear();
+      log(`The ${D.name} ate your ${D.offer} food and turned on your raiders. Fight it!`, 'bad');
+      Snd.play('horn');
+    }
   }
 
   function patrolNear(a, c, r0, r1) {
@@ -1285,7 +1376,11 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     }
     // creatures
     let cr = null, cd = fighter ? 400 : 30;
-    for (const k of s.creatures) { const d = dist2(a, k); if (d < cd) { cd = d; cr = k; } }
+    for (const k of s.creatures) {
+      // your own recruited creatures are friends, and a creature you're offering food to is left in peace
+      if ((k.ally && k.t === a.t) || (a.t === 0 && k.calm > s.tick)) continue;
+      const d = dist2(a, k); if (d < cd) { cd = d; cr = k; }
+    }
     if (cr && fighter) {
       const reach = CREATURES[cr.type].size + 1.2;
       if (cd < reach * reach) {
@@ -1340,9 +1435,27 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       if (a.order) {
         const g = orderGoal(s, a);
         if (!g) a.order = null;
-        else {
+        else if (g.patrol) {
+          // patrol: hold a spot on the ring, intercept anything hostile that comes near it, never chase far
+          const M = g.patrol, R = g.R, out2 = (a.x - M.nx) ** 2 + (a.y - M.ny) ** 2;
+          const th = out2 < (R + 12) ** 2 ? patrolThreat(s, a, M, R, 30) : null;
+          if (th) steerTo(a, th.x, th.y, 0.45);
+          else if ((a.x - g.x) ** 2 + (a.y - g.y) ** 2 > 4) walkTo(a, g.x, g.y, 0.35);
+          else { steerTo(a, M.nx, M.ny, 0.05); a.a += (rnd() - 0.5) * 0.8; move(a, spd * 0.3); return; }
+          a.a += (rnd() - 0.5) * 0.2;
+          move(a, spd);
+          return;
+        } else {
           const d2 = (a.x - g.x) ** 2 + (a.y - g.y) ** 2;
           if (g.assault && d2 < 6) { assault(s, a, g.assault); return; }
+          if (g.hunt && a.order.offer) {
+            // carrying a food offer: walk up peacefully
+            const k = g.hunt, reach = CREATURES[k.type].size + 1.5;
+            k.calm = s.tick + 20;
+            if (d2 < reach * reach) { resolveOffer(s, k, a.order); return; }
+            steerTo(a, g.x, g.y, 0.3); a.a += (rnd() - 0.5) * 0.2; move(a, spd);
+            return;
+          }
           if (foe && (g.hold ? (foe.o.x - g.x) ** 2 + (foe.o.y - g.y) ** 2 < 144 : foe.d2 < 25)) steerTo(a, foe.o.x, foe.o.y, 0.4);
           else if (g.hunt) steerTo(a, g.x, g.y, 0.3);
           else if (g.hold && d2 < 12) { if (d2 > 5) steerTo(a, g.x, g.y, 0.25); a.a += (rnd() - 0.5) * 0.6; }
@@ -1450,7 +1563,18 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   function updateCreatures(s) {
     for (let i = s.creatures.length - 1; i >= 0; i--) {
       const k = s.creatures[i], D = CREATURES[k.type];
-      k.t++;
+      k.ticks = (k.ticks || 0) + 1;
+      if (k.hp <= 0 && k.ally) {
+        // one of your recruited creatures has fallen
+        s.creatures.splice(i, 1); k.gone = true; sel.delete(k);
+        addFood(s, k.x, k.y, D.body, 'carcass', 'where it fell');
+        const by = typeof k.hitBy === 'number' && k.hitBy > 0 ? k.hitBy : -1;
+        log(by > 0 ? `${TeamName(by)} killed your ${D.name}.` : `Your ${D.name} was killed.`, 'bad');
+        Snd.play('death');
+        for (const T of s.teams) if (T.target && T.target.type === 'creature' && T.target.id === k.id) T.target = null;
+        continue;
+      }
+      if (k.ally) { allyStep(s, k, D); continue; }
       if (k.hp <= 0) {
         s.creatures.splice(i, 1);
         const prize = s.foods.find(f => f.id === k.prizeId);
@@ -1462,7 +1586,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         for (const T of s.teams) if (T.target && T.target.type === 'creature' && T.target.id === k.id) T.target = null;
         continue;
       }
-      const near = nearestAnt(k.x, k.y, D.chase, -1);
+      // while your raiders bring it food it leaves your ants alone
+      const near = nearestAnt(k.x, k.y, D.chase, k.calm > s.tick ? 0 : -1);
       const hd = Math.hypot(k.x - k.hx, k.y - k.hy);
       if (near && near.d2 < (D.reach + D.size * 0.5) ** 2) {
         const o = near.o;
@@ -1478,6 +1603,52 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         move(k, D.speed);
       }
     }
+  }
+  // a creature that joined you: it fights for you and follows the same orders as your raiders
+  function allyStep(s, k, D) {
+    const spd = D.chaseSpeed * 0.85;
+    // anything hostile it can bite right now
+    const bite = nearestAnt(k.x, k.y, D.reach + D.size * 0.5, 0);
+    let foeK = null;
+    for (const o of s.creatures) if (o !== k && !o.ally && !(o.calm > s.tick) && dist2(k, o) < (D.reach + D.size * 0.5 + CREATURES[o.type].size * 0.5) ** 2) { foeK = o; break; }
+    if (bite) {
+      const o = bite.o;
+      o.hp -= isFighter(o) ? D.dmg * 0.15 : D.dmg; o.hitBy = 0; fightHits++;
+      steerTo(k, o.x, o.y, 0.4);
+      return;
+    }
+    if (foeK) { foeK.hp -= D.dmg * 0.5; foeK.hitBy = 0; fightHits++; steerTo(k, foeK.x, foeK.y, 0.4); return; }
+    const g = k.order ? orderGoal(s, k) : null;
+    if (k.order && !g) k.order = null;
+    if (g && g.patrol) {
+      const M = g.patrol, out2 = (k.x - M.nx) ** 2 + (k.y - M.ny) ** 2;
+      const th = out2 < (g.R + 12) ** 2 ? patrolThreat(s, k, M, g.R, 30) : null;
+      if (th) { steerTo(k, th.x, th.y, 0.4); move(k, spd); }
+      else if (dist2(k, g) > 4) { walkTo(k, g.x, g.y, 0.3); move(k, spd); }
+      else { k.a += (rnd() - 0.5) * 0.3; move(k, D.speed * 0.3); }
+      return;
+    }
+    if (g) {
+      const d2 = dist2(k, g);
+      if (g.assault && d2 < 6) { assault(s, k, g.assault); k.a += (rnd() - 0.5) * 0.8; return; }
+      const foe = nearestAnt(k.x, k.y, D.chase, 0);
+      if (foe && (g.hold ? (foe.o.x - g.x) ** 2 + (foe.o.y - g.y) ** 2 < 144 : foe.d2 < 25)) steerTo(k, foe.o.x, foe.o.y, 0.4);
+      else if (g.hunt) steerTo(k, g.x, g.y, 0.3);
+      else if (g.hold && d2 < 12) { k.a += (rnd() - 0.5) * 0.5; move(k, D.speed * 0.4); return; }
+      else if (g.mound !== undefined) goTo(k, g.mound, 0.3);
+      else walkTo(k, g.x, g.y, 0.3);
+      move(k, spd);
+      return;
+    }
+    // no orders: stay near your nearest mound and see off anything that comes close
+    const mine = s.colonies.filter(c => c.alive && c.team === 0);
+    if (!mine.length) { k.a += (rnd() - 0.5) * 0.4; move(k, D.speed); return; }
+    const H = mine.reduce((p, q) => (dist2(k, { x: q.nx, y: q.ny }) < dist2(k, { x: p.nx, y: p.ny }) ? q : p));
+    const foe = nearestAnt(k.x, k.y, D.chase * 1.5, 0);
+    const hd2 = (k.x - H.nx) ** 2 + (k.y - H.ny) ** 2;
+    if (foe && hd2 < 40 * 40) { steerTo(k, foe.o.x, foe.o.y, 0.35); move(k, spd); }
+    else if (hd2 > 20 * 20) { goTo(k, H.id, 0.3); move(k, spd); }
+    else { patrolNear(k, H, 8, 18); move(k, D.speed); }
   }
 
   // ---------- computer colonies ----------
@@ -1810,7 +1981,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       s.nextFood = s.tick + Math.max(40, Math.round(-Math.log(1 - rnd()) * mean));
     }
     if (s.tick >= s.nextCreature) {
-      if (s.creatures.length < 2) spawnCreature(s);
+      if (s.creatures.filter(k => !k.ally).length < 2) spawnCreature(s);   // recruited ones don't count
       s.nextCreature = s.tick + DAY * (2 + rnd() * 2) * DF().creature | 0;
     }
     for (let i = s.foods.length - 1; i >= 0; i--) {
@@ -1828,6 +1999,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     for (const c of s.colonies) colonyStep(c, s);
     if (s.over) return;
     updateCreatures(s);
+    if (s.tick % 60 === 11) patrolUpkeep(s);
     if (s.tick % 10 === 0) claimStep(s);
     if (s.tick % 8 === 0) explore(s);
 
@@ -2203,7 +2375,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     return out;
   }
   const moundKnown = c => (c.alive && c.team === 0) || (S.teams[0].knows & (1 << c.id));
-  const creatureVisible = k => seenNow(k.x, k.y) || (k.lastKill !== undefined && S.tick - k.lastKill < DAY / 2);
+  const creatureVisible = k => k.ally || seenNow(k.x, k.y) || (k.lastKill !== undefined && S.tick - k.lastKill < DAY / 2);
   const moundUnderAttack = c => c.alive && c.team === 0 && (S.tick - c.assaulted < 200 || (c.threat >= 4 && S.tick - c.underAttack < 300));
 
   function edgeArrow(ctx, wx, wy, col, label, time) {
@@ -2318,9 +2490,21 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       if (!g) { g = { o: a.order, x: 0, y: 0, n: 0, a }; groups.set(a.order.uid, g); }
       g.x += a.x; g.y += a.y; g.n++;
     }
+    for (const k of s.creatures) if (k.ally && k.order) {
+      let g = groups.get(k.order.uid);
+      if (!g) { g = { o: k.order, x: 0, y: 0, n: 0, a: k }; groups.set(k.order.uid, g); }
+      g.x += k.x; g.y += k.y; g.n++;
+    }
     for (const g of groups.values()) {
       const goal = orderGoal(s, g.a);
       if (!goal) continue;
+      if (goal.patrol) {
+        // patrol: a dashed ring around the mound
+        const M = goal.patrol;
+        ctx.strokeStyle = 'rgba(143,208,255,0.55)'; ctx.lineWidth = Math.max(0.25, 1.1 / z); ctx.setLineDash([2 * Math.max(1, 3 / z), 2 * Math.max(1, 3 / z)]);
+        ctx.beginPath(); ctx.arc(M.nx, M.ny, goal.R, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+        continue;
+      }
       const gx = g.x / g.n, gy = g.y / g.n;
       const col = g.o.k === 'move' || g.o.k === 'home' ? 'rgba(143,208,255,0.85)' : 'rgba(255,90,60,0.9)';
       ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.25, 1.3 / z); ctx.setLineDash([1.4 * Math.max(1, 3 / z), 1.2 * Math.max(1, 3 / z)]);
@@ -2353,6 +2537,10 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         if (sel.has(a)) {
           ctx.strokeStyle = '#9fe870'; ctx.lineWidth = Math.max(0.2, 1.4 / z);
           ctx.beginPath(); ctx.arc(a.x, a.y, L * 0.85, 0, TAU); ctx.stroke();
+          if (a.order && a.order.k === 'patrol' && a.ps) {   // its spot on the patrol ring
+            ctx.strokeStyle = 'rgba(159,232,112,0.6)'; ctx.lineWidth = Math.max(0.15, 0.9 / z);
+            ctx.beginPath(); ctx.arc(a.ps.x, a.ps.y, 1.2, 0, TAU); ctx.stroke();
+          }
         }
         drawAnt(ctx, a.x, a.y, a.a, L, a.major ? d.major : d.head, d.body);
         if (a.carry) {
@@ -2363,6 +2551,15 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     }
     for (const k of s.creatures) {
       if (!vis(k.x, k.y) || !creatureVisible(k)) continue;
+      if (k.ally) {
+        // yours: a red ring underneath, green when selected
+        const R = CREATURES[k.type].size + 1.6;
+        ctx.strokeStyle = sel.has(k) ? '#9fe870' : 'rgba(255,106,61,0.9)'; ctx.lineWidth = Math.max(0.3, 1.5 / z);
+        ctx.beginPath(); ctx.arc(k.x, k.y, R, 0, TAU); ctx.stroke();
+      } else if (k.calm > s.tick) {
+        ctx.strokeStyle = 'rgba(243,227,181,0.8)'; ctx.lineWidth = Math.max(0.25, 1.2 / z); ctx.setLineDash([1, 1]);
+        ctx.beginPath(); ctx.arc(k.x, k.y, CREATURES[k.type].size + 2, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+      }
       drawCreature(ctx, k, time);
       if (k.lastKill !== undefined && s.tick - k.lastKill < DAY / 2) {
         ctx.strokeStyle = `rgba(255,60,40,${0.5 + 0.5 * flash})`; ctx.lineWidth = Math.max(0.3, 1.6 / z);
@@ -2414,7 +2611,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         ctx.beginPath(); ctx.arc(m.x, m.y, 9, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
       }
       for (const [t, x, y] of LABELS) if (explored(0, x, y)) tag(t, x, y, '#f0e5d3');
-      for (const k of s.creatures) if (creatureVisible(k)) tag(CREATURES[k.type].name, k.x, k.y - CREATURES[k.type].size - 4 / z - 6 / z, '#ffd65a');
+      for (const k of s.creatures) if (creatureVisible(k)) tag((k.ally ? 'your ' : '') + CREATURES[k.type].name, k.x, k.y - CREATURES[k.type].size - 4 / z - 6 / z, '#ffd65a');
     }
     for (const c of s.colonies) {
       if (!moundKnown(c)) continue;
@@ -2472,7 +2669,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       mctx.beginPath(); mctx.arc(c.nx, c.ny, hit ? 11 : 7, 0, TAU); mctx.stroke(); mctx.globalAlpha = 1;
     }
     mctx.fillStyle = '#ffffff';
-    for (const k of S.creatures) { if (!creatureVisible(k)) continue; mctx.beginPath(); mctx.arc(k.x, k.y, 5, 0, TAU); mctx.fill(); }
+    for (const k of S.creatures) { if (!creatureVisible(k)) continue; mctx.fillStyle = k.ally ? '#ff6a3d' : '#ffffff'; mctx.beginPath(); mctx.arc(k.x, k.y, 5, 0, TAU); mctx.fill(); }
+    mctx.fillStyle = '#ffffff';
     if (flash) {
       mctx.strokeStyle = '#ff2a1a'; mctx.lineWidth = 4;
       for (const m of S.marks) { mctx.beginPath(); mctx.moveTo(m.x - 7, m.y - 7); mctx.lineTo(m.x + 7, m.y + 7); mctx.moveTo(m.x + 7, m.y - 7); mctx.lineTo(m.x - 7, m.y + 7); mctx.stroke(); }
@@ -2844,7 +3042,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     $('sKills').textContent = P.kills;
     $('sLost').textContent = P.lost;
     $('sMounds').textContent = mine.length;
-    $('zraid').textContent = `All raiders (${cnt.raid})`;
+    $('zraid').textContent = `All raiders (${cnt.raid + s.creatures.filter(k => k.ally).length})`;
     $('nestHead').textContent = mine.length > 1 ? 'Your nests' : 'Your nest';
     syncWork(M);
 
@@ -2987,7 +3185,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     fog = COLONY_DEFS.map(() => new Uint8Array(FW * FH));
     if (rtOpen) closeRetrain();
     S = newState();
-    sel.clear(); nestSel = 0; tabsKey = '';
+    sel.clear(); nestSel = 0; tabsKey = ''; closeOffer();
     $('toasts').innerHTML = '';
     logDirty = true;
     log('Four young colonies share the yard, but nobody knows where the others are. Send raiders out to scout.', 'alert');
@@ -3016,11 +3214,12 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   function issueOrder(w) {
     const list = selRaiders();
     if (!list.length) { hintText = coarse ? 'Turn on Select and drag a box around raiders first.' : 'Select raiders first: drag a box around them, or press A for all of them.'; hintUntil = performance.now() + 2500; updateHud(); return; }
-    const P = S.teams[0];
-    const k = S.creatures.find(k => creatureVisible(k) && (k.x - w.x) ** 2 + (k.y - w.y) ** 2 < (CREATURES[k.type].size + 6) ** 2);
+    const k = S.creatures.find(k => !k.ally && creatureVisible(k) && (k.x - w.x) ** 2 + (k.y - w.y) ** 2 < (CREATURES[k.type].size + 6) ** 2);
+    // a wild creature: ask whether to attack it or offer it food
+    if (k && !k.offered && !list.every(a => a.ally)) { openOffer(k, list); return; }
     const M = S.colonies.find(c => moundKnown(c) && (c.nx - w.x) ** 2 + (c.ny - w.y) ** 2 < 12 * 12);
     let o, msg, col = 'rgba(143,208,255,0.95)';
-    if (k) { o = { k: 'creature', id: k.id }; msg = `${list.length} raiders are going after the ${CREATURES[k.type].name}.`; col = '#ff5a3c'; }
+    if (k) { o = { k: 'creature', id: k.id }; msg = `${troops(list)} going after the ${CREATURES[k.type].name}.`; col = '#ff5a3c'; }
     else if (M && M.alive && M.team === 0) { o = { k: 'home', id: M.id }; msg = `${list.length} raiders are heading to ${moundLabel(M)}.`; }
     else if (M && M.alive) { o = { k: 'colony', id: M.id }; const g = M.insideN + M.defenders; msg = `${list.length} raiders are marching on ${moundLabel(M)}. They will face about ${g} ant${g === 1 ? '' : 's'} guarding it${g > list.length * 1.6 ? '. That is a lot: bring more raiders.' : '.'}`; col = '#ff5a3c'; }
     else if (M) { o = { k: 'colony', id: M.id }; msg = `${list.length} raiders are going to hold the empty mound. Keep them there and a young queen moves in.`; }
@@ -3032,9 +3231,59 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (msg) log(msg, o.k === 'colony' && M.alive ? 'alert' : '');
     Snd.play('order');
   }
+  const troops = list => { const n = list.length; return n === 1 ? (list[0].ally ? `Your ${CREATURES[list[0].type].name} is` : '1 raider is') : `${n} raiders are`; };
+  function sendAt(k, list, offer) {
+    if (!S.creatures.includes(k)) return;
+    const D = CREATURES[k.type];
+    // only ants carry the food; your creatures wait for the outcome
+    const ants = offer ? list.filter(a => !a.ally) : list;
+    const o = { k: 'creature', id: k.id, uid: S.uid++, offer: !!offer };
+    for (const a of ants) { a.order = o; a.hasP = false; }
+    orderFx.push({ x: k.x, y: k.y, t: performance.now(), col: offer ? '#f3e3b5' : '#ff5a3c' });
+    log(offer ? `${troops(ants)} taking ${D.offer} food to the ${D.name}. About half the time it joins you.` : `${troops(list)} going after the ${D.name}.`);
+    Snd.play('order');
+  }
+  let offerFor = null;
+  function openOffer(k, list) {
+    const D = CREATURES[k.type], P = S.teams[0], m = $('offerMenu'), p = toScreen(k.x, k.y);
+    offerFor = { k, list };
+    $('ofTitle').textContent = `${D.name[0].toUpperCase()}${D.name.slice(1)}`;
+    const ok = P.food >= D.offer;
+    $('ofOffer').disabled = !ok;
+    $('ofOffer').textContent = `Offer ${D.offer} food`;
+    $('ofNote').textContent = ok ? 'About half the time it joins your raiders. If not, they fight it.' : `You need ${D.offer} food to make an offer.`;
+    m.hidden = false;
+    const W = $('stage').clientWidth, H = $('stage').clientHeight;
+    m.style.left = clamp(p.x + 14, 8, W - m.offsetWidth - 8) + 'px';
+    m.style.top = clamp(p.y - m.offsetHeight / 2, 8, H - m.offsetHeight - 8) + 'px';
+    (ok ? $('ofOffer') : $('ofAttack')).focus();
+  }
+  function closeOffer() { $('offerMenu').hidden = true; offerFor = null; }
+  $('ofAttack').addEventListener('click', () => { if (offerFor) sendAt(offerFor.k, offerFor.list, false); closeOffer(); });
+  $('ofOffer').addEventListener('click', () => { if (offerFor) sendAt(offerFor.k, offerFor.list, true); closeOffer(); });
+  $('ofCancel').addEventListener('click', closeOffer);
+
+  // Patrol: the selected raiders ring the nearest of your mounds and guard it
+  function patrol() {
+    const list = selRaiders();
+    if (!list.length) { hintText = 'Select raiders first, then press Patrol (or P).'; hintUntil = performance.now() + 2500; updateHud(); return; }
+    const mine = S.colonies.filter(c => c.alive && c.team === 0);
+    if (!mine.length) return;
+    let cx = 0, cy = 0;
+    for (const a of list) { cx += a.x; cy += a.y; }
+    cx /= list.length; cy /= list.length;
+    const M = mine.reduce((p, q) => ((q.nx - cx) ** 2 + (q.ny - cy) ** 2 < (p.nx - cx) ** 2 + (p.ny - cy) ** 2 ? q : p));
+    const o = { k: 'patrol', id: M.id, uid: S.uid++, n: list.length, rot: rnd() * TAU };
+    // hand out ring spots in order around the mound so nobody crosses the middle
+    list.sort((p, q) => ringAngle(p, M, o.rot) - ringAngle(q, M, o.rot));
+    list.forEach((a, i) => { a.order = o; a.slot = i; a.hasP = false; a.ps = null; });
+    orderFx.push({ x: M.nx, y: M.ny, t: performance.now(), col: 'rgba(143,208,255,0.95)' });
+    log(`${troops(list).replace(/ is$| are$/, '')} ${list.length === 1 ? 'is' : 'are'} patrolling ${moundLabel(M)}.`);
+    Snd.play('order');
+  }
   function releaseOrders() {
     let list = selRaiders();
-    if (!list.length) { list = []; for (const c of S.colonies) for (const a of c.ants) if (a.t === 0 && a.order) list.push(a); }
+    if (!list.length) { list = S.creatures.filter(k => k.ally && k.order); for (const c of S.colonies) for (const a of c.ants) if (a.t === 0 && a.order) list.push(a); }
     for (const a of list) a.order = null;
     if (list.length) log(`${list.length} raiders are back on their own: hunting, scouting and guarding.`);
   }
@@ -3045,11 +3294,17 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       const p = toScreen(a.x, a.y);
       if (p.x >= 0 && p.y >= 0 && p.x <= CW && p.y <= CH) out.push(a);
     }
+    for (const k of S.creatures) {
+      if (!k.ally) continue;
+      const p = toScreen(k.x, k.y);
+      if (p.x >= 0 && p.y >= 0 && p.x <= CW && p.y <= CH) out.push(k);
+    }
     return out;
   }
   function selectAll() {
     sel.clear();
     for (const c of S.colonies) for (const a of c.ants) if (a.t === 0 && a.role === 'raid') sel.add(a);
+    for (const k of S.creatures) if (k.ally) sel.add(k);
     Snd.play('select'); updateHud();
   }
   function pickAt(sx, sy) {
@@ -3058,6 +3313,11 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       if (a.t !== 0 || a.role !== 'raid' || a.inside) continue;
       const p = toScreen(a.x, a.y), d = (p.x - sx) ** 2 + (p.y - sy) ** 2;
       if (d < bd) { bd = d; best = a; }
+    }
+    for (const k of S.creatures) {
+      if (!k.ally) continue;
+      const p = toScreen(k.x, k.y), d = (p.x - sx) ** 2 + (p.y - sy) ** 2;
+      if (d < Math.max(bd, (CREATURES[k.type].size * cam.z + 8) ** 2)) { bd = d; best = k; }
     }
     return best;
   }
@@ -3184,6 +3444,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   });
   $('zall').addEventListener('click', () => { cam.z = 0; clampCam(); });
   $('zraid').addEventListener('click', () => selectAll());
+  $('zpatrol').addEventListener('click', () => patrol());
   for (const id of ['nestTabs', 'workTabs']) $(id).addEventListener('click', ev => {
     const b = ev.target.closest('button[data-m]');
     if (!b) return;
@@ -3312,6 +3573,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     else if (k === '+' || k === '=') zoomAt(CW / 2, CH / 2, 1.4);
     else if (k === '-' || k === '_') zoomAt(CW / 2, CH / 2, 1 / 1.4);
     else if (k === 'a' || k === 'A') selectAll();
+    else if (k === 'p' || k === 'P') patrol();
+    else if (k === 'Escape' && !$('offerMenu').hidden) closeOffer();
     else if (k === 'Escape') { if (!$('help').hidden) showHelp(false); else { sel.clear(); updateHud(); } }
     else if (k === '?') showHelp($('help').hidden);
     else if (k === 'r' || k === 'R') releaseOrders();
@@ -3375,8 +3638,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     { t: 'Food keeps you alive', x: '<b>Foragers</b> roam for food and lay an amber scent trail home, and other foragers follow it. Food is shared by every mound you own. If the stores run empty, your ants and queens starve. Use <b>Paint trail</b> to point foragers somewhere.' },
     { t: 'Set the workforce', x: 'Each mound has its own sliders, and they add up to 100%. They decide <b>what each new ant becomes when it hatches</b>: <b>foragers</b> find food, <b>diggers</b> add chambers, <b>nurses</b> raise eggs faster, and <b>defenders</b> and <b>raiders</b> fight. Use <b>Retrain</b> to switch ants you already have to new jobs.' },
     { t: 'Defenders and raiders', x: '<b>Defenders</b> (pale ring) never leave their own mound. <b>Raiders</b> (orange dot) are your army. They hunt creatures, answer alarms, scout, and go wherever you send them. Raiders from all your mounds fight together.' },
-    { t: 'Command your raiders', x: '<b>Drag a box</b> to select raiders, or press <b>A</b> or the All raiders button. Then <b>right-click</b> open ground to hold it, a rival mound to attack it, a creature to hunt it, or your own mound to guard it. Press <b>R</b> to let them act on their own again. On touch screens, turn on <b>Select</b> and tap to send.' },
-    { t: 'Beware the creatures', x: 'Wolf spiders, ground beetles and centipedes guard big prizes. Foragers run from them, but raiders can bring them down. When one kills your ants, <b>a red X flashes</b> where it happened and an alert tells you where.' },
+    { t: 'Command your raiders', x: '<b>Drag a box</b> to select raiders, or press <b>A</b> or the All raiders button. Then <b>right-click</b> open ground to hold it, a rival mound to attack it, a creature to hunt it, or your own mound to guard it. Press <b>Patrol</b> (or <b>P</b>) and they spread out in a ring around the nearest of your mounds to protect your workers. Press <b>R</b> to let them act on their own again. On touch screens, turn on <b>Select</b> and tap to send.' },
+    { t: 'Beware the creatures', x: 'Wolf spiders, ground beetles and centipedes guard big prizes. Foragers run from them, but raiders can bring them down. Or send raiders with <b>an offer of food</b>: about half the time the creature joins your army as a raider. When one kills your ants, <b>a red X flashes</b> where it happened and an alert tells you where.' },
     { t: 'Raids and defense', x: 'A mound fights back with every ant inside it, so <b>send a big army, not a trickle</b>. Right-clicking a rival mound tells you how many ants guard it. When you are attacked, <b>a red banner and siren</b> warn you and the game drops to normal speed.' },
     { t: 'Capture outposts', x: 'When a mound falls it stands empty. <b>Hold it with raiders for a day</b> and, for 60 food, a young queen moves in as your outpost. It raises its own ants and defenders, and it is a backup queen if your home mound falls.' }
   ];
