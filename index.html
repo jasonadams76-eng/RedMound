@@ -158,35 +158,196 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--amber); out
 .meter i { display: block; height: 100%; width: 0; background: var(--sage); transition: width .3s; }
 .meter.warn i { background: var(--amber); }
 .meter.bad i { background: var(--danger); }
-#spark { display: block; width: 100%; height: 48px; }
+#spark { display: block; width: 100%; height: 56px; }
 
 .roles { display: flex; flex-direction: column; gap: 8px; }
-.role { display: grid; grid-template-columns: 76px minmax(0, 1fr) 70px; align-items: center; gap: 10px; }
+.role { display: grid; grid-template-columns: 82px minmax(0, 1fr) 70px; align-items: center; gap: 10px; }
 .role label { font-weight: 600; }
 .role output { font-family: var(--font-data); font-size: 12px; text-align: right; color: var(--dust); font-variant-numeric: tabular-nums; }
 input[type=range] { width: 100%; accent-color: var(--clay); }
 
+.colonies { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.colonies li { display: grid; grid-template-columns: 14px minmax(0, 0.9fr) minmax(0, 1.4fr) 54px; align-items: center; gap: 10px; }
+.colonies li.you b { color: var(--clay); }
+.colonies li.out { opacity: 0.45; }
+.colonies li.unknown .cs { color: var(--dust); }
+.colonies li.out .cn b { text-decoration: line-through; }
+.colonies .sw { width: 14px; height: 14px; border-radius: 50%; border: 3px solid; }
+.colonies .cn, .colonies .cs { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.colonies .cn small, .colonies .cs small { color: var(--dust); font-size: 11px; }
+.colonies .cs { font-family: var(--font-data); font-size: 12px; font-variant-numeric: tabular-nums; }
+.colonies .cq { height: 6px; background: var(--loam-3); border-radius: 3px; overflow: hidden; }
+.colonies .cq i { display: block; height: 100%; background: var(--sage); }
 #log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 13px; max-height: 190px; overflow-y: auto; }
 #log li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 6px; }
 #log time { font-family: var(--font-data); color: var(--dust); font-size: 12px; }
 #log li.alert span { color: var(--amber); }
 #log li.bad span { color: var(--danger); }
 @media (prefers-reduced-motion: reduce) { .meter i { transition: none; } }
+.sound { display: flex; align-items: center; gap: 8px; }
+.sound input { width: 90px; }
+.iconbtn { font-size: 16px; line-height: 1; background: var(--loam-2); color: var(--bone); border: 1px solid var(--loam-3); border-radius: 8px; width: 38px; height: 36px; cursor: pointer; }
+.iconbtn[aria-pressed="true"] { opacity: 0.7; }
+#field { cursor: crosshair; }
+.alerts { position: absolute; top: 50px; left: 10px; right: 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; z-index: 3; }
+.alerts > * { pointer-events: auto; }
+.banner { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 8px; background: #b3261e; color: #fff; box-shadow: 0 6px 22px rgba(0,0,0,0.55); max-width: 100%; animation: bannerPulse 0.8s ease-in-out infinite alternate; }
+.banner b { display: block; font-family: var(--font-display); font-stretch: 118%; font-weight: 900; font-size: 18px; text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.1; }
+.banner span { display: block; font-size: 13px; opacity: 0.95; margin-top: 2px; }
+.banner .btn { background: #fff; color: #b3261e; flex: none; align-self: center; }
+.banner.warn { background: #e8b23a; color: #241913; animation: none; }
+.banner.warn .btn { background: #241913; color: #ffd65a; }
+@keyframes bannerPulse { from { background: #a61f18; } to { background: #e5392a; } }
+.stage.alarm::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 10px; box-shadow: inset 0 0 0 5px rgba(255,50,35,0.95), inset 0 0 50px 12px rgba(255,50,35,0.5); animation: edgePulse 0.8s ease-in-out infinite alternate; z-index: 2; }
+@keyframes edgePulse { from { opacity: 0.3; } to { opacity: 1; } }
+.toasts { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; align-self: flex-end; max-width: 100%; }
+@media (max-width: 560px) { .toasts { align-self: center; align-items: center; } }
+.toast { display: flex; align-items: center; gap: 8px; background: rgba(36,25,19,0.95); border: 1px solid var(--danger); border-left: 5px solid #ff3a28; border-radius: 8px; padding: 7px 8px 7px 10px; font-size: 13px; max-width: 420px; box-shadow: 0 4px 14px rgba(0,0,0,0.45); }
+.toast.good { border-color: var(--sage); border-left-color: var(--sage); }
+.toast button { font: 600 12px var(--font-body); color: var(--bone); background: var(--loam-3); border: 0; border-radius: 6px; padding: 5px 8px; cursor: pointer; flex: none; }
+.toast button.x { background: transparent; font-size: 16px; padding: 2px 6px; }
+.selbadge { position: absolute; left: 10px; bottom: 10px; z-index: 2; background: rgba(36,25,19,0.88); border: 1px solid #9fe870; color: #d8f7c2; border-radius: 6px; padding: 5px 9px; font: 600 12px var(--font-data); max-width: calc(100% - 200px); }
+.nesttabs { align-self: flex-start; }
+.zoomctl .raidbtn { border-color: #ff8a3d; color: #ffc29a; }
+.nesttabs button small { color: inherit; opacity: 0.75; font-weight: 400; }
+@media (max-width: 560px) { .banner b { font-size: 15px; } .selbadge { max-width: calc(100% - 150px); } .sound input { width: 70px; } }
+@media (prefers-reduced-motion: reduce) { .banner, .stage.alarm::after { animation: none; } }
+
+/* ---------- full-screen layout: thin bar, full-width map, panel strip ---------- */
+html, body { height: 100%; margin: 0; overflow: hidden; }
+.app {
+  max-width: none; height: 100vh; height: 100dvh; padding: 8px max(10px, env(safe-area-inset-right, 0px)) 8px max(10px, env(safe-area-inset-left, 0px));
+  display: grid; grid-template-rows: auto minmax(0, 1fr) var(--strip); gap: 8px;
+  --strip: clamp(222px, 29vh, 262px);
+}
+.bar { flex-wrap: nowrap; gap: 10px 14px; justify-content: flex-start; min-width: 0; }
+.bar .grow { flex: 1; }
+h1 { font-size: 21px; white-space: nowrap; }
+.mark { width: 26px; height: 26px; }
+.clock .num { font-size: 21px; }
+.seg button { padding: 7px 11px; }
+.iconbtn { height: 34px; width: 36px; font-weight: 700; }
+.stage { min-height: 0; height: 100%; }
+#field { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fstatus { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); background: rgba(20,13,9,0.8); padding: 4px 10px; border-radius: 6px; white-space: nowrap; max-width: calc(100% - 420px); overflow: hidden; text-overflow: ellipsis; z-index: 2; pointer-events: none; }
+.help { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(20,13,9,0.6); z-index: 4; padding: 12px; }
+.helpbox { max-width: 520px; max-height: 100%; overflow: auto; background: var(--loam-2); border: 1px solid var(--loam-3); border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.helpbox h2 { margin: 0; font-family: var(--font-display); font-stretch: 112%; font-weight: 800; font-size: 19px; }
+.helpbox p { margin: 0; color: var(--dust); font-size: 13.5px; }
+.helpbox p b { color: var(--bone); }
+.helpbox .toolhint { color: var(--amber); }
+.helpbox .keys { font-family: var(--font-data); font-size: 12px; color: var(--bone); }
+.striptabs { display: none; }
+.strip { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1.15fr); gap: 8px; min-height: 0; height: 100%; }
+.strip .card { min-height: 0; overflow: hidden; padding: 9px 12px; gap: 6px; }
+.card h2 { font-size: 11px; }
+.colonies { gap: 3px; }
+.colonies li { gap: 8px; }
+.colonies .cs { font-size: 11px; }
+.colonies .cn small, .colonies .cs small { font-size: 10.5px; }
+#spark { height: auto; flex: 1; min-height: 26px; }
+.stats { gap: 3px 12px; }
+.stats dt { font-size: 9.5px; }
+.stats dd { font-size: 13px; line-height: 1.2; }
+.stats dd small { font-size: 11px; }
+.meter { height: 4px; margin-top: 1px; }
+.roles { gap: 2px; flex: 1; justify-content: space-around; }
+.role { grid-template-columns: 70px minmax(0, 1fr) 56px; gap: 8px; font-size: 13px; }
+.role output { font-size: 11px; }
+.nesthead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.nesttabs button { padding: 3px 7px; font-size: 11px; }
+.nestbox { position: relative; flex: 1; min-height: 0; }
+#nest { position: absolute; inset: 0; width: 100%; height: 100%; }
+#log { max-height: none; flex: 1; min-height: 0; font-size: 12.5px; gap: 3px; }
+#log li { grid-template-columns: 46px minmax(0, 1fr); }
+#log time { white-space: nowrap; font-size: 11px; }
+.colonies li { grid-template-columns: 12px minmax(0, 0.75fr) minmax(0, 1.5fr) 36px; }
+.colonies .sw { width: 12px; height: 12px; border-width: 3px; }
+.colonies .cn > *, .colonies .cs, .colonies .cs small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.colonies .cs small { display: block; }
+.stats { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 14px; }
+.stats div { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 6px; }
+.stats dt { white-space: nowrap; }
+.stats dd { white-space: nowrap; }
+.stats .meter { flex-basis: 100%; }
+.role { grid-template-columns: 66px minmax(40px, 1fr) 30px; }
+@media (max-width: 1150px) {
+  .sound input { display: none; }
+  .bar .clock .lbl { display: none; }
+}
+@media (max-width: 860px) {
+  .app { --strip: clamp(170px, 34dvh, 260px); grid-template-rows: auto minmax(0, 1fr) auto var(--strip); }
+  .bar { flex-wrap: wrap; gap: 6px 8px; }
+  .bar .grow { display: none; }
+  .striptabs { display: flex; width: 100%; }
+  .striptabs button { flex: 1; padding: 6px 4px; font-size: 12px; }
+  .strip { display: block; }
+  .strip .card { display: none; height: 100%; }
+  .strip[data-active="colonies"] .card[data-p="colonies"], .strip[data-active="colony"] .card[data-p="colony"],
+  .strip[data-active="work"] .card[data-p="work"], .strip[data-active="nest"] .card[data-p="nest"],
+  .strip[data-active="log"] .card[data-p="log"] { display: flex; }
+  .fstatus { max-width: calc(100% - 150px); font-size: 11px; left: 10px; transform: none; bottom: 10px; white-space: normal; }
+  .selbadge { bottom: auto; top: 50px; }
+}
+@media (max-width: 420px) { .seg button { padding: 6px 8px; font-size: 12px; } h1 { font-size: 18px; } }
+.iconbtn.wide { width: auto; padding: 0 10px; font: 600 13px var(--font-body); }
+/* ---------- splash, menu, tutorial ---------- */
+.screens { position: fixed; inset: 0; z-index: 50; background: #140d09; display: grid; place-items: center; overflow: hidden; }
+#scrBg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scr { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 16px; text-align: center; max-height: 100%; }
+.splash { justify-content: center; height: 100%; padding-bottom: 30vh; }
+.kicker { margin: 0; font: 600 13px var(--font-data); letter-spacing: 0.28em; text-transform: uppercase; color: var(--amber); }
+h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: -0.02em; text-shadow: 0 6px 30px rgba(0,0,0,0.6); white-space: normal; }
+.tag { margin: 6px 0 0; color: var(--bone); font-size: clamp(14px, 2vw, 18px); opacity: 0.85; }
+.bigbtn { font-size: 18px; padding: 13px 34px; border-radius: 10px; align-self: center; min-width: 220px; box-shadow: 0 6px 20px rgba(0,0,0,0.45); }
+.bigbtn.ghost { background: rgba(36,25,19,0.85); }
+.soundhint { margin: 0; color: var(--dust); font: 12px var(--font-data); animation: blink 1.6s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: 0.35; } }
+.menu { width: min(920px, 100%); justify-content: center; height: 100%; gap: 14px; }
+#menuArt { width: min(880px, 100%); aspect-ratio: 880 / 300; border-radius: 12px; border: 1px solid var(--loam-3); box-shadow: 0 10px 40px rgba(0,0,0,0.55); max-height: 38vh; object-fit: contain; }
+.menuTitle { margin: 0; font-family: var(--font-display); font-stretch: 125%; font-weight: 900; text-transform: uppercase; font-size: clamp(34px, 6vw, 64px); line-height: 1; }
+.menuTitle span { color: var(--clay); }
+.menuBtns { display: flex; flex-direction: column; gap: 10px; }
+.menuSound { display: flex; align-items: center; gap: 10px; }
+.tut { width: min(640px, 100%); height: 100%; justify-content: center; }
+.tutCard { background: var(--loam-2); border: 1px solid var(--loam-3); border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; width: 100%; max-height: 100%; overflow: auto; text-align: left; box-shadow: 0 10px 40px rgba(0,0,0,0.55); }
+.tutStep { margin: 0; font: 600 11px var(--font-data); letter-spacing: 0.2em; text-transform: uppercase; color: var(--amber); }
+#tutArt { width: 100%; aspect-ratio: 2 / 1; border-radius: 10px; background: #2c3a1f; max-height: 34vh; object-fit: contain; }
+.tutCard h2 { margin: 0; font-family: var(--font-display); font-stretch: 112%; font-weight: 800; font-size: 24px; }
+.tutCard p#tutText { margin: 0; color: var(--bone); font-size: 15px; line-height: 1.55; min-height: 4.6em; }
+.tutCard p#tutText b { color: var(--amber); }
+.tutNav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tutNav .btn { align-self: center; min-width: 100px; }
+.dots { display: flex; gap: 6px; }
+.dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--loam-3); }
+.dots i.on { background: var(--clay); }
+.tutSkip { align-self: center; background: none; border: 0; color: var(--dust); font: 13px var(--font-body); text-decoration: underline; cursor: pointer; }
+@media (max-height: 560px) { .splash { padding-bottom: 8vh; } #menuArt { max-height: 28vh; } }
+@media (prefers-reduced-motion: reduce) { .soundhint { animation: none; } }
 </style>
 </head>
-<body style="margin:0">
+<body>
 
 <div class="app">
   <header class="bar">
-    <div class="brand">
+    <div class="brand" title="Four fire ant colonies. One yard. Last colony standing wins.">
       <span class="mark" aria-hidden="true"></span>
-      <div>
-        <h1>Red <span>Mound</span></h1>
-        <p>Raise a fire ant colony from one queen</p>
-      </div>
+      <h1>Red <span>Mound</span></h1>
     </div>
     <div class="clock" aria-live="polite">
       <span class="lbl">Day</span><span class="num" id="day">1</span><span class="weather" id="weather">Clear</span>
+    </div>
+    <div class="seg" role="group" aria-label="Click tool" id="tools">
+      <button type="button" data-tool="command" aria-pressed="true">Command raiders</button>
+      <button type="button" data-tool="trail" aria-pressed="false">Paint trail</button>
+    </div>
+    <div class="seg"><button type="button" id="selToggle" aria-pressed="false" hidden>Select</button></div>
+    <span class="grow"></span>
+    <button type="button" id="menuBtn" class="iconbtn wide">Menu</button>
+    <button type="button" id="helpBtn" class="iconbtn" aria-expanded="false" aria-controls="help" aria-label="How to play">?</button>
+    <div class="sound">
+      <button type="button" id="mute" class="iconbtn" aria-pressed="false" aria-label="Mute">🔊</button>
+      <input type="range" id="vol" min="0" max="100" value="60" aria-label="Volume">
     </div>
     <div class="seg" role="group" aria-label="Simulation speed" id="speed">
       <button type="button" data-speed="0" aria-pressed="false">Pause</button>
@@ -196,118 +357,286 @@ input[type=range] { width: 100%; accent-color: var(--clay); }
     </div>
   </header>
 
-  <main class="grid">
-    <section class="fieldwrap" aria-label="The yard">
-      <div class="tools">
-        <div class="seg" role="group" aria-label="Click tool" id="tools">
-          <button type="button" data-tool="look" aria-pressed="true">Look around</button>
-          <button type="button" data-tool="trail" aria-pressed="false">Paint trail</button>
-          <button type="button" data-tool="rally" aria-pressed="false">Rally soldiers</button>
-        </div>
-        <span class="toolhint" id="toolhint">Drag to move around the yard. Scroll or pinch to zoom.</span>
+  <section class="stage" id="stage" aria-label="The yard">
+    <canvas id="field" aria-label="Top-down view of the yard"></canvas>
+    <div class="zoomctl">
+      <button type="button" id="zin" aria-label="Zoom in">+</button>
+      <button type="button" id="zout" aria-label="Zoom out">−</button>
+      <button type="button" id="zhome">Mound</button>
+      <button type="button" id="zall">Whole yard</button>
+      <button type="button" id="zraid" class="raidbtn">All raiders</button>
+    </div>
+    <div class="alerts">
+      <div class="banner" id="banner" role="alert" hidden>
+        <div><b id="bnTitle"></b><span id="bnText"></span></div>
+        <button type="button" class="btn" id="bnGo">Go there</button>
       </div>
-      <div class="stage">
-        <canvas id="field" class="look" aria-label="Top-down view of the yard around the mound"></canvas>
-        <div class="zoomctl">
-          <button type="button" id="zin" aria-label="Zoom in">+</button>
-          <button type="button" id="zout" aria-label="Zoom out">−</button>
-          <button type="button" id="zhome">Mound</button>
-          <button type="button" id="zall">Whole yard</button>
-        </div>
-        <canvas id="mini" aria-label="Map of the whole yard. Click to move the view there."></canvas>
-        <div class="overlay" id="overlay" hidden>
-          <div class="box">
-            <h2 id="ovTitle"></h2>
-            <p id="ovText"></p>
-            <div class="row" id="ovButtons"></div>
-          </div>
-        </div>
+      <div class="toasts" id="toasts" aria-live="polite"></div>
+    </div>
+    <div class="selbadge" id="selbadge" hidden></div>
+    <p class="fstatus" id="fstatus" aria-live="polite">Foragers are heading out.</p>
+    <canvas id="mini" aria-label="Map of the whole yard. Click to move the view there."></canvas>
+    <div class="help" id="help" hidden>
+      <div class="helpbox">
+        <h2>How to play</h2>
+        <p class="toolhint" id="toolhint"></p>
+        <p>Four fire ant colonies share one yard. Wipe out every rival colony to win. The yard stays dark until your ants explore it.</p>
+        <p>Foragers lay an amber scent trail home from food. <b>Defenders</b> (pale ring) never leave their own mound. <b>Raiders</b> from all your mounds fight as one army, scout the dark yard and go where you send them.</p>
+        <p>Spiders, beetles and centipedes guard big prizes. Foragers flee them, but soldiers can bring them down. A red X marks where one killed your ants.</p>
+        <p>Wipe out a mound, hold it with raiders for a day, and a young queen moves in as your outpost.</p>
+        <p class="keys">Space pause · 1 2 3 speed · + − zoom · arrows pan · A all raiders · R release · Esc clear</p>
+        <button type="button" class="btn" id="helpClose">Got it</button>
       </div>
-      <p class="fstatus" id="fstatus" aria-live="polite">Foragers are heading out.</p>
-      <p class="note">Red imported fire ants (<i>Solenopsis invicta</i>) come in many sizes. Small minor workers forage and nurse, and big-headed majors defend. Foragers that find food lay an amber scent trail on the way home, and the trail fades unless more ants reinforce it. Keys: Space pauses, 1 to 3 set the speed, + and − zoom.</p>
+    </div>
+    <div class="overlay" id="overlay" hidden>
+      <div class="box">
+        <h2 id="ovTitle"></h2>
+        <p id="ovText"></p>
+        <div class="row" id="ovButtons"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="seg striptabs" role="tablist" id="stripTabs">
+    <button type="button" data-p="colonies" aria-pressed="true">Colonies</button>
+    <button type="button" data-p="colony" aria-pressed="false">Colony</button>
+    <button type="button" data-p="work" aria-pressed="false">Workforce</button>
+    <button type="button" data-p="nest" aria-pressed="false">Nest</button>
+    <button type="button" data-p="log" aria-pressed="false">Log</button>
+  </div>
+  <main class="strip" id="strip" data-active="colonies">
+    <section class="card" data-p="colonies">
+      <h2>Colonies</h2>
+      <ol class="colonies" id="colonies"></ol>
+      <canvas id="spark" aria-label="Workers in each colony over time"></canvas>
     </section>
 
-    <aside class="side">
-      <section class="card">
-        <h2>Underground</h2>
-        <canvas id="nest" aria-label="Cross-section of the nest"></canvas>
-      </section>
+    <section class="card" data-p="colony">
+      <h2>Your colony</h2>
+      <dl class="stats">
+        <div><dt>Workers</dt><dd id="sWorkers">0</dd></div>
+        <div><dt>Majors</dt><dd id="sMajors">0</dd></div>
+        <div><dt>Food</dt><dd id="sFood">0</dd><span class="meter" id="mFood"><i></i></span></div>
+        <div><dt>Queen</dt><dd id="sQueen">100%</dd><span class="meter" id="mQueen"><i></i></span></div>
+        <div><dt>Brood</dt><dd id="sBrood">0</dd></div>
+        <div><dt>Housing</dt><dd id="sHouse">0</dd><span class="meter" id="mHouse"><i></i></span></div>
+        <div><dt>Chambers</dt><dd id="sRooms">1</dd><span class="meter" id="mDig"><i></i></span></div>
+        <div><dt>Mounds</dt><dd id="sMounds">1</dd></div>
+        <div><dt>Enemies killed</dt><dd id="sKills">0</dd></div>
+        <div><dt>Lost to creatures</dt><dd id="sLost">0</dd></div>
+      </dl>
+    </section>
 
-      <section class="card">
-        <h2>Colony</h2>
-        <dl class="stats">
-          <div><dt>Workers</dt><dd id="sWorkers">0</dd></div>
-          <div><dt>Majors</dt><dd id="sMajors">0</dd></div>
-          <div><dt>Food</dt><dd id="sFood">0</dd><span class="meter" id="mFood"><i></i></span></div>
-          <div><dt>Queen health</dt><dd id="sQueen">100%</dd><span class="meter" id="mQueen"><i></i></span></div>
-          <div><dt>Brood</dt><dd id="sBrood">0</dd></div>
-          <div><dt>Housing</dt><dd id="sHouse">0</dd><span class="meter" id="mHouse"><i></i></span></div>
-          <div><dt>Chambers</dt><dd id="sRooms">1</dd><span class="meter" id="mDig"><i></i></span></div>
-          <div><dt>Raiders</dt><dd id="sRaid">0</dd></div>
-        </dl>
-        <canvas id="spark" aria-label="Worker population over time"></canvas>
-        <button class="btn" id="flight" type="button" disabled>Nuptial flight: needs 250 workers, 8 chambers</button>
-      </section>
+    <section class="card" data-p="work">
+      <h2>Workforce</h2>
+      <div class="roles">
+        <div class="role"><label for="w-forage">Foragers</label><input id="w-forage" type="range" min="0" max="100" value="50"><output id="o-forage"></output></div>
+        <div class="role"><label for="w-dig">Diggers</label><input id="w-dig" type="range" min="0" max="100" value="15"><output id="o-dig"></output></div>
+        <div class="role"><label for="w-nurse">Nurses</label><input id="w-nurse" type="range" min="0" max="100" value="15"><output id="o-nurse"></output></div>
+        <div class="role"><label for="w-defend">Defenders</label><input id="w-defend" type="range" min="0" max="100" value="10"><output id="o-defend"></output></div>
+        <div class="role"><label for="w-raid">Raiders</label><input id="w-raid" type="range" min="0" max="100" value="10"><output id="o-raid"></output></div>
+      </div>
+    </section>
 
-      <section class="card">
-        <h2>Workforce</h2>
-        <div class="roles">
-          <div class="role"><label for="w-forage">Foragers</label><input id="w-forage" type="range" min="0" max="100" value="55"><output id="o-forage"></output></div>
-          <div class="role"><label for="w-dig">Diggers</label><input id="w-dig" type="range" min="0" max="100" value="15"><output id="o-dig"></output></div>
-          <div class="role"><label for="w-nurse">Nurses</label><input id="w-nurse" type="range" min="0" max="100" value="20"><output id="o-nurse"></output></div>
-          <div class="role"><label for="w-soldier">Soldiers</label><input id="w-soldier" type="range" min="0" max="100" value="10"><output id="o-soldier"></output></div>
-        </div>
-      </section>
+    <section class="card" data-p="nest">
+      <div class="nesthead"><h2 id="nestHead">Your nest</h2><div class="seg nesttabs" id="nestTabs" hidden></div></div>
+      <div class="nestbox" id="nestbox"><canvas id="nest" aria-label="Cross-section of the nest"></canvas></div>
+    </section>
 
-      <section class="card">
-        <h2>Colony log</h2>
-        <ol id="log"></ol>
-      </section>
-    </aside>
+    <section class="card" data-p="log">
+      <h2>Yard log</h2>
+      <ol id="log"></ol>
+    </section>
   </main>
+</div>
+
+<div class="screens" id="screens">
+  <canvas id="scrBg" aria-hidden="true"></canvas>
+  <section class="scr splash" id="splash">
+    <div class="splashTitle">
+      <p class="kicker">A backyard war of fire ants</p>
+      <h1 class="big">Red <span>Mound</span></h1>
+      <p class="tag">Four colonies. One yard. Last colony standing wins.</p>
+    </div>
+    <button type="button" class="btn bigbtn" id="toMenu">Continue</button>
+    <p class="soundhint" id="soundHint">Click anywhere for sound</p>
+  </section>
+  <section class="scr menu" id="menu" hidden>
+    <canvas id="menuArt" aria-label="The Red Mound nest, cut away to show its tunnels and queen"></canvas>
+    <h2 class="menuTitle">Red <span>Mound</span></h2>
+    <div class="menuBtns">
+      <button type="button" class="btn bigbtn" id="mResume" hidden>Resume</button>
+      <button type="button" class="btn bigbtn" id="mNew">New game</button>
+      <button type="button" class="btn bigbtn ghost" id="mTut">How to play</button>
+    </div>
+    <div class="menuSound">
+      <button type="button" class="iconbtn" id="mMute" aria-label="Mute">🔊</button>
+      <input type="range" id="mVol" min="0" max="100" value="60" aria-label="Volume">
+    </div>
+  </section>
+  <section class="scr tut" id="tut" hidden>
+    <div class="tutCard">
+      <p class="tutStep" id="tutStep"></p>
+      <canvas id="tutArt" aria-hidden="true"></canvas>
+      <h2 id="tutTitle"></h2>
+      <p id="tutText"></p>
+      <div class="tutNav">
+        <button type="button" class="btn ghost" id="tutBack">Back</button>
+        <span class="dots" id="tutDots"></span>
+        <button type="button" class="btn" id="tutNext">Next</button>
+      </div>
+      <button type="button" class="tutSkip" id="tutSkip">Back to menu</button>
+    </div>
+  </section>
 </div>
 
 <script>
 (() => {
   // ---------- constants ----------
-  const GW = 600, GH = 390, NX = 270, NY = 95;   // the whole lot; mound in the back lawn
+  const GW = 600, GH = 390;      // the whole lot, in cells
   const DAY = 1800;              // ticks per game day (30 s at 1x)
   const MAXROOMS = 16;
-  const ROLES = ['forage', 'dig', 'nurse', 'soldier'];
+  const ROLES = ['forage', 'dig', 'nurse', 'defend', 'raid'];
   const TAU = Math.PI * 2;
   const rnd = Math.random;
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-  const housing = s => 15 + 25 * s.rooms;
-  const broodCap = s => 6 + 10 * s.rooms;
-  const storage = s => 40 + 35 * s.rooms;
-  const digNeed = s => 40 + 25 * s.rooms;
+  const CLAIM_COST = 60;         // food it takes to raise a young queen for a captured mound
+  // c is a mound here; a team (colony) can own several mounds
+  const housing = c => 15 + 25 * c.rooms;
+  const broodCap = c => 6 + 10 * c.rooms;
+  const moundStore = c => 40 + 35 * c.rooms;
+  const storage = T => Math.max(40, S.colonies.reduce((t, c) => t + (c.alive && c.team === T.id ? moundStore(c) : 0), 0));
+  const digNeed = c => 40 + 25 * c.rooms;
+  const isFighter = a => a.role === 'defend' || a.role === 'raid';
 
-  let phFood = new Float32Array(GW * GH);
-  let S = null;
-  let speed = 1, tool = 'look';
-
-  // ---------- state ----------
-  function makeAnt(major) {
-    return {
-      x: NX, y: NY, a: rnd() * TAU, role: 'nurse', inside: true, shelter: false,
-      state: 'search', carry: 0, trail: 0, age: 0, lost: 0,
-      life: (18 + rnd() * 14) * DAY | 0, hp: major ? 6 : 3, major: !!major,
-      px: 0, py: 0, hasP: false
-    };
+  // each entry is both a colony (team) and the mound slot it starts in
+  const COLONY_DEFS = [
+    { name: 'Your colony', short: 'You', x: 270, y: 95, head: '#c9562c', major: '#b8441f', body: '#5a2a16', dot: '#ff6a3d', ai: null },
+    { name: 'Black colony', short: 'Black', x: 548, y: 122, head: '#4a4d5e', major: '#383b4a', body: '#15161e', dot: '#101018', ai: 'raider' },
+    { name: 'Gold colony', short: 'Gold', x: 132, y: 328, head: '#d4a93c', major: '#c09228', body: '#6b5216', dot: '#ffd23f', ai: 'grower' },
+    { name: 'Blue colony', short: 'Blue', x: 505, y: 330, head: '#7aa6cf', major: '#5f8db8', body: '#24405c', dot: '#8fd0ff', ai: 'opportunist' }
+  ];
+  // possible mound sites; each match picks 4 that are well apart
+  const START_SPOTS = [
+    [270, 95], [45, 205], [548, 122], [300, 40], [200, 55], [555, 215],
+    [132, 328], [505, 330], [40, 330], [580, 325], [340, 326], [100, 160]
+  ];
+  function pickStarts() {
+    for (let tries = 0; tries < 200; tries++) {
+      const pool = START_SPOTS.slice().sort(() => rnd() - 0.5), out = [];
+      for (const p of pool) {
+        if (out.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > 150)) out.push(p);
+        if (out.length === 4) return out;
+      }
+    }
+    return [START_SPOTS[0], START_SPOTS[2], START_SPOTS[6], START_SPOTS[7]];
+  }
+  function applyStarts(st) {
+    st.forEach((p, i) => { COLONY_DEFS[i].x = p[0]; COLONY_DEFS[i].y = p[1]; });
+    buildHomes();
+    fieldCache.clear();
   }
 
+  // ---------- fog of war ----------
+  const FC = 4, FW = Math.ceil(GW / FC), FH = Math.ceil(GH / FC);   // fog cells are 4x4 yard cells
+  let fog = [];               // per colony (team): 1 = explored
+  const seen = new Uint8Array(FW * FH);   // what your ants can see right now
+  const fogIdx = (x, y) => clamp((y / FC) | 0, 0, FH - 1) * FW + clamp((x / FC) | 0, 0, FW - 1);
+  function markCircle(grid, x, y, r) {
+    const cx = (x / FC) | 0, cy = (y / FC) | 0;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (dx * dx + dy * dy > r * r + r) continue;
+      const fx = cx + dx, fy = cy + dy;
+      if (fx >= 0 && fy >= 0 && fx < FW && fy < FH) grid[fy * FW + fx] = 1;
+    }
+  }
+  const explored = (t, x, y) => fog[t][fogIdx(x, y)] === 1;
+  const seenNow = (x, y) => seen[fogIdx(x, y)] === 1;
+  const knowsTeam = (T, t) => S.colonies.some(c => c.team === t && (T.knows & (1 << c.id)));
+  function explore(s) {
+    for (const c of s.colonies) {
+      if (c.alive) markCircle(fog[c.team], c.nx, c.ny, 6);
+      for (const a of c.ants) if (!a.inside) markCircle(fog[a.t], a.x, a.y, 3);
+    }
+    for (const T of s.teams) {
+      if (!T.alive) continue;
+      const F = fog[T.id];
+      for (const o of s.colonies) {
+        if (T.knows & (1 << o.id)) continue;
+        if (o.alive && o.team === T.id) { T.knows |= 1 << o.id; continue; }
+        if (F[fogIdx(o.nx, o.ny)] || F[fogIdx(o.nx + 10, o.ny)] || F[fogIdx(o.nx - 10, o.ny)] || F[fogIdx(o.nx, o.ny + 10)] || F[fogIdx(o.nx, o.ny - 10)]) {
+          T.knows |= 1 << o.id;
+          if (T.id === 0) {
+            log(o.alive ? `Scouts found the ${COLONY_DEFS[o.team].name}'s ${o.id === o.team ? 'mound' : 'outpost'}.` : 'Scouts found an empty mound. Hold it with raiders and a young queen can move in.', 'alert');
+            Snd.play('found');
+          } else if (o.alive && o.team === 0 && knowsTeam(s.teams[0], T.id)) log(`The ${COLONY_DEFS[T.id].name} has found one of your mounds.`, 'bad');
+        }
+      }
+    }
+  }
+  function computeSeen(s) {
+    seen.fill(0);
+    for (const c of s.colonies) {
+      if (c.alive && c.team === 0) markCircle(seen, c.nx, c.ny, 6);
+      for (const a of c.ants) if (a.t === 0 && !a.inside) markCircle(seen, a.x, a.y, 3);
+    }
+  }
+
+  const AI_LABEL = { raider: 'Raider', grower: 'Grower', opportunist: 'Opportunist' };
+  const AI_WEIGHTS = {
+    raider: { forage: 45, dig: 10, nurse: 15, defend: 10, raid: 20 },
+    grower: { forage: 55, dig: 20, nurse: 20, defend: 5, raid: 0 },
+    opportunist: { forage: 50, dig: 15, nurse: 15, defend: 10, raid: 10 }
+  };
+  const PLAYER_WEIGHTS = { forage: 50, dig: 15, nurse: 15, defend: 10, raid: 10 };
+  const CREATURES = {
+    spider: { name: 'wolf spider', hp: 30, dmg: 0.3, reach: 2.2, size: 3, speed: 0.12, chaseSpeed: 0.3, chase: 12, leash: 18, prize: 220, prizeKind: 'grasshopper', body: 60, w: 0.6 },
+    beetle: { name: 'ground beetle', hp: 80, dmg: 0.08, reach: 1.8, size: 2.6, speed: 0.06, chaseSpeed: 0.1, chase: 6, leash: 10, prize: 180, prizeKind: 'peach', body: 80, w: 0.28 },
+    centipede: { name: 'centipede', hp: 110, dmg: 0.45, reach: 2.8, size: 4.5, speed: 0.2, chaseSpeed: 0.38, chase: 16, leash: 24, prize: 420, prizeKind: 'lizard', body: 90, w: 0.12 }
+  };
+
+  let S = null;
+  let speed = 1, tool = 'command';
+  let ph = [];            // scent trails, one grid per mound
+  let fightHits = 0;      // player fights this frame, for sound
+  const fieldCache = new Map();   // walking-distance fields toward places raiders were sent
+
+  // ---------- state ----------
+  function makeAnt(c, major) {
+    return {
+      c: c.id, t: c.team, x: c.nx, y: c.ny, a: rnd() * TAU, role: 'nurse', inside: true, shelter: false,
+      state: 'search', carry: 0, trail: 0, age: 0, lost: 0,
+      life: (18 + rnd() * 14) * DAY | 0, hp: major ? 6 : 3, major: !!major,
+      px: 0, py: 0, hasP: false, hitBy: -1, order: null
+    };
+  }
+  function newTeam(i) {
+    const d = COLONY_DEFS[i];
+    return {
+      id: i, alive: true, food: 40, weights: d.ai ? { ...AI_WEIGHTS[d.ai] } : { ...PLAYER_WEIGHTS },
+      knows: 1 << i, kills: 0, lost: 0, target: null, alarm: null, peak: 0, milestone: 0
+    };
+  }
+  function newMound(i) {
+    const d = COLONY_DEFS[i];
+    const c = {
+      id: i, team: i, alive: true, nx: d.x, ny: d.y, queenHp: 100, dig: 0, rooms: 1, chambers: [],
+      ants: [], brood: [], insideN: 0, defenders: 0, raiders: 0, underAttack: -9999, assaulted: -9999,
+      threat: 0, claim: null, killer: -1, qWarn: false
+    };
+    addChamber(c);
+    for (let k = 0; k < 8; k++) c.ants.push(makeAnt(c, false));
+    for (let k = 0; k < 6; k++) c.brood.push({ t: rnd() * DAY * 2 });
+    return c;
+  }
   function newState() {
     const s = {
-      ver: 3, tick: 0, food: 40, queenHp: 100, dig: 0, rooms: 1, chambers: [],
-      ants: [], brood: [], foods: [], raiders: [], log: [], hist: [],
-      over: null, won: false, rally: null, rain: 0,
-      nextRaid: DAY * 5, nextFood: 0, peak: 0, milestone: 0, raidActive: false,
-      weights: { forage: 55, dig: 15, nurse: 20, soldier: 10 }
+      ver: 6, tick: 0, uid: 1, starts: COLONY_DEFS.map(d => [d.x, d.y]),
+      teams: [0, 1, 2, 3].map(newTeam), colonies: [0, 1, 2, 3].map(newMound),
+      foods: [], creatures: [], log: [], hist: [], rain: 0, marks: [], news: [], warn: null,
+      nextFood: 0, nextCreature: DAY * 3, over: null
     };
-    addChamber(s);
-    for (let i = 0; i < 8; i++) s.ants.push(makeAnt(false));
-    for (let i = 0; i < 6; i++) s.brood.push({ t: rnd() * DAY * 2 });
-    for (let i = 0; i < 3; i++) spawnFood(s, true);
+    for (const c of s.colonies) for (let k = 0; k < 3; k++) spawnFood(s, c);
     return s;
   }
 
@@ -352,9 +681,10 @@ input[type=range] { width: 100%; accent-color: var(--clay); }
     ['Trash cans', 489, 244], ['Dog bowl', 362, 177], ['Back fence', 300, 11], ['Gate', 511, 258]
   ];
 
+
   const blocked = new Uint8Array(GW * GH);
-  const home = new Float32Array(GW * GH);   // walking distance to the mound, around obstacles
-  let maxHome = 1;
+  const home = [];        // per colony: walking distance to that colony's mound, around obstacles
+  const maxHome = [];
   function blockRect(r) {
     for (let y = Math.max(0, r[1] | 0); y < Math.min(GH, Math.ceil(r[3])); y++)
       for (let x = Math.max(0, r[0] | 0); x < Math.min(GW, Math.ceil(r[2])); x++) blocked[y * GW + x] = 1;
@@ -364,41 +694,52 @@ input[type=range] { width: 100%; accent-color: var(--clay); }
       for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++)
         if (x >= 0 && y >= 0 && x < GW && y < GH && (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r) blocked[y * GW + x] = 1;
   }
-  function buildNav() {
-    blocked.fill(0);
-    [Y.house, Y.garage, Y.shed, Y.ac, Y.car].forEach(blockRect);
-    Y.trees.forEach(t => blockCircle(t.x, t.y, t.tr));
-    Y.trash.forEach(t => blockCircle(t.x, t.y, 6));
-    home.fill(1e9);
+  function distanceField(sx, sy) {
+    const f = new Float32Array(GW * GH).fill(1e9);
     const q = new Int32Array(GW * GH);
     let h = 0, t = 0;
-    const start = NY * GW + NX;
-    home[start] = 0; q[t++] = start;
+    const start = sy * GW + sx;
+    f[start] = 0; q[t++] = start;
     while (h < t) {
-      const i = q[h++], x = i % GW, y = (i / GW) | 0, d = home[i] + 1;
+      const i = q[h++], x = i % GW, y = (i / GW) | 0, d = f[i] + 1;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
         const nx = x + dx, ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= GW || ny >= GH) continue;
         const j = ny * GW + nx;
-        if (blocked[j] || home[j] <= d) continue;
-        home[j] = d; q[t++] = j;
+        if (blocked[j] || f[j] <= d) continue;
+        f[j] = d; q[t++] = j;
       }
     }
-    maxHome = 1;
-    for (let i = 0; i < home.length; i++) if (home[i] < 1e8 && home[i] > maxHome) maxHome = home[i];
+    return f;
   }
-  const isOpen = (x, y) => x >= 2 && y >= 2 && x < GW - 2 && y < GH - 2 && !blocked[(y | 0) * GW + (x | 0)] && home[(y | 0) * GW + (x | 0)] < 1e8;
-  const homeAt = (x, y) => home[(y | 0) * GW + (x | 0)];
+  function buildNav() {
+    blocked.fill(0);
+    [Y.house, Y.garage, Y.shed, Y.ac, Y.car].forEach(blockRect);
+    Y.trees.forEach(t => blockCircle(t.x, t.y, t.tr));
+    Y.trash.forEach(t => blockCircle(t.x, t.y, 6));
+  }
+  function buildHomes() {
+    COLONY_DEFS.forEach((d, i) => {
+      home[i] = distanceField(d.x, d.y);
+      let m = 1;
+      for (let k = 0; k < home[i].length; k++) if (home[i][k] < 1e8 && home[i][k] > m) m = home[i][k];
+      maxHome[i] = m;
+    });
+  }
+  const isOpen = (x, y) => x >= 2 && y >= 2 && x < GW - 2 && y < GH - 2 && !blocked[(y | 0) * GW + (x | 0)] && home[0][(y | 0) * GW + (x | 0)] < 1e8;
+  const homeAt = (c, x, y) => home[c][(clamp(y, 0, GH - 1) | 0) * GW + (clamp(x, 0, GW - 1) | 0)];
   const DIRS = Array.from({ length: 16 }, (_, i) => [Math.cos(i * TAU / 16), Math.sin(i * TAU / 16), i * TAU / 16]);
-  function homeAngle(a) {
-    let best = Infinity, ang = Math.atan2(NY - a.y, NX - a.x);
-    for (const [c, s, an] of DIRS) {
-      const x = a.x + c * 2.5, y = a.y + s * 2.5;
+  // direction that leads toward colony `c`'s mound along walkable ground
+  function pathAngle(a, c) {
+    const f = home[c], d = COLONY_DEFS[c];
+    let best = Infinity, ang = Math.atan2(d.y - a.y, d.x - a.x);
+    for (const [cs, sn, an] of DIRS) {
+      const x = a.x + cs * 2.5, y = a.y + sn * 2.5;
       if (x < 0 || y < 0 || x >= GW || y >= GH) continue;
       const i = (y | 0) * GW + (x | 0);
       if (blocked[i]) continue;
-      const v = home[i] + 0.02 * Math.hypot(x - NX, y - NY);
+      const v = f[i] + 0.02 * Math.hypot(x - d.x, y - d.y);
       if (v < best) { best = v; ang = an; }
     }
     return ang;
@@ -413,7 +754,11 @@ input[type=range] { width: 100%; accent-color: var(--clay); }
     scraps: { name: 'food scraps', col: '#cfa56a', rim: '#8f6b3a' },
     acorns: { name: 'a cracked acorn', col: '#a8773f', rim: '#6a4520' },
     pecans: { name: 'a cracked pecan', col: '#b58a55', rim: '#6f4c26' },
-    caterpillar: { name: 'a caterpillar', col: '#9bbb52', rim: '#5d7a2a' }
+    caterpillar: { name: 'a caterpillar', col: '#9bbb52', rim: '#5d7a2a' },
+    grasshopper: { name: 'a dead grasshopper', col: '#8da443', rim: '#55672a' },
+    peach: { name: 'a fallen peach', col: '#f2a564', rim: '#c46a3a' },
+    lizard: { name: 'a dead lizard', col: '#9c9a63', rim: '#5f5d36' },
+    carcass: { name: 'a carcass', col: '#6a5442', rim: '#3d2f24' }
   };
   // where food turns up, and how likely each place is
   const ZONES = [
@@ -433,55 +778,86 @@ input[type=range] { width: 100%; accent-color: var(--clay); }
   ];
   const ZW = ZONES.reduce((t, z) => t + z.w, 0);
 
-  function spawnFood(s, near) {
-    let x, y, zone;
+  const farFromMounds = (x, y, r) => COLONY_DEFS.every(d => (x - d.x) ** 2 + (y - d.y) ** 2 > r * r);
+  function pickZoneSpot(minMound) {
     for (let k = 0; k < 40; k++) {
-      if (near) { zone = ZONES[0]; const a = rnd() * TAU, d = 14 + rnd() * 20; x = NX + Math.cos(a) * d; y = NY + Math.sin(a) * d; }
-      else { let r = rnd() * ZW; zone = ZONES.find(z => (r -= z.w) < 0) || ZONES[0]; [x, y] = zone.pick(); }
-      if (isOpen(x, y) && Math.hypot(x - NX, y - NY) > 10) break;
-      x = undefined;
+      let r = rnd() * ZW;
+      const zone = ZONES.find(z => (r -= z.w) < 0) || ZONES[0];
+      const [x, y] = zone.pick();
+      if (isOpen(x, y) && farFromMounds(x, y, minMound)) return { x, y, zone };
     }
-    if (x === undefined) return;
-    const amount = 45 + (rnd() * 70 | 0);
-    s.foods.push({
-      x, y, amount, max: amount, kind: zone.kinds[(rnd() * zone.kinds.length) | 0], where: zone.where,
-      seed: rnd() * 1000, found: false, life: DAY * (3 + rnd() * 2) | 0
-    });
+    return null;
+  }
+  function addFood(s, x, y, amount, kind, where, extra) {
+    const f = { id: s.uid++, x, y, amount, max: amount, kind, where, seed: rnd() * 1000, found: 0, guarded: false, life: DAY * (3 + rnd() * 2) | 0 };
+    if (extra) Object.assign(f, extra);
+    s.foods.push(f);
+    return f;
+  }
+  function spawnFood(s, near) {
+    if (near) {
+      for (let k = 0; k < 40; k++) {
+        const a = rnd() * TAU, d = 14 + rnd() * 20, x = near.nx + Math.cos(a) * d, y = near.ny + Math.sin(a) * d;
+        if (isOpen(x, y)) return addFood(s, x, y, 45 + (rnd() * 70 | 0), rnd() < 0.5 ? 'seeds' : 'cricket', 'near the mound');
+      }
+      return null;
+    }
+    // half of all food turns up around a random living colony, so no mound sits in a desert
+    const alive = s.colonies.filter(c => c.alive);
+    if (alive.length && rnd() < 0.5) {
+      const c = alive[(rnd() * alive.length) | 0];
+      for (let k = 0; k < 40; k++) {
+        const a = rnd() * TAU, d = 25 + rnd() * 60, x = c.nx + Math.cos(a) * d, y = c.ny + Math.sin(a) * d;
+        if (isOpen(x, y) && farFromMounds(x, y, 10)) {
+          return addFood(s, x, y, 45 + (rnd() * 70 | 0), ['seeds', 'cricket', 'caterpillar'][(rnd() * 3) | 0], y > 255 ? 'in the front yard' : 'in the back lawn');
+        }
+      }
+    }
+    const p = pickZoneSpot(10);
+    if (!p) return null;
+    return addFood(s, p.x, p.y, 45 + (rnd() * 70 | 0), p.zone.kinds[(rnd() * p.zone.kinds.length) | 0], p.zone.where);
   }
   const foodR = f => 0.7 + Math.sqrt(f.amount) * 0.2;
 
-  function spawnRaid(s, day) {
-    const n = Math.min(30, 3 + Math.floor(day / 2.2));
-    const opts = [
-      ['from behind the back fence', () => [30 + rnd() * 540, 4 + rnd() * 9]],
-      ["from the neighbor's yard to the east", () => [588 + rnd() * 8, 30 + rnd() * 200]],
-      ['from the street', () => [20 + rnd() * 560, 367 + rnd() * 18]],
-      ["from the neighbor's yard to the west", () => [4 + rnd() * 8, 30 + rnd() * 200]]
-    ][(rnd() * 4) | 0];
-    const [cx, cy] = opts[1]();
-    for (let i = 0; i < n; i++) {
-      let x = cx + (rnd() - 0.5) * 8, y = cy + (rnd() - 0.5) * 8;
-      if (!isOpen(x, y)) { x = cx; y = cy; }
-      s.raiders.push({ x, y, a: 0, hp: 5 });
-    }
-    s.raidActive = true;
-    log(`${n} rival raiders are coming ${opts[0]}.`, 'bad');
+  function spawnCreature(s) {
+    let r = rnd(), type = 'spider';
+    for (const [k, d] of Object.entries(CREATURES)) { if ((r -= d.w) < 0) { type = k; break; } }
+    const D = CREATURES[type];
+    const p = pickZoneSpot(55);
+    if (!p) return;
+    const prize = addFood(s, p.x, p.y, D.prize, D.prizeKind, p.zone.where, { guarded: true });
+    s.creatures.push({
+      id: s.uid++, type, x: p.x + 4, y: p.y, a: rnd() * TAU, hp: D.hp, maxHp: D.hp,
+      hx: p.x, hy: p.y, prizeId: prize.id, hitBy: -1, warned: false, t: 0
+    });
   }
+
 
   function log(text, cls) {
     if (!S) return;
     S.log.unshift({ d: Math.floor(S.tick / DAY) + 1, text, cls: cls || '' });
-    if (S.log.length > 40) S.log.pop();
+    if (S.log.length > 60) S.log.pop();
     logDirty = true;
+  }
+  const teamName = t => (t === 0 ? 'your colony' : `the ${COLONY_DEFS[t].name}`);
+  const TeamName = t => (t === 0 ? 'Your colony' : `The ${COLONY_DEFS[t].name}`);
+  const isHome = c => c.id === c.team;
+  const moundLabel = c => (!c.alive ? 'the empty mound' : c.team === 0 ? (isHome(c) ? 'your home mound' : 'your outpost') : `the ${COLONY_DEFS[c.team].name}'s ${isHome(c) ? 'mound' : 'outpost'}`);
+  // a rough place name for a spot in the yard
+  function whereIs(x, y) {
+    let best = null, bd = 45 * 45;
+    for (const [t, lx, ly] of LABELS) { const d = (lx - x) ** 2 + (ly - y) ** 2; if (d < bd) { bd = d; best = t; } }
+    if (best) return `near the ${best.toLowerCase()}`;
+    return y > 300 ? 'in the front yard' : 'in the back lawn';
   }
 
   // ---------- roles ----------
-  function setRole(a, r) {
-    a.role = r; a.shelter = false;
-    const out = r === 'forage' || r === 'soldier';
-    if (r === 'soldier') { a.carry = 0; }
+  function setRole(a, r, c) {
+    a.role = r; a.shelter = false; a.order = null;
+    const out = r === 'forage' || r === 'defend' || r === 'raid';
+    if (r !== 'forage') a.carry = 0;
     if (out && a.inside) {
-      a.inside = false; a.x = NX + (rnd() - 0.5); a.y = NY + (rnd() - 0.5);
+      a.inside = false; a.x = c.nx + (rnd() - 0.5); a.y = c.ny + (rnd() - 0.5);
       a.a = rnd() * TAU; a.state = 'search'; a.hasP = false;
     } else if (!out && !a.inside) {
       a.state = 'enter';
@@ -490,124 +866,328 @@ input[type=range] { width: 100%; accent-color: var(--clay); }
     }
   }
 
-  function rebalance(s, cnt) {
-    const N = s.ants.length;
+  function rebalance(c, cnt, w) {
+    const N = c.ants.length;
     if (!N) return;
-    const w = s.weights;
     const sum = ROLES.reduce((t, r) => t + w[r], 0);
     if (!sum) return;
     const target = {};
     let assigned = 0;
     ROLES.forEach(r => { target[r] = Math.floor(N * w[r] / sum); assigned += target[r]; });
     const order = [...ROLES].sort((a, b) => w[b] - w[a]);
-    for (let k = 0; assigned < N; k++) { const r = order[k % 4]; if (w[r] > 0) { target[r]++; assigned++; } }
+    for (let k = 0; assigned < N; k++) { const r = order[k % ROLES.length]; if (w[r] > 0) { target[r]++; assigned++; } }
     const def = {};
     ROLES.forEach(r => def[r] = target[r] - cnt[r]);
     let moves = 0;
-    for (const a of s.ants) {
-      if (moves >= 6) break;
-      if (def[a.role] >= 0) continue;
+    for (const a of c.ants) {
+      if (moves >= 8) break;
+      if (def[a.role] >= 0 || a.order || (a.role === 'raid' && !a.inside && (a.x - c.nx) ** 2 + (a.y - c.ny) ** 2 > 400)) continue;
       let to = null;
-      if (a.major && def.soldier > 0) to = 'soldier';
-      else to = ROLES.find(r => r !== 'soldier' && def[r] > 0) || (def.soldier > 0 ? 'soldier' : null);
-      if (to) { def[a.role]++; def[to]--; setRole(a, to); moves++; }
+      if (a.major && (def.defend > 0 || def.raid > 0)) to = def.defend > 0 ? 'defend' : 'raid';
+      else to = ROLES.find(r => r !== 'defend' && r !== 'raid' && def[r] > 0) || (def.defend > 0 ? 'defend' : def.raid > 0 ? 'raid' : null);
+      if (to) { def[a.role]++; def[to]--; setRole(a, to, c); moves++; }
     }
   }
 
-  // ---------- simulation ----------
+  // ---------- spatial hash for fights ----------
+  const HC = 8, HW = Math.ceil(GW / HC), HH = Math.ceil(GH / HC);
+  const hHead = new Int32Array(HW * HH);
+  let hNext = new Int32Array(4096);
+  const hList = [];
+  function buildHash(s) {
+    hHead.fill(-1); hList.length = 0;
+    for (const c of s.colonies) for (const a of c.ants) {
+      if (a.inside) continue;
+      const idx = hList.length;
+      hList.push(a);
+      if (idx >= hNext.length) { const n = new Int32Array(hNext.length * 2); n.set(hNext); hNext = n; }
+      const b = clamp((a.y / HC) | 0, 0, HH - 1) * HW + clamp((a.x / HC) | 0, 0, HW - 1);
+      hNext[idx] = hHead[b]; hHead[b] = idx;
+    }
+  }
+  // nearest surface ant within r that is not on team `notT` (pass -1 for any team)
+  function nearestAnt(x, y, r, notT) {
+    let best = null, bd = r * r;
+    const bx0 = clamp(((x - r) / HC) | 0, 0, HW - 1), bx1 = clamp(((x + r) / HC) | 0, 0, HW - 1);
+    const by0 = clamp(((y - r) / HC) | 0, 0, HH - 1), by1 = clamp(((y + r) / HC) | 0, 0, HH - 1);
+    for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) {
+      for (let i = hHead[by * HW + bx]; i !== -1; i = hNext[i]) {
+        const o = hList[i];
+        if (o.t === notT || o.hp <= 0 || o.inside) continue;
+        const d = (o.x - x) ** 2 + (o.y - y) ** 2;
+        if (d < bd) { bd = d; best = o; }
+      }
+    }
+    return best ? { o: best, d2: bd } : null;
+  }
+  function forEachEnemyNear(x, y, r, notT, fn) {
+    const bx0 = clamp(((x - r) / HC) | 0, 0, HW - 1), bx1 = clamp(((x + r) / HC) | 0, 0, HW - 1);
+    const by0 = clamp(((y - r) / HC) | 0, 0, HH - 1), by1 = clamp(((y + r) / HC) | 0, 0, HH - 1);
+    for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) {
+      for (let i = hHead[by * HW + bx]; i !== -1; i = hNext[i]) {
+        const o = hList[i];
+        if (o.t === notT || o.hp <= 0 || o.inside) continue;
+        if ((o.x - x) ** 2 + (o.y - y) ** 2 < r * r) fn(o);
+      }
+    }
+  }
+
+  // ---------- movement ----------
   function steerTo(a, tx, ty, k) {
     let d = Math.atan2(ty - a.y, tx - a.x) - a.a;
     d = Math.atan2(Math.sin(d), Math.cos(d));
     a.a += clamp(d, -k, k);
-  }
-  function ph(x, y) {
-    const ix = x | 0, iy = y | 0;
-    if (ix < 0 || iy < 0 || ix >= GW || iy >= GH) return 0;
-    return phFood[iy * GW + ix];
   }
   function steerAngle(a, ang, k) {
     let d = ang - a.a;
     d = Math.atan2(Math.sin(d), Math.cos(d));
     a.a += clamp(d, -k, k);
   }
-  function goHome(a, k) {
-    if ((a.x - NX) ** 2 + (a.y - NY) ** 2 < 9) steerTo(a, NX, NY, k);
-    else steerAngle(a, homeAngle(a), k);
+  function pathAngleF(a, f, tx, ty) {
+    let best = Infinity, ang = Math.atan2(ty - a.y, tx - a.x);
+    for (const [cs, sn, an] of DIRS) {
+      const x = a.x + cs * 2.5, y = a.y + sn * 2.5;
+      if (x < 0 || y < 0 || x >= GW || y >= GH) continue;
+      const i = (y | 0) * GW + (x | 0);
+      if (blocked[i]) continue;
+      const v = f[i] + 0.02 * Math.hypot(x - tx, y - ty);
+      if (v < best) { best = v; ang = an; }
+    }
+    return ang;
+  }
+  function goTo(a, c, k) {          // walk toward mound c along walkable ground
+    const d = COLONY_DEFS[c];
+    if ((a.x - d.x) ** 2 + (a.y - d.y) ** 2 < 9) steerTo(a, d.x, d.y, k);
+    else steerAngle(a, pathAngle(a, c), k);
+  }
+  function fieldFor(x, y) {
+    const key = ((x | 0) >> 1) + ',' + ((y | 0) >> 1);
+    let f = fieldCache.get(key);
+    if (!f) {
+      f = distanceField(clamp(x | 0, 0, GW - 1), clamp(y | 0, 0, GH - 1));
+      fieldCache.set(key, f);
+      if (fieldCache.size > 12) fieldCache.delete(fieldCache.keys().next().value);
+    }
+    return f;
+  }
+  function walkTo(a, x, y, k) {     // walk toward any spot, around the house and other obstacles
+    if ((a.x - x) ** 2 + (a.y - y) ** 2 < 36) steerTo(a, x, y, k);
+    else steerAngle(a, pathAngleF(a, fieldFor(x, y), x, y), k);
   }
   function move(a, spd) {
     const nx = a.x + Math.cos(a.a) * spd, ny = a.y + Math.sin(a.a) * spd;
     if (nx < 1 || ny < 1 || nx >= GW - 1 || ny >= GH - 1 || blocked[(ny | 0) * GW + (nx | 0)]) {
-      a.a += (rnd() < 0.5 ? -1 : 1) * (0.7 + rnd() * 1.4);   // bumped into something: turn away
+      a.a += (rnd() < 0.5 ? -1 : 1) * (0.7 + rnd() * 1.4);
       return;
     }
     a.x = nx; a.y = ny;
   }
-  const dist2 = (a, b) => { const dx = a.x - b.x, dy = a.y - b.y; return dx * dx + dy * dy; };
+  const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+  function phAt(c, x, y) {
+    const ix = x | 0, iy = y | 0;
+    if (ix < 0 || iy < 0 || ix >= GW || iy >= GH) return 0;
+    return ph[c][iy * GW + ix];
+  }
+  function deposit(c, a) {
+    if (!a.carry) return;
+    const T = S.teams[a.t];
+    T.food = Math.min(storage(T), T.food + a.carry); a.carry = 0;
+    if (a.t === 0) Snd.play('food');
+  }
+  const antDmg = a => (isFighter(a) ? (a.major ? 0.06 : 0.03) : 0.015);
 
-  function deposit(s, a) {
-    if (a.carry) { s.food = Math.min(storage(s), s.food + a.carry); a.carry = 0; }
+  function resolveTarget(s, t, team) {
+    if (!t) return null;
+    if (t.type === 'colony') { const M = s.colonies[t.id]; return M.alive && M.team !== team ? { type: 'colony', M } : null; }
+    if (t.type === 'claim') { const M = s.colonies[t.id]; return !M.alive ? { type: 'claim', M } : null; }
+    const k = s.creatures.find(k => k.id === t.id);
+    return k ? { type: 'creature', k } : null;
   }
 
-  function updateSurface(a, s) {
-    const spd = (a.major ? 0.24 : 0.28) * (s.rain ? 0.8 : 1);
-    const dn2 = (a.x - NX) ** 2 + (a.y - NY) ** 2;
+  // soldiers storming an enemy mound fight the garrison, then the brood and stores, then the queen
+  function assault(s, a, M) {
+    M.underAttack = M.assaulted = s.tick;
+    M.atkNow = (M.atkNow || 0) + 1;
+    const TM = s.teams[M.team];
+    TM.knows |= 1 << a.c;
+    // the ants in the tunnels fight back as one pool, split across everyone storming the mound
+    a.hp -= (0.02 + 0.0025 * Math.min(M.insideN, 80)) / Math.max(1, M.atkPrev || 1);
+    a.hitBy = M.team;
+    const dmg = antDmg(a);
+    if (M.insideN > 0) {
+      if (rnd() < dmg / 6) {
+        const i = M.ants.findIndex(x => x.inside);
+        if (i >= 0) { M.ants[i].gone = true; M.ants.splice(i, 1); M.insideN--; s.teams[a.t].kills++; }
+      }
+    } else if (M.brood.length && rnd() < dmg / 2) {
+      M.brood.pop();
+    } else {
+      TM.food = Math.max(0, TM.food - dmg * 0.5);
+      M.queenHp -= dmg * 0.4 * Math.min(1, 0.2 + s.tick / DAY / 50);   // the queen is deep in her chamber, and young mounds are hard to crack
+      M.killer = a.t;
+    }
+    if (a.t === 0 || M.team === 0) fightHits++;
+  }
 
-    // self-defence and soldiering
-    let foe = null, fd = a.role === 'soldier' ? 196 : 1.6;
-    for (const r of s.raiders) { const d = dist2(a, r); if (d < fd) { fd = d; foe = r; } }
-    if (foe && fd < 1.6) {
-      foe.hp -= a.role === 'soldier' ? (a.major ? 0.06 : 0.03) : 0.015;
-      steerTo(a, foe.x, foe.y, 0.5);
+  // where a raider with a player order is headed; null once the order is done
+  function orderGoal(s, a) {
+    const o = a.order;
+    if (o.k === 'move') return { x: o.x, y: o.y, hold: true };
+    if (o.k === 'creature') { const k = s.creatures.find(k => k.id === o.id); return k ? { x: k.x, y: k.y, hunt: k } : null; }
+    const M = s.colonies[o.id];
+    if (o.k === 'colony') {
+      if (M.alive && M.team !== a.t) return { x: M.nx, y: M.ny, assault: M, mound: M.id };
+      return { x: M.nx, y: M.ny, hold: true, mound: M.id };   // empty, or ours now: hold it
+    }
+    if (o.k === 'home') return { x: M.nx, y: M.ny, hold: true, mound: M.id };
+    return null;
+  }
+
+  function patrolNear(a, c, r0, r1) {
+    if (!a.hasP || (a.x - a.px) ** 2 + (a.y - a.py) ** 2 < 2) {
+      for (let k = 0; k < 10; k++) {
+        const ang = rnd() * TAU, d = r0 + rnd() * (r1 - r0);
+        a.px = c.nx + Math.cos(ang) * d; a.py = c.ny + Math.sin(ang) * d;
+        if (isOpen(a.px, a.py)) break;
+      }
+      a.hasP = true;
+    }
+    steerTo(a, a.px, a.py, 0.15);
+  }
+
+  function updateSurface(a, c, s) {
+    const spd = (a.major ? 0.24 : 0.28) * (s.rain ? 0.8 : 1);
+    const dn2 = (a.x - c.nx) ** 2 + (a.y - c.ny) ** 2;
+    const fighter = isFighter(a);
+    const T = s.teams[a.t];
+
+    // fight any enemy ant within reach; soldiers also look farther for one
+    const foe = nearestAnt(a.x, a.y, fighter ? 14 : 1.6, a.t);
+    if (foe && foe.d2 < 1.7) {
+      foe.o.hp -= antDmg(a); foe.o.hitBy = a.t;
+      if (a.t === 0 || foe.o.t === 0) fightHits++;
+      steerTo(a, foe.o.x, foe.o.y, 0.5);
+      return;
+    }
+    // creatures
+    let cr = null, cd = fighter ? 400 : 30;
+    for (const k of s.creatures) { const d = dist2(a, k); if (d < cd) { cd = d; cr = k; } }
+    if (cr && fighter) {
+      const reach = CREATURES[cr.type].size + 1.2;
+      if (cd < reach * reach) {
+        cr.hp -= antDmg(a); cr.hitBy = a.t;
+        if (a.t === 0) fightHits++;
+        steerTo(a, cr.x, cr.y, 0.5);
+        return;
+      }
+    }
+    if (cr && !fighter && a.state !== 'enter') {
+      // foragers can't fight a creature: run, and raise the alarm for the raiders
+      T.alarm = { x: cr.x, y: cr.y, t: DAY * 0.6, id: cr.id };
+      if (a.t === 0 && !cr.warned) { cr.warned = true; log(`Foragers ran into a ${CREATURES[cr.type].name} ${whereIs(cr.x, cr.y)}! Raiders are answering the alarm.`, 'bad'); }
+      steerAngle(a, Math.atan2(a.y - cr.y, a.x - cr.x), 0.7);
+      move(a, spd * 1.15);
       return;
     }
 
     if (a.state === 'enter' || (s.rain && a.role === 'forage')) {
-      goHome(a, 0.35); a.a += (rnd() - 0.5) * 0.2; move(a, spd);
+      goTo(a, c.id, 0.35); a.a += (rnd() - 0.5) * 0.2; move(a, spd);
       if (dn2 < 2.2) {
-        deposit(s, a); a.inside = true;
+        deposit(c, a); a.inside = true;
         if (a.state !== 'enter') a.shelter = true;
         a.state = 'search';
       }
       return;
     }
 
-    if (a.role === 'soldier') {
-      if (foe) steerTo(a, foe.x, foe.y, 0.4);
-      else if (s.rally) {
-        if ((a.x - s.rally.x) ** 2 + (a.y - s.rally.y) ** 2 > 9) steerTo(a, s.rally.x, s.rally.y, 0.3);
-        a.a += (rnd() - 0.5) * 0.6;
-      } else {
-        if (!a.hasP || (a.x - a.px) ** 2 + (a.y - a.py) ** 2 < 2) {
-          for (let k = 0; k < 10; k++) {
-            const ang = rnd() * TAU, d = 5 + rnd() * 14;
-            a.px = NX + Math.cos(ang) * d; a.py = NY + Math.sin(ang) * d;
-            if (isOpen(a.px, a.py)) break;
-          }
-          a.hasP = true;
-        }
-        steerTo(a, a.px, a.py, 0.15); a.a += (rnd() - 0.5) * 0.3;
-      }
+    // defenders never leave their own mound
+    if (a.role === 'defend') {
+      const R = 22;
+      if (foe && (foe.o.x - c.nx) ** 2 + (foe.o.y - c.ny) ** 2 < R * R) steerTo(a, foe.o.x, foe.o.y, 0.4);
+      else if (cr && (cr.x - c.nx) ** 2 + (cr.y - c.ny) ** 2 < R * R) steerTo(a, cr.x, cr.y, 0.4);
+      else if (dn2 > 15 * 15) goTo(a, c.id, 0.35);
+      else patrolNear(a, c, 3, 11);
+      a.a += (rnd() - 0.5) * 0.3;
       move(a, spd);
       return;
     }
 
-    // forager
-    if (a.state === 'return') {
-      goHome(a, 0.2); a.a += (rnd() - 0.5) * 0.25; move(a, spd);
-      const ix = a.x | 0, iy = a.y | 0, i = iy * GW + ix;
-      if (i >= 0 && i < phFood.length) phFood[i] = Math.min(1, phFood[i] + 0.35 * a.trail);
-      a.trail *= 0.998;
-      if (dn2 < 2.2) { deposit(s, a); a.state = 'search'; a.a += Math.PI + (rnd() - 0.5); }
+    if (a.role === 'raid') {
+      // orders you gave come first
+      if (a.order) {
+        const g = orderGoal(s, a);
+        if (!g) a.order = null;
+        else {
+          const d2 = (a.x - g.x) ** 2 + (a.y - g.y) ** 2;
+          if (g.assault && d2 < 6) { assault(s, a, g.assault); return; }
+          if (foe && (g.hold ? (foe.o.x - g.x) ** 2 + (foe.o.y - g.y) ** 2 < 144 : foe.d2 < 25)) steerTo(a, foe.o.x, foe.o.y, 0.4);
+          else if (g.hunt) steerTo(a, g.x, g.y, 0.3);
+          else if (g.hold && d2 < 12) { if (d2 > 5) steerTo(a, g.x, g.y, 0.25); a.a += (rnd() - 0.5) * 0.6; }
+          else if (g.mound !== undefined) goTo(a, g.mound, 0.3);
+          else walkTo(a, g.x, g.y, 0.3);
+          a.a += (rnd() - 0.5) * 0.3;
+          move(a, spd);
+          return;
+        }
+      }
+      const t = resolveTarget(s, T.target, a.t);
+      const defending = c.alive && s.tick - c.underAttack < 300;
+      if (foe) steerTo(a, foe.o.x, foe.o.y, 0.4);
+      else if (defending && dn2 > 25) goTo(a, c.id, 0.35);
+      else if (t && t.type === 'colony') {
+        const M = t.M;
+        if ((a.x - M.nx) ** 2 + (a.y - M.ny) ** 2 < 6) { assault(s, a, M); return; }
+        goTo(a, M.id, 0.3);
+      } else if (t && t.type === 'claim') {
+        const M = t.M;
+        if ((a.x - M.nx) ** 2 + (a.y - M.ny) ** 2 > 16) goTo(a, M.id, 0.3);
+        else a.a += (rnd() - 0.5) * 0.6;
+      } else if (t && t.type === 'creature') steerTo(a, t.k.x, t.k.y, 0.3);
+      else if (cr) steerTo(a, cr.x, cr.y, 0.4);
+      else if (T.alarm && homeAt(c.id, T.alarm.x, T.alarm.y) < 260) {
+        steerTo(a, T.alarm.x, T.alarm.y, 0.3);
+      } else {
+        if (a.scout === undefined) a.scout = rnd() < 0.3;
+        if (a.scout) {
+          // scouts head for the nearest dark patch of the yard their colony hasn't seen
+          if (!a.hasP || (a.x - a.px) ** 2 + (a.y - a.py) ** 2 < 9 || --a.pt <= 0 || explored(a.t, a.px, a.py)) {
+            let best = null, bd = 1e9;
+            for (let k = 0; k < 16; k++) {
+              const x = 4 + rnd() * (GW - 8), y = 4 + rnd() * (GH - 8);
+              if (!isOpen(x, y) || explored(a.t, x, y)) continue;
+              const d = Math.hypot(x - a.x, y - a.y) * (0.6 + rnd() * 0.8);
+              if (d < bd) { bd = d; best = [x, y]; }
+            }
+            if (best) { a.px = best[0]; a.py = best[1]; } else { a.px = c.nx; a.py = c.ny; }
+            a.hasP = true; a.pt = 1400;
+          }
+          steerTo(a, a.px, a.py, 0.18);
+        } else patrolNear(a, c, 5, 19);
+      }
+      a.a += (rnd() - 0.5) * 0.3;
+      move(a, spd);
       return;
     }
 
-    // searching
+    // forager returning with food
+    const P = ph[c.id];
+    if (a.state === 'return') {
+      goTo(a, c.id, 0.2); a.a += (rnd() - 0.5) * 0.25; move(a, spd);
+      const i = (a.y | 0) * GW + (a.x | 0);
+      P[i] = Math.min(1, P[i] + 0.35 * a.trail);
+      a.trail *= 0.998;
+      if (dn2 < 2.2) { deposit(c, a); a.state = 'search'; a.a += Math.PI + (rnd() - 0.5); }
+      return;
+    }
+
+    // forager searching
     let best = null, bd = 81;
     for (const f of s.foods) { const d = dist2(a, f); if (d < bd) { bd = d; best = f; } }
     if (best) {
       const r = foodR(best) + 0.5;
       if (bd < r * r) {
-        if (!best.found) { best.found = true; log(`Scouts found ${FOOD_KINDS[best.kind].name} ${best.where}.`); }
+        if (!(best.found & (1 << a.t)) && a.t === 0) log(`Scouts found ${FOOD_KINDS[best.kind].name} ${best.where}.`);
+        best.found |= 1 << a.t;
         const take = Math.min(best.amount, a.major ? 3 : 2);
         best.amount -= take; a.carry = take; a.lost = 0; a.trail = 1; a.state = 'return'; a.a += Math.PI;
         return;
@@ -615,150 +1195,411 @@ input[type=range] { width: 100%; accent-color: var(--clay); }
       steerTo(a, best.x, best.y, 0.25);
     } else {
       const sd = 3.5, sa = 0.55;
-      const l = ph(a.x + Math.cos(a.a - sa) * sd, a.y + Math.sin(a.a - sa) * sd);
-      const c = ph(a.x + Math.cos(a.a) * sd, a.y + Math.sin(a.a) * sd);
-      const r = ph(a.x + Math.cos(a.a + sa) * sd, a.y + Math.sin(a.a + sa) * sd);
-      const onTrail = Math.max(l, c, r) > 0.01;
+      const l = phAt(c.id, a.x + Math.cos(a.a - sa) * sd, a.y + Math.sin(a.a - sa) * sd);
+      const m = phAt(c.id, a.x + Math.cos(a.a) * sd, a.y + Math.sin(a.a) * sd);
+      const r = phAt(c.id, a.x + Math.cos(a.a + sa) * sd, a.y + Math.sin(a.a + sa) * sd);
+      const onTrail = Math.max(l, m, r) > 0.01;
       if (onTrail) {
-        if (l > c && l > r) a.a -= 0.2;
-        else if (r > c && r > l) a.a += 0.2;
+        if (l > m && l > r) a.a -= 0.2;
+        else if (r > m && r > l) a.a += 0.2;
       }
       // the longer a scout goes without finding food, the farther it ranges
       a.lost = (a.lost || 0) + 1;
-      const range = Math.min(maxHome, 30 + a.lost * 0.025);
-      if (!onTrail && homeAt(a.x, a.y) > range) goHome(a, 0.12);
+      const range = Math.min(maxHome[c.id], 30 + a.lost * 0.025);
+      if (!onTrail && homeAt(c.id, a.x, a.y) > range) goTo(a, c.id, 0.12);
     }
     a.a += (rnd() - 0.5) * ((a.lost || 0) > 400 ? 0.22 : 0.35);
     move(a, spd);
   }
 
+  // ---------- creatures ----------
+  function creatureKill(s, k, o) {
+    s.teams[0].lost++;
+    k.lastKill = s.tick;
+    let m = s.marks.find(m => (m.x - o.x) ** 2 + (m.y - o.y) ** 2 < 49);
+    if (m) { m.n++; m.t = DAY / 2; m.x = (m.x + o.x) / 2; m.y = (m.y + o.y) / 2; }
+    else s.marks.push({ x: o.x, y: o.y, n: 1, t: DAY / 2, born: s.tick });
+    let n = s.news.find(n => n.id === k.id);
+    if (!n) { n = { id: k.id, type: k.type, n: 0, at: s.tick, x: o.x, y: o.y }; s.news.push(n); }
+    n.n++; n.x = o.x; n.y = o.y;
+    Snd.play('death');
+  }
+  function updateCreatures(s) {
+    for (let i = s.creatures.length - 1; i >= 0; i--) {
+      const k = s.creatures[i], D = CREATURES[k.type];
+      k.t++;
+      if (k.hp <= 0) {
+        s.creatures.splice(i, 1);
+        const prize = s.foods.find(f => f.id === k.prizeId);
+        if (prize) prize.guarded = false;
+        addFood(s, k.x, k.y, D.body, 'carcass', 'where it fell');
+        const by = typeof k.hitBy === 'number' && k.hitBy >= 0 ? k.hitBy : -1;
+        if (k.seen || by === 0) log(by >= 0 ? `${TeamName(by)} killed the ${D.name}. Its food is up for grabs.` : `The ${D.name} died.`, by === 0 ? 'alert' : '');
+        if (by === 0) Snd.play('slain');
+        for (const T of s.teams) if (T.target && T.target.type === 'creature' && T.target.id === k.id) T.target = null;
+        continue;
+      }
+      const near = nearestAnt(k.x, k.y, D.chase, -1);
+      const hd = Math.hypot(k.x - k.hx, k.y - k.hy);
+      if (near && near.d2 < (D.reach + D.size * 0.5) ** 2) {
+        const o = near.o;
+        o.hp -= isFighter(o) ? D.dmg * 0.15 : D.dmg;   // soldiers are armored and sting back
+        o.hitBy = 'creature';
+        if (o.hp <= 0 && o.t === 0 && !o.marked) { o.marked = true; creatureKill(s, k, o); }
+        steerTo(k, o.x, o.y, 0.4);
+      } else if (near && hd < D.leash) {
+        steerTo(k, near.o.x, near.o.y, 0.3); move(k, D.chaseSpeed);
+      } else {
+        if (hd > D.leash * 0.5) steerTo(k, k.hx, k.hy, 0.15);
+        k.a += (rnd() - 0.5) * 0.4;
+        move(k, D.speed);
+      }
+    }
+  }
+
+  // ---------- computer colonies ----------
+  function aiThink(T, s) {
+    const mine = s.colonies.filter(c => c.alive && c.team === T.id);
+    if (!mine.length) return;
+    let N = 0, raid = 0;
+    for (const c of mine) { N += c.ants.length; raid += c.raiders; }
+    const day = s.tick / DAY, ai = COLONY_DEFS[T.id].ai;
+    if (ai === 'grower') T.weights = N < 120 ? { ...AI_WEIGHTS.grower } : { forage: 50, dig: 10, nurse: 15, defend: 10, raid: 15 };
+    if (mine.some(c => s.tick - c.underAttack < 400)) { T.target = null; return; }
+    if (T.target) {
+      if (!resolveTarget(s, T.target, T.id) || raid < 4) T.target = null;
+      return;
+    }
+    // move a young queen into an empty mound we know about
+    const empty = s.colonies.find(c => !c.alive && (T.knows & (1 << c.id)) && !(c.claim && c.claim.team !== T.id && c.claim.prog > 0.2));
+    if (empty && mine.length < 2 && raid >= 8 && T.food >= CLAIM_COST && rnd() < 0.5) { T.target = { type: 'claim', id: empty.id }; return; }
+    const rivals = s.colonies.filter(o => o.alive && o.team !== T.id && (T.knows & (1 << o.id)));
+    const cr = s.creatures.find(k => explored(T.id, k.x, k.y) && mine.some(c => homeAt(c.id, k.x, k.y) < 220));
+    if (cr && raid >= (cr.type === 'centipede' ? 25 : 8) && rnd() < 0.5) { T.target = { type: 'creature', id: cr.id }; return; }
+    if (!rivals.length) return;
+    const strength = o => o.ants.length + o.insideN + o.queenHp * 0.3;
+    const dist = o => Math.min(...mine.map(c => homeAt(c.id, o.nx, o.ny)));
+    const weakest = () => rivals.reduce((a, b) => (strength(b) < strength(a) ? b : a));
+    const nearest = () => rivals.reduce((a, b) => (dist(b) < dist(a) ? b : a));
+    let pick = null;
+    if (ai === 'raider' && day >= 15 && raid >= 22) pick = nearest();
+    else if (ai === 'grower' && N >= 120 && raid >= 25) pick = weakest();
+    else if (ai === 'opportunist' && day >= 13 && raid >= 20) {
+      const busy = rivals.find(o => s.tick - o.underAttack < 300);
+      pick = busy || (strength(weakest()) < N * 0.8 ? weakest() : null);
+    }
+    // only march on a mound the army can plausibly take
+    if (pick && raid < (pick.defenders + pick.raiders * 0.5 + pick.insideN * 0.5) * Math.max(0.55, 1.3 - day / 50)) pick = null;   // bolder as the match drags on
+    if (pick) {
+      T.target = { type: 'colony', id: pick.id };
+      const P = s.teams[0];
+      if (pick.team === 0) {
+        s.warn = { id: pick.id, team: T.id, n: raid, t: s.tick };
+        log(knowsTeam(P, T.id) ? `${TeamName(T.id)} is marching ${raid} raiders on ${moundLabel(pick)}!` : `Scouts report an army of rival ants heading for ${moundLabel(pick)}!`, 'bad');
+        Snd.play('horn');
+      } else if (knowsTeam(P, T.id) && (P.knows & (1 << pick.id))) log(`${TeamName(T.id)} is attacking ${moundLabel(pick)}.`);
+    }
+  }
+
+  // ---------- one mound's turn ----------
+  function colonyStep(c, s) {
+    const T = s.teams[c.team];
+    const cnt = { forage: 0, dig: 0, nurse: 0, defend: 0, raid: 0 };
+    let inside = 0;
+    for (const a of c.ants) { cnt[a.role]++; if (a.inside) inside++; }
+    c.insideN = inside; c.defenders = cnt.defend; c.raiders = cnt.raid;
+    const N = c.ants.length;
+
+    if (c.alive) {
+      if (s.tick % 30 === c.id) {
+        rebalance(c, cnt, T.weights);
+        // how many enemy fighters are close to this mound
+        let n = 0;
+        forEachEnemyNear(c.nx, c.ny, 18, c.team, o => { if (isFighter(o)) n++; });
+        c.threat = n;
+      }
+      // workers inside pour out and sting anything that sets foot on the mound
+      if (inside) {
+        // the mound's sting is one pool too, shared among the enemies on it
+        const hit = [];
+        forEachEnemyNear(c.nx, c.ny, 7, c.team, o => hit.push(o));
+        if (hit.length) {
+          const sting = (0.01 + 0.0015 * Math.min(inside, 60)) / hit.length;
+          for (const o of hit) { o.hp -= Math.min(sting, 0.05); o.hitBy = c.team; }
+          c.underAttack = s.tick;
+        }
+      }
+
+      if (cnt.dig && c.rooms < MAXROOMS) {
+        c.dig += cnt.dig * 0.004 * (s.rain ? 0.5 : 1);
+        if (c.dig >= digNeed(c)) {
+          c.dig -= digNeed(c); c.rooms++; addChamber(c);
+          if (c.team === 0) {
+            log(c.rooms === MAXROOMS ? `Chamber ${c.rooms} is open${isHome(c) ? '' : ' at your outpost'}. That nest is as big as it gets.` : `Diggers opened chamber ${c.rooms}${isHome(c) ? '' : ' at your outpost'}.`);
+            Snd.play('dig');
+          }
+        }
+      }
+      if (c.queenHp > 0 && s.tick % 80 === 0 && c.brood.length < broodCap(c) && T.food >= 1 && N + c.brood.length < housing(c)) {
+        T.food -= 1; c.brood.push({ t: 0 });
+      }
+      const w = T.weights;
+      const dev = 0.6 + 0.8 * Math.min(1, cnt.nurse / Math.max(1, c.brood.length / 3));
+      const majorChance = 0.06 + 0.25 * ((w.defend + w.raid) / Math.max(1, ROLES.reduce((t, r) => t + w[r], 0)));
+      for (let i = c.brood.length - 1; i >= 0; i--) {
+        const b = c.brood[i];
+        b.t += dev;
+        if (b.t >= DAY && b.t < DAY * 2.5) {
+          if (T.food > 0) T.food -= 0.0006;
+          else if (rnd() < 1 / 900) { c.brood.splice(i, 1); continue; }
+        }
+        if (b.t >= DAY * 3.5) { c.brood.splice(i, 1); c.ants.push(makeAnt(c, rnd() < majorChance)); }
+      }
+      T.food -= N * 0.00026;
+      if (T.food <= 0) { T.food = 0; c.queenHp -= 0.008; }
+      else if (T.food > 3) c.queenHp = Math.min(100, c.queenHp + 0.004);
+      if (c.team === 0) {
+        if (c.queenHp < 50 && !c.qWarn) {
+          c.qWarn = true;
+          log(`The queen at ${moundLabel(c)} is badly hurt!`, 'bad');
+          Snd.play('queen');
+        } else if (c.queenHp > 75) c.qWarn = false;
+      }
+    }
+
+    const starving = T.food <= 0;
+    for (let i = c.ants.length - 1; i >= 0; i--) {
+      const a = c.ants[i];
+      a.age++;
+      if (a.age > a.life || a.hp <= 0 || (starving && rnd() < 0.00015)) {
+        if (a.hp <= 0 && typeof a.hitBy === 'number' && a.hitBy >= 0 && a.hitBy !== a.t) {
+          const K = s.teams[a.hitBy];
+          K.kills++; K.food = Math.min(storage(K), K.food + 0.5);
+        }
+        a.gone = true;
+        c.ants.splice(i, 1);
+        continue;
+      }
+      if (a.inside) {
+        if (a.shelter && !s.rain) { a.shelter = false; a.inside = false; a.x = c.nx; a.y = c.ny; a.a = rnd() * TAU; }
+        continue;
+      }
+      updateSurface(a, c, s);
+    }
+    // raiders you sent to another of your mounds now live there
+    for (let i = c.ants.length - 1; i >= 0; i--) {
+      const a = c.ants[i];
+      if (a.moveTo === undefined) continue;
+      const M = s.colonies[a.moveTo];
+      delete a.moveTo;
+      if (M === c || !M.alive || M.team !== a.t) continue;
+      c.ants.splice(i, 1); a.c = M.id; M.ants.push(a);
+    }
+
+    if (c.alive && c.queenHp <= 0) eliminateMound(c, s);
+  }
+
+  function eliminateMound(c, s) {
+    const old = s.teams[c.team], K = c.killer >= 0 && c.killer !== c.team ? s.teams[c.killer] : null;
+    const label = moundLabel(c), wasMine = c.team === 0;
+    c.alive = false; c.queenHp = 0; c.brood = []; c.qWarn = false; c.claim = null; c.threat = 0;
+    const rest = s.colonies.filter(o => o.alive && o.team === old.id);
+    if (rest.length) {
+      // survivors flee to the colony's nearest other mound
+      const M = rest.reduce((a, b) => (homeAt(c.id, b.nx, b.ny) < homeAt(c.id, a.nx, a.ny) ? b : a));
+      for (const a of c.ants) {
+        a.c = M.id; a.order = null; delete a.moveTo;
+        if (a.inside) { a.inside = false; a.x = c.nx; a.y = c.ny; a.state = isFighter(a) || a.role === 'forage' ? 'search' : 'enter'; }
+        M.ants.push(a);
+      }
+      c.ants = [];
+    } else {
+      for (const a of c.ants) a.life = Math.min(a.life, a.age + (rnd() * DAY) | 0);
+    }
+    for (const T of s.teams) {
+      if (T.target && T.target.type === 'colony' && T.target.id === c.id) T.target = T === K ? { type: 'claim', id: c.id } : null;
+    }
+    // the winners carry off what they can
+    if (K) {
+      const take = rest.length ? old.food * 0.3 : old.food;
+      old.food -= take; K.food = Math.min(storage(K), K.food + take);
+      if (K.id === 0 && take >= 1) log(`Your raiders carried off ${Math.round(take)} food from the ruins.`, 'alert');
+    }
+    const P = s.teams[0];
+    if (wasMine) {
+      log(`${label[0].toUpperCase() + label.slice(1)} has fallen${K && knowsTeam(P, K.id) ? ` to ${teamName(K.id)}` : ''}.`, 'bad');
+      Snd.play('lose');
+    } else if (P.knows & (1 << c.id)) {
+      log(`${label[0].toUpperCase() + label.slice(1)} has fallen${K ? ` to ${teamName(K.id)}` : ''}. Its mound stands empty.`, K && K.id === 0 ? 'alert' : '');
+      if (K && K.id === 0) Snd.play('fanfare');
+    }
+    if (!rest.length) eliminateTeam(old, s, K);
+  }
+
+  function eliminateTeam(T, s, K) {
+    T.alive = false; T.target = null;
+    const day = Math.floor(s.tick / DAY) + 1;
+    if (T.id === 0) {
+      log('Your last queen has died.', 'bad');
+      const place = s.teams.filter(o => o.alive).length + 1;
+      s.over = 'lost';
+      Snd.play('lose');
+      showOverlay('Your last queen has died',
+        `Your colony fell on day ${day}${K ? ` to ${teamName(K.id)}` : ''}, finishing in place ${place} of 4. It peaked at ${T.peak} workers.`,
+        [{ label: 'Start a new match', fn: restart }]);
+      return;
+    }
+    const P = s.teams[0];
+    log(knowsTeam(P, T.id) ? `${TeamName(T.id)} is wiped out${K && knowsTeam(P, K.id) ? ` by ${teamName(K.id)}` : ''}.` : 'A rival colony you never found has been wiped out.', K && K.id === 0 ? 'alert' : '');
+    if (s.teams.filter(o => o.alive).length === 1 && P.alive) {
+      s.over = 'won';
+      log('Every rival queen is dead. The yard is yours.', 'alert');
+      Snd.play('win');
+      let n = 0; for (const c of s.colonies) if (c.team === 0) n += c.ants.length;
+      showOverlay('The yard is yours',
+        `You wiped out every rival colony by day ${day}, with ${n} workers left and ${P.kills} enemy ants killed.`,
+        [{ label: 'Start a new match', fn: restart }]);
+    }
+  }
+
+  // raiders holding an empty mound let a young queen move in
+  function claimStep(s) {
+    for (const c of s.colonies) {
+      if (c.alive) continue;
+      let who = -1, mixed = false;
+      forEachEnemyNear(c.nx, c.ny, 8, -1, o => {
+        if (!isFighter(o) || o.c === c.id || !s.teams[o.t].alive) return;
+        if (who < 0) who = o.t; else if (o.t !== who) mixed = true;
+      });
+      if (who < 0 || mixed) { if (c.claim) { c.claim.prog -= 10 / DAY; if (c.claim.prog <= 0) c.claim = null; } continue; }
+      if (!c.claim || c.claim.team !== who) {
+        c.claim = { team: who, prog: 0 };
+        if (who === 0) log(`Your raiders are holding the empty mound ${whereIs(c.nx, c.ny)}. Keep them there for a day and a young queen will move in.`, 'alert');
+      }
+      const T = s.teams[who];
+      if (c.claim.prog < 1) c.claim.prog = Math.min(1, c.claim.prog + 10 / DAY);
+      else if (T.food >= CLAIM_COST) capture(c, T, s);
+      else if (who === 0 && !c.claim.poor) { c.claim.poor = true; log(`A young queen is ready to move in, but it takes ${CLAIM_COST} food. Bring more food home.`, 'bad'); }
+    }
+  }
+
+  function capture(c, T, s) {
+    T.food -= CLAIM_COST;
+    for (const a of c.ants) a.gone = true;
+    c.ants = [];
+    c.team = T.id; c.alive = true; c.queenHp = 100; c.killer = -1; c.qWarn = false;
+    c.rooms = Math.max(1, Math.ceil(c.rooms / 2)); c.chambers = c.chambers.slice(0, c.rooms);
+    c.dig = 0; c.brood = []; c.underAttack = c.assaulted = -9999; c.claim = null; c.threat = 0;
+    for (let k = 0; k < 6; k++) c.brood.push({ t: rnd() * DAY });
+    ph[c.id].fill(0);
+    T.knows |= 1 << c.id;
+    // the young queen arrives with eggs, and the biggest mound lends a small starter crew (never raiders)
+    const donor = s.colonies.filter(o => o !== c && o.alive && o.team === T.id).sort((a, b) => b.ants.length - a.ants.length)[0];
+    if (donor) {
+      const want = ['defend', 'defend', 'forage', 'forage'];
+      for (let i = donor.ants.length - 1; i >= 0 && want.length; i--) {
+        const a = donor.ants[i];
+        if (a.role === 'raid' || a.order) continue;
+        donor.ants.splice(i, 1); a.c = c.id; delete a.moveTo; c.ants.push(a);
+        if (a.inside) { a.inside = false; a.x = donor.nx; a.y = donor.ny; }
+        a.role = ''; setRole(a, want.pop(), c); a.carry = 0; a.state = 'search'; a.hasP = false;
+      }
+    }
+    // raiders standing on it switch to guarding it
+    for (const M of s.colonies) for (const a of M.ants) {
+      if (a.t === T.id && a.role === 'raid' && !a.inside && (a.x - c.nx) ** 2 + (a.y - c.ny) ** 2 < 400 && (!a.order || a.order.id === c.id)) {
+        if (T.id === 0) { a.order = { k: 'home', id: c.id, uid: -1 - c.id }; }
+      }
+    }
+    if (T.target && T.target.type === 'claim' && T.target.id === c.id) T.target = null;
+    const P = s.teams[0];
+    if (T.id === 0) {
+      log(`A young queen moved into your new outpost ${whereIs(c.nx, c.ny)}! Your raiders are holding it. Press R to release them.`, 'alert');
+      Snd.play('queenIn');
+      toast(`A young queen moved into your new outpost ${whereIs(c.nx, c.ny)}.`, c.nx, c.ny, 'good');
+    } else if (P.knows & (1 << c.id)) log(`${TeamName(T.id)} moved a young queen into the empty mound ${whereIs(c.nx, c.ny)}.`, 'bad');
+  }
+
+  // ---------- the whole yard's turn ----------
   function step() {
     const s = S;
     if (s.over) return;
     s.tick++;
     const day = s.tick / DAY;
+    buildHash(s);
 
-    const cnt = { forage: 0, dig: 0, nurse: 0, soldier: 0 };
-    let majors = 0;
-    for (const a of s.ants) { cnt[a.role]++; if (a.major) majors++; }
-    const N = s.ants.length;
-
-    // pheromone evaporation
     if (s.tick % 4 === 0) {
       const ev = s.rain ? 0.885 : 0.986;
-      for (let i = 0; i < phFood.length; i++) phFood[i] *= ev;
+      for (const c of s.colonies) {
+        if (!c.alive && !c.ants.length) continue;
+        const P = ph[c.id];
+        for (let i = 0; i < P.length; i++) P[i] *= ev;
+      }
     }
-
-    // weather and events
     if (s.rain > 0) {
       s.rain--;
       if (s.rain === 0) log('The rain has passed. Foragers head back out.');
     } else if (s.tick % DAY === 0 && day >= 3 && rnd() < 0.22) {
       s.rain = (DAY * 0.5) | 0;
-      log('Rain! Trails wash away and foragers shelter in the mound.', 'alert');
+      log('Rain! Trails wash away and foragers shelter in their mounds.', 'alert');
     }
-    if (s.tick >= s.nextRaid) { spawnRaid(s, day); s.nextRaid = s.tick + DAY * (2.5 + rnd() * 2.5) | 0; }
-    // food turns up at random times; the gaps can be long, so the yard can run dry
+
+    let total = 0;
+    for (const c of s.colonies) total += c.ants.length;
     if (s.tick >= s.nextFood) {
-      if (s.foods.length < 14) spawnFood(s);
-      const mean = DAY * 0.32 / (1 + N / 150);
-      s.nextFood = s.tick + Math.max(60, Math.round(-Math.log(1 - rnd()) * mean));
+      if (s.foods.length < 22) spawnFood(s);
+      const mean = DAY * 0.2 / (1 + total / 400);
+      s.nextFood = s.tick + Math.max(40, Math.round(-Math.log(1 - rnd()) * mean));
     }
-    // piles nobody is harvesting get eaten by other creatures or dry out
+    if (s.tick >= s.nextCreature) {
+      if (s.creatures.length < 2) spawnCreature(s);
+      s.nextCreature = s.tick + DAY * (2 + rnd() * 2) | 0;
+    }
     for (let i = s.foods.length - 1; i >= 0; i--) {
       const f = s.foods[i];
-      if (!f.found && f.life !== undefined) f.life--;
+      if (!f.found && !f.guarded) f.life--;
       if (f.amount <= 0.01 || f.life <= 0) s.foods.splice(i, 1);
     }
-    if (s.rally && --s.rally.t <= 0) s.rally = null;
 
-    if (s.tick % 30 === 0) rebalance(s, cnt);
-
-    // digging
-    if (cnt.dig && s.rooms < MAXROOMS) {
-      s.dig += cnt.dig * 0.004 * (s.rain ? 0.5 : 1);
-      if (s.dig >= digNeed(s)) {
-        s.dig -= digNeed(s); s.rooms++; addChamber(s);
-        log(s.rooms === MAXROOMS ? `Chamber ${s.rooms} is open. The nest is as big as it gets.` : `Diggers opened chamber ${s.rooms}.`);
-      }
+    for (const T of s.teams) {
+      if (!T.alive) continue;
+      if (COLONY_DEFS[T.id].ai && s.tick % 300 === T.id * 7) aiThink(T, s);
+      if (T.alarm && --T.alarm.t <= 0) T.alarm = null;
     }
+    for (const c of s.colonies) { c.atkPrev = c.atkNow || 0; c.atkNow = 0; }
+    for (const c of s.colonies) colonyStep(c, s);
+    if (s.over) return;
+    updateCreatures(s);
+    if (s.tick % 10 === 0) claimStep(s);
+    if (s.tick % 8 === 0) explore(s);
 
-    // queen lays
-    if (s.queenHp > 0 && s.tick % 80 === 0 && s.brood.length < broodCap(s) && s.food >= 1 && N + s.brood.length < housing(s)) {
-      s.food -= 1; s.brood.push({ t: 0 });
+    // red X marks where creatures killed your ants fade after half a day
+    for (let i = s.marks.length - 1; i >= 0; i--) if (--s.marks[i].t <= 0) s.marks.splice(i, 1);
+    // tell you about creature kills, a few at a time
+    for (let i = s.news.length - 1; i >= 0; i--) {
+      const n = s.news[i];
+      if (s.tick - n.at < 150) continue;
+      s.news.splice(i, 1);
+      const msg = `A ${CREATURES[n.type].name} killed ${n.n === 1 ? 'one of your ants' : `${n.n} of your ants`} ${whereIs(n.x, n.y)}.`;
+      log(msg, 'bad');
+      toast(msg, n.x, n.y, 'bad');
     }
+    if (s.warn && (s.tick - s.warn.t > DAY * 2 || !s.teams[s.warn.team].target || s.teams[s.warn.team].target.id !== s.warn.id || !s.colonies[s.warn.id].alive || s.colonies[s.warn.id].team !== 0)) s.warn = null;
 
-    // brood development
-    const dev = 0.6 + 0.8 * Math.min(1, cnt.nurse / Math.max(1, s.brood.length / 3));
-    const majorChance = 0.06 + 0.25 * (s.weights.soldier / Math.max(1, ROLES.reduce((t, r) => t + s.weights[r], 0)));
-    for (let i = s.brood.length - 1; i >= 0; i--) {
-      const b = s.brood[i];
-      b.t += dev;
-      if (b.t >= DAY && b.t < DAY * 2.5) {
-        if (s.food > 0) s.food -= 0.0006;
-        else if (rnd() < 1 / 900) { s.brood.splice(i, 1); continue; }
-      }
-      if (b.t >= DAY * 3.5) {
-        s.brood.splice(i, 1);
-        s.ants.push(makeAnt(rnd() < majorChance));
-      }
-    }
-
-    // upkeep and starvation
-    s.food -= N * 0.00026;
-    if (s.food <= 0) {
-      s.food = 0;
-      s.queenHp -= 0.008;
-      if (s.tick % DAY === 0) log('The stores are empty. Workers and queen are starving.', 'bad');
-    } else if (s.food > 3) s.queenHp = Math.min(100, s.queenHp + 0.004);
-
-    // ants
-    const starving = s.food <= 0;
-    for (let i = s.ants.length - 1; i >= 0; i--) {
-      const a = s.ants[i];
-      a.age++;
-      if (a.age > a.life || a.hp <= 0 || (starving && rnd() < 0.00015)) { s.ants.splice(i, 1); continue; }
-      if (a.inside) {
-        if (a.shelter && !s.rain) { a.shelter = false; a.inside = false; a.x = NX; a.y = NY; a.a = rnd() * TAU; }
-        continue;
-      }
-      updateSurface(a, s);
-    }
-
-    // raiders
-    const defenders = cnt.dig + cnt.nurse;
-    for (let i = s.raiders.length - 1; i >= 0; i--) {
-      const r = s.raiders[i];
-      if (r.hp <= 0) {
-        s.raiders.splice(i, 1);
-        s.food = Math.min(storage(s), s.food + 1);
-        continue;
-      }
-      let tgt = null, td = 1.6;
-      for (const a of s.ants) { if (a.inside) continue; const d = dist2(a, r); if (d < td) { td = d; tgt = a; } }
-      if (tgt) { tgt.hp -= 0.02; continue; }
-      goHome(r, 0.2); r.a += (rnd() - 0.5) * 0.4; move(r, 0.17);
-      if ((r.x - NX) ** 2 + (r.y - NY) ** 2 < 4) {
-        r.hp -= 0.002 + defenders * 0.0005;
-        s.food = Math.max(0, s.food - 0.006);
-        if (s.brood.length && rnd() < 1 / 200) s.brood.pop();
-        if (!s.brood.length && s.food <= 0) s.queenHp -= 0.03;
-      }
-    }
-    if (s.raidActive && !s.raiders.length) { s.raidActive = false; log('The raid is over. Fire ants carry the fallen raiders home as food.'); }
-
-    // milestones, history, end states
+    // your colony's milestones and hunger
+    const P = s.teams[0];
+    let N = 0; for (const c of s.colonies) if (c.team === 0) N += c.ants.length;
     const M = [10, 25, 50, 100, 200, 300, 500, 800];
-    if (s.milestone < M.length && N >= M[s.milestone]) { log(`The colony has ${M[s.milestone]} workers.`); s.milestone++; }
-    s.peak = Math.max(s.peak, N);
-    if (s.tick % (DAY / 4) === 0) { s.hist.push(N); if (s.hist.length > 90) s.hist.shift(); }
-    if (!s.won && N >= 250 && s.rooms >= 8) { s.won = true; log('The colony is mature. Winged queens are ready for a nuptial flight.', 'alert'); }
-    if (s.queenHp <= 0) {
-      s.queenHp = 0; s.over = 'dead';
-      log('The queen has died.', 'bad');
-      showOverlay('The queen has died',
-        `Your colony lasted ${Math.floor(day) + 1} days and peaked at ${s.peak} workers. Without a queen, no new workers are born.`,
-        [{ label: 'Start a new colony', fn: restart }]);
+    if (P.milestone < M.length && N >= M[P.milestone]) { log(`Your colony has ${M[P.milestone]} workers.`); P.milestone++; }
+    if (P.alive && P.food <= 0 && s.tick % DAY === 0) log('The stores are empty. Workers and queens are starving.', 'bad');
+    for (const T of s.teams) {
+      let n = 0; for (const c of s.colonies) if (c.team === T.id) n += c.ants.length;
+      T.peak = Math.max(T.peak, n);
+    }
+
+    if (s.tick % (DAY / 4) === 0) {
+      s.hist.push(s.teams.map(T => { let n = 0; for (const c of s.colonies) for (const a of c.ants) if (a.t === T.id) n++; return n; }));
+      if (s.hist.length > 120) s.hist.shift();
     }
   }
 
@@ -777,7 +1618,7 @@ input[type=range] { width: 100%; accent-color: var(--clay); }
   const phImg = phCtx.createImageData(GW, GH);
   for (let j = 0; j < phImg.data.length; j += 4) { phImg.data[j] = 240; phImg.data[j + 1] = 170; phImg.data[j + 2] = 60; }
 
-  const cam = { x: NX, y: NY + 20, z: 4 };
+  const cam = { x: COLONY_DEFS[0].x, y: COLONY_DEFS[0].y + 20, z: 4 };
   let CW = 800, CH = 500, DPR = 1, MW = 170, MH = 110;
   const minZoom = () => Math.max(CW / GW, CH / GH);
   function clampCam() {
@@ -847,11 +1688,6 @@ input[type=range] { width: 100%; accent-color: var(--clay); }
       const gr = g.createRadialGradient(t.x + 6, t.y + 8, 0, t.x + 6, t.y + 8, t.r * 1.05);
       gr.addColorStop(0, 'rgba(20,28,12,0.5)'); gr.addColorStop(1, 'rgba(20,28,12,0)');
       g.fillStyle = gr; g.beginPath(); g.arc(t.x + 6, t.y + 8, t.r * 1.05, 0, TAU); g.fill();
-    }
-    {
-      const gr = g.createRadialGradient(NX, NY, 0, NX, NY, 22);
-      gr.addColorStop(0, 'rgba(120,88,56,0.9)'); gr.addColorStop(1, 'rgba(120,88,56,0)');
-      g.fillStyle = gr; g.fillRect(NX - 22, NY - 22, 44, 44);
     }
     const greens = ['#5f6d38', '#6e7d42', '#46522a', '#7c8b4c', '#56622f', '#8a9a5b'];
     g.lineCap = 'round'; g.lineWidth = 0.28;
@@ -1030,11 +1866,10 @@ input[type=range] { width: 100%; accent-color: var(--clay); }
   }
 
   function sizeField() {
-    CW = field.parentElement.clientWidth;
-    CH = Math.round(clamp(CW * 0.62, 300, 640));
+    const st = field.parentElement;
+    CW = Math.max(200, st.clientWidth); CH = Math.max(150, st.clientHeight);
     DPR = Math.min(2, window.devicePixelRatio || 1);
     field.width = Math.round(CW * DPR); field.height = Math.round(CH * DPR);
-    field.style.height = CH + 'px';
     clampCam(); sizeMini();
   }
 
@@ -1047,69 +1882,253 @@ input[type=range] { width: 100%; accent-color: var(--clay); }
     ctx.beginPath(); ctx.arc(x + c * 0.34 * L, y + s * 0.34 * L, 0.16 * L, 0, TAU); ctx.fill();
   }
 
+  function drawCreature(ctx, k, time) {
+    const D = CREATURES[k.type], c = Math.cos(k.a), s = Math.sin(k.a), L = D.size;
+    const wig = Math.sin(time / 90 + k.id) * 0.35;
+    ctx.save();
+    ctx.translate(k.x, k.y); ctx.rotate(k.a);
+    ctx.lineCap = 'round';
+    if (k.type === 'spider') {
+      ctx.strokeStyle = '#3a2c20'; ctx.lineWidth = 0.35;
+      for (let i = 0; i < 4; i++) for (const side of [-1, 1]) {
+        const base = -0.4 + i * 0.35, sw = (i % 2 ? wig : -wig) * side;
+        ctx.beginPath(); ctx.moveTo(base, 0);
+        ctx.quadraticCurveTo(base + (1.5 - i) * 0.9, side * L * 0.75, base + (1.6 - i) * 1.3 + sw, side * L * 1.15);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#5a4632'; ctx.beginPath(); ctx.ellipse(-L * 0.45, 0, L * 0.55, L * 0.42, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#8a7356'; ctx.beginPath(); ctx.ellipse(-L * 0.45, 0, L * 0.4, L * 0.1, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#4b3a29'; ctx.beginPath(); ctx.ellipse(L * 0.25, 0, L * 0.32, L * 0.28, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#d8c79c'; ctx.beginPath(); ctx.arc(L * 0.48, -0.25, 0.18, 0, TAU); ctx.arc(L * 0.48, 0.25, 0.18, 0, TAU); ctx.fill();
+    } else if (k.type === 'beetle') {
+      ctx.strokeStyle = '#111216'; ctx.lineWidth = 0.3;
+      for (let i = 0; i < 3; i++) for (const side of [-1, 1]) {
+        const base = -0.6 + i * 0.7, sw = (i % 2 ? wig : -wig) * side * 0.5;
+        ctx.beginPath(); ctx.moveTo(base, 0); ctx.lineTo(base + 0.4 + sw, side * L * 0.9); ctx.stroke();
+      }
+      ctx.fillStyle = '#1d1f26'; ctx.beginPath(); ctx.ellipse(-L * 0.15, 0, L * 0.7, L * 0.48, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(140,160,200,0.35)'; ctx.lineWidth = 0.15;
+      ctx.beginPath(); ctx.moveTo(-L * 0.8, 0); ctx.lineTo(L * 0.45, 0); ctx.stroke();
+      ctx.fillStyle = 'rgba(160,180,220,0.25)'; ctx.beginPath(); ctx.ellipse(-L * 0.3, -L * 0.2, L * 0.3, L * 0.1, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#26282f'; ctx.beginPath(); ctx.ellipse(L * 0.62, 0, L * 0.22, L * 0.25, 0, 0, TAU); ctx.fill();
+    } else {
+      const n = 13, seg = L * 0.32;
+      for (let i = n - 1; i >= 0; i--) {
+        const x = -i * seg, y = Math.sin(time / 120 - i * 0.7) * 0.5 * Math.min(1, i / 3);
+        ctx.strokeStyle = '#c9822f'; ctx.lineWidth = 0.18;
+        ctx.beginPath(); ctx.moveTo(x, y - 1.3); ctx.lineTo(x, y + 1.3); ctx.stroke();
+        ctx.fillStyle = i % 2 ? '#7a2e14' : '#8e3a1a';
+        ctx.beginPath(); ctx.ellipse(x, y, seg * 0.62, 0.62, 0, 0, TAU); ctx.fill();
+      }
+      ctx.strokeStyle = '#c9822f'; ctx.lineWidth = 0.2;
+      ctx.beginPath(); ctx.moveTo(seg * 0.4, -0.3); ctx.lineTo(seg * 1.8, -1.2); ctx.moveTo(seg * 0.4, 0.3); ctx.lineTo(seg * 1.8, 1.2); ctx.stroke();
+    }
+    ctx.restore();
+    if (k.hp < k.maxHp) {
+      const w = 6;
+      ctx.fillStyle = 'rgba(20,13,9,0.8)'; ctx.fillRect(k.x - w / 2, k.y - L - 2.2, w, 0.8);
+      ctx.fillStyle = '#ef6f5b'; ctx.fillRect(k.x - w / 2, k.y - L - 2.2, w * Math.max(0, k.hp / k.maxHp), 0.8);
+    }
+  }
+
+
+  // ---------- selection and orders (shared with drawing) ----------
+  const sel = new Set();          // raiders you have selected
+  let box = null;                 // drag-select rectangle in screen pixels
+  const orderFx = [];             // flashes where you sent raiders
+  function selRaiders() {
+    const out = [];
+    for (const a of sel) {
+      if (a.gone || a.hp <= 0 || a.role !== 'raid' || a.t !== 0) sel.delete(a);
+      else out.push(a);
+    }
+    return out;
+  }
+  const moundKnown = c => (c.alive && c.team === 0) || (S.teams[0].knows & (1 << c.id));
+  const creatureVisible = k => seenNow(k.x, k.y) || (k.lastKill !== undefined && S.tick - k.lastKill < DAY / 2);
+  const moundUnderAttack = c => c.alive && c.team === 0 && (S.tick - c.assaulted < 200 || (c.threat >= 4 && S.tick - c.underAttack < 300));
+
+  function edgeArrow(ctx, wx, wy, col, label, time) {
+    const p = toScreen(wx, wy), m = 30;
+    if (p.x > 0 && p.y > 0 && p.x < CW && p.y < CH) return;
+    const cx = CW / 2, cy = CH / 2, dx = p.x - cx, dy = p.y - cy;
+    const k = Math.min((CW / 2 - m) / Math.abs(dx || 1e-6), (CH / 2 - m) / Math.abs(dy || 1e-6));
+    const x = cx + dx * k, y = cy + dy * k, ang = Math.atan2(dy, dx);
+    const bob = 1 + 0.15 * Math.sin(time / 140);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(bob, bob);
+    ctx.fillStyle = col; ctx.strokeStyle = 'rgba(20,13,9,0.9)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-8, -11); ctx.lineTo(-3, 0); ctx.lineTo(-8, 11); ctx.closePath();
+    ctx.stroke(); ctx.fill(); ctx.restore();
+    if (label) {
+      ctx.font = '700 11px "IBM Plex Mono", ui-monospace, monospace';
+      const w = ctx.measureText(label).width + 8;
+      const lx = clamp(x - Math.cos(ang) * 34, w / 2 + 4, CW - w / 2 - 4), ly = clamp(y - Math.sin(ang) * 26, 12, CH - 12);
+      ctx.fillStyle = 'rgba(20,13,9,0.85)'; ctx.fillRect(lx - w / 2, ly - 8, w, 16);
+      ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, lx, ly + 0.5);
+    }
+  }
+
   function drawField(time, frame) {
-    const s = S, ctx = fctx, z = cam.z;
+    const s = S, ctx = fctx, z = cam.z, P0 = s.teams[0];
+    computeSeen(s);
+    for (const k of s.creatures) if (!k.seen && seenNow(k.x, k.y)) {
+      k.seen = true;
+      const D = CREATURES[k.type], f = s.foods.find(f => f.id === k.prizeId);
+      log(`Scouts spotted a ${D.name}${f ? ` guarding ${FOOD_KINDS[f.kind].name} ${f.where}` : ''}.`, 'alert');
+      Snd.play('spotted');
+    }
     ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (CW / 2 - cam.x * z), DPR * (CH / 2 - cam.y * z));
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(ground, 0, 0, GW, GH);
+    for (const c of s.colonies) {
+      const gr = ctx.createRadialGradient(c.nx, c.ny, 0, c.nx, c.ny, 22);
+      gr.addColorStop(0, 'rgba(120,88,56,0.9)'); gr.addColorStop(1, 'rgba(120,88,56,0)');
+      ctx.fillStyle = gr; ctx.fillRect(c.nx - 22, c.ny - 22, 44, 44);
+    }
 
+    // your scent trails, from every mound you own
     if (frame % 2 === 0) {
-      const d = phImg.data;
-      for (let i = 0, j = 3; i < phFood.length; i++, j += 4) { const v = phFood[i]; d[j] = v > 0.005 ? Math.min(210, v * 320) : 0; }
+      const d = phImg.data, mine = s.colonies.filter(c => c.team === 0 && (c.alive || c.ants.length)).map(c => ph[c.id]);
+      for (let i = 0, j = 3; i < GW * GH; i++, j += 4) {
+        let v = 0;
+        for (const P of mine) if (P[i] > v) v = P[i];
+        d[j] = v > 0.005 ? Math.min(210, v * 320) : 0;
+      }
       phCtx.putImageData(phImg, 0, 0);
     }
     ctx.drawImage(phCan, 0, 0, GW, GH);
 
-    const vx0 = cam.x - CW / 2 / z - 4, vx1 = cam.x + CW / 2 / z + 4, vy0 = cam.y - CH / 2 / z - 4, vy1 = cam.y + CH / 2 / z + 4;
+    const vx0 = cam.x - CW / 2 / z - 8, vx1 = cam.x + CW / 2 / z + 8, vy0 = cam.y - CH / 2 / z - 8, vy1 = cam.y + CH / 2 / z + 8;
     const vis = (x, y) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
+    const flash = 0.5 + 0.5 * Math.sin(time / 110);
 
-    // mound
-    const R = 2.6 + s.rooms * 0.35;
-    const mg = ctx.createRadialGradient(NX - R * 0.25, NY - R * 0.3, 0, NX, NY, R);
-    mg.addColorStop(0, '#b07d50'); mg.addColorStop(0.7, '#7d5636'); mg.addColorStop(1, 'rgba(90,62,38,0)');
-    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(NX, NY, R, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#1a110c'; ctx.beginPath(); ctx.arc(NX, NY, 0.7, 0, TAU); ctx.fill();
+    // mounds
+    for (const c of s.colonies) {
+      if (!moundKnown(c)) continue;
+      const R = 2.6 + c.rooms * 0.35;
+      const mg = ctx.createRadialGradient(c.nx - R * 0.25, c.ny - R * 0.3, 0, c.nx, c.ny, R);
+      mg.addColorStop(0, c.alive ? '#b07d50' : '#8a7a6a'); mg.addColorStop(0.7, c.alive ? '#7d5636' : '#665a4e'); mg.addColorStop(1, 'rgba(90,62,38,0)');
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(c.nx, c.ny, R, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#1a110c'; ctx.beginPath(); ctx.arc(c.nx, c.ny, 0.7, 0, TAU); ctx.fill();
+      ctx.lineWidth = Math.max(0.25, 1.4 / z);
+      if (c.alive) {
+        ctx.strokeStyle = COLONY_DEFS[c.team].head; ctx.globalAlpha = 0.8;
+        ctx.beginPath(); ctx.arc(c.nx, c.ny, R + 0.8, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
+      } else {
+        ctx.strokeStyle = 'rgba(240,229,211,0.35)'; ctx.setLineDash([0.8, 0.8]);
+        ctx.beginPath(); ctx.arc(c.nx, c.ny, R + 0.8, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+      }
+      if (c.claim && c.claim.prog > 0) {
+        ctx.strokeStyle = COLONY_DEFS[c.claim.team].dot; ctx.lineWidth = Math.max(0.5, 2.5 / z);
+        ctx.beginPath(); ctx.arc(c.nx, c.ny, R + 2.2, -Math.PI / 2, -Math.PI / 2 + TAU * c.claim.prog); ctx.stroke();
+      }
+      if (moundUnderAttack(c)) {
+        ctx.strokeStyle = `rgba(255,60,40,${0.4 + 0.6 * flash})`; ctx.lineWidth = Math.max(0.6, 3 / z);
+        ctx.beginPath(); ctx.arc(c.nx, c.ny, R + 4 + flash * 3, 0, TAU); ctx.stroke();
+      }
+    }
 
     // food
     for (const f of s.foods) {
-      if (!vis(f.x, f.y)) continue;
+      if (!vis(f.x, f.y) || !(seenNow(f.x, f.y) || ((f.found & 1) && explored(0, f.x, f.y)))) continue;
       const k = FOOD_KINDS[f.kind], r = foodR(f), rr = seeded(f.seed);
       ctx.fillStyle = 'rgba(0,0,0,0.25)';
       ctx.beginPath(); ctx.ellipse(f.x + 0.25, f.y + 0.35, r, r * 0.8, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = k.rim; ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, TAU); ctx.fill();
       ctx.fillStyle = k.col; ctx.beginPath(); ctx.arc(f.x - r * 0.12, f.y - r * 0.12, r * 0.78, 0, TAU); ctx.fill();
       ctx.fillStyle = k.rim;
-      const dots = Math.min(10, 2 + f.amount / 8 | 0);
+      const dots = Math.min(12, 2 + f.amount / 8 | 0);
       for (let i = 0; i < dots; i++) {
         const an = rr() * TAU, dd = rr() * r * 0.7;
         ctx.beginPath(); ctx.arc(f.x + Math.cos(an) * dd, f.y + Math.sin(an) * dd, 0.18, 0, TAU); ctx.fill();
       }
     }
 
-    // rally marker
-    if (s.rally) {
-      const p = 2.5 + Math.sin(time / 200) * 0.4;
-      ctx.strokeStyle = 'rgba(217,84,43,0.9)'; ctx.lineWidth = Math.max(0.3, 1.5 / z);
-      ctx.beginPath(); ctx.arc(s.rally.x, s.rally.y, p, 0, TAU); ctx.stroke();
-      ctx.beginPath(); ctx.arc(s.rally.x, s.rally.y, 0.5, 0, TAU); ctx.stroke();
+    // alarm ring where foragers met a creature
+    const pulse = Math.sin(time / 200) * 0.4;
+    ctx.lineWidth = Math.max(0.3, 1.5 / z);
+    if (P0.alarm) {
+      ctx.strokeStyle = 'rgba(255,214,90,0.9)';
+      ctx.beginPath(); ctx.arc(P0.alarm.x, P0.alarm.y, 6 + pulse * 2, 0, TAU); ctx.stroke();
+    }
+
+    // where your raiders are headed: one dotted line per order
+    const groups = new Map();
+    for (const c of s.colonies) for (const a of c.ants) {
+      if (a.t !== 0 || !a.order || a.inside) continue;
+      let g = groups.get(a.order.uid);
+      if (!g) { g = { o: a.order, x: 0, y: 0, n: 0, a }; groups.set(a.order.uid, g); }
+      g.x += a.x; g.y += a.y; g.n++;
+    }
+    for (const g of groups.values()) {
+      const goal = orderGoal(s, g.a);
+      if (!goal) continue;
+      const gx = g.x / g.n, gy = g.y / g.n;
+      const col = g.o.k === 'move' || g.o.k === 'home' ? 'rgba(143,208,255,0.85)' : 'rgba(255,90,60,0.9)';
+      ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.25, 1.3 / z); ctx.setLineDash([1.4 * Math.max(1, 3 / z), 1.2 * Math.max(1, 3 / z)]);
+      if ((gx - goal.x) ** 2 + (gy - goal.y) ** 2 > 16) { ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(goal.x, goal.y); ctx.stroke(); }
+      ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(goal.x, goal.y, 2.6 + pulse, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(goal.x - 1.2, goal.y); ctx.lineTo(goal.x + 1.2, goal.y); ctx.moveTo(goal.x, goal.y - 1.2); ctx.lineTo(goal.x, goal.y + 1.2); ctx.stroke();
+    }
+    const now = performance.now();
+    for (let i = orderFx.length - 1; i >= 0; i--) {
+      const f = orderFx[i], age = (now - f.t) / 600;
+      if (age >= 1) { orderFx.splice(i, 1); continue; }
+      ctx.strokeStyle = f.col; ctx.globalAlpha = 1 - age; ctx.lineWidth = Math.max(0.4, 2 / z);
+      ctx.beginPath(); ctx.arc(f.x, f.y, 2 + age * 8, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
     }
 
     // ants
-    for (const a of s.ants) {
-      if (a.inside || !vis(a.x, a.y)) continue;
-      const L = a.major ? 2.1 : 1.6;
-      drawAnt(ctx, a.x, a.y, a.a, L, a.major ? '#b8441f' : '#c9562c', '#5a2a16');
-      if (a.carry) {
-        ctx.fillStyle = '#f3e3b5';
-        ctx.beginPath(); ctx.arc(a.x + Math.cos(a.a) * L * 0.62, a.y + Math.sin(a.a) * L * 0.62, 0.32, 0, TAU); ctx.fill();
+    for (const c of s.colonies) {
+      for (const a of c.ants) {
+        if (a.inside || !vis(a.x, a.y) || (a.t && !seenNow(a.x, a.y))) continue;
+        const d = COLONY_DEFS[a.t], L = a.major ? 2.1 : 1.6;
+        if (a.role === 'defend') {
+          ctx.strokeStyle = 'rgba(240,229,211,0.75)'; ctx.lineWidth = Math.max(0.12, 0.9 / z);
+          ctx.beginPath(); ctx.arc(a.x, a.y, L * 0.62, 0, TAU); ctx.stroke();
+        }
+        if (a.role === 'raid' && a.t === 0) {
+          ctx.fillStyle = '#ff8a3d';
+          ctx.beginPath(); ctx.arc(a.x - Math.cos(a.a) * L * 0.9, a.y - Math.sin(a.a) * L * 0.9, Math.max(0.35, 1.6 / z), 0, TAU); ctx.fill();
+        }
+        if (sel.has(a)) {
+          ctx.strokeStyle = '#9fe870'; ctx.lineWidth = Math.max(0.2, 1.4 / z);
+          ctx.beginPath(); ctx.arc(a.x, a.y, L * 0.85, 0, TAU); ctx.stroke();
+        }
+        drawAnt(ctx, a.x, a.y, a.a, L, a.major ? d.major : d.head, d.body);
+        if (a.carry) {
+          ctx.fillStyle = '#f3e3b5';
+          ctx.beginPath(); ctx.arc(a.x + Math.cos(a.a) * L * 0.62, a.y + Math.sin(a.a) * L * 0.62, 0.32, 0, TAU); ctx.fill();
+        }
       }
     }
-    for (const r of s.raiders) if (vis(r.x, r.y)) drawAnt(ctx, r.x, r.y, r.a, 1.7, '#2b2d3a', '#14151d');
+    for (const k of s.creatures) {
+      if (!vis(k.x, k.y) || !creatureVisible(k)) continue;
+      drawCreature(ctx, k, time);
+      if (k.lastKill !== undefined && s.tick - k.lastKill < DAY / 2) {
+        ctx.strokeStyle = `rgba(255,60,40,${0.5 + 0.5 * flash})`; ctx.lineWidth = Math.max(0.3, 1.6 / z);
+        ctx.beginPath(); ctx.arc(k.x, k.y, CREATURES[k.type].size + 2.5, 0, TAU); ctx.stroke();
+      }
+    }
 
     // tree canopies
     ctx.globalAlpha = clamp(1.05 - z * 0.16, 0.25, 0.85);
     ctx.drawImage(canopy, 0, 0, GW, GH);
     ctx.globalAlpha = 1;
+
+    // fog of war: black where never explored, dimmed where not seen right now
+    if (frame % 3 === 0) paintFog();
+    ctx.drawImage(fogCan, -FC / 2, -FC / 2, FW * FC, FH * FC);
+
+    // red X where creatures killed your ants (drawn over the fog so you can't miss them)
+    for (const m of s.marks) {
+      const fade = Math.min(1, m.t / (DAY * 0.08));
+      const r = Math.max(2.2 + Math.min(4, m.n * 0.6), 7 / z);
+      ctx.strokeStyle = `rgba(255,40,30,${(0.35 + 0.65 * flash) * fade})`; ctx.lineWidth = Math.max(0.6, 3.2 / z); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(m.x - r, m.y - r); ctx.lineTo(m.x + r, m.y + r); ctx.moveTo(m.x + r, m.y - r); ctx.lineTo(m.x - r, m.y + r); ctx.stroke();
+      ctx.lineCap = 'butt';
+    }
 
     // screen-space overlays
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -1120,37 +2139,86 @@ input[type=range] { width: 100%; accent-color: var(--clay); }
       for (let i = 0; i < 220; i++) { const x = rnd() * CW, y = rnd() * CH; ctx.moveTo(x, y); ctx.lineTo(x - 3, y + 11); }
       ctx.stroke();
     }
+    ctx.font = '600 11px "IBM Plex Mono", ui-monospace, monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const tag = (t, x, y, col, bg) => {
+      const p = toScreen(x, y);
+      if (p.x < -60 || p.y < -10 || p.x > CW + 60 || p.y > CH + 10) return;
+      const w = ctx.measureText(t).width + 8;
+      ctx.fillStyle = bg || 'rgba(20,13,9,0.78)'; ctx.fillRect(p.x - w / 2, p.y - 8, w, 16);
+      ctx.fillStyle = col; ctx.fillText(t, p.x, p.y + 0.5);
+    };
     if (z < 2.8) {
-      const m = toScreen(NX, NY);
-      ctx.strokeStyle = 'rgba(217,84,43,0.95)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(m.x, m.y, 9, 0, TAU); ctx.stroke();
-      ctx.font = '600 11px "IBM Plex Mono", ui-monospace, monospace';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const lab = [['Your mound', NX, NY - 9 / z - 6 / z]].concat(LABELS);
-      for (const [t, x, y] of lab) {
-        const p = toScreen(x, y);
-        if (p.x < -40 || p.y < -10 || p.x > CW + 40 || p.y > CH + 10) continue;
-        ctx.fillStyle = 'rgba(20,13,9,0.75)';
-        const w = ctx.measureText(t).width + 8;
-        ctx.fillRect(p.x - w / 2, p.y - 8, w, 16);
-        ctx.fillStyle = t === 'Your mound' ? '#f08a63' : '#f0e5d3';
-        ctx.fillText(t, p.x, p.y + 0.5);
+      for (const c of s.colonies) {
+        if (!moundKnown(c)) continue;
+        const m = toScreen(c.nx, c.ny);
+        ctx.strokeStyle = c.alive ? COLONY_DEFS[c.team].head : 'rgba(240,229,211,0.5)'; ctx.globalAlpha = c.alive ? 1 : 0.5; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(m.x, m.y, 9, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
       }
+      for (const [t, x, y] of LABELS) if (explored(0, x, y)) tag(t, x, y, '#f0e5d3');
+      for (const k of s.creatures) if (creatureVisible(k)) tag(CREATURES[k.type].name, k.x, k.y - CREATURES[k.type].size - 4 / z - 6 / z, '#ffd65a');
+    }
+    for (const c of s.colonies) {
+      if (!moundKnown(c)) continue;
+      const d = COLONY_DEFS[c.team];
+      let t = !c.alive ? 'Empty mound' : c.team === 0 ? (isHome(c) ? 'Your mound' : 'Your outpost') : d.name + (isHome(c) ? '' : ' outpost');
+      if (!c.alive && c.claim) t += ` · ${Math.round(c.claim.prog * 100)}%`;
+      tag(t, c.nx, c.ny - (z < 2.8 ? 14 / z : 7), c.alive && c.team === 0 ? '#f08a63' : '#f0e5d3');
+    }
+    for (const m of s.marks) if (m.n > 1) tag(`×${m.n}`, m.x + 6 / z + 3, m.y - 6 / z - 3, '#fff', 'rgba(200,30,20,0.9)');
+
+    // arrows to trouble you can't see
+    for (const c of s.colonies) if (moundUnderAttack(c)) edgeArrow(ctx, c.nx, c.ny, '#ff4a36', isHome(c) ? 'Mound attacked' : 'Outpost attacked', time);
+    for (const m of s.marks) if (s.tick - m.born < DAY / 4) edgeArrow(ctx, m.x, m.y, '#ff4a36', `${m.n} killed`, time);
+
+    // selection box
+    if (box) {
+      const x = Math.min(box.x0, box.x1), y = Math.min(box.y0, box.y1), w = Math.abs(box.x1 - box.x0), h = Math.abs(box.y1 - box.y0);
+      ctx.fillStyle = 'rgba(159,232,112,0.12)'; ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = '#9fe870'; ctx.lineWidth = 1; ctx.setLineDash([4, 3]); ctx.strokeRect(x + 0.5, y + 0.5, w, h); ctx.setLineDash([]);
     }
   }
 
-  function drawMini() {
+  const fogCan = document.createElement('canvas');
+  fogCan.width = FW; fogCan.height = FH;
+  const fogCtx = fogCan.getContext('2d');
+  const fogImg = fogCtx.createImageData(FW, FH);
+  for (let j = 0; j < fogImg.data.length; j += 4) { fogImg.data[j] = 22; fogImg.data[j + 1] = 16; fogImg.data[j + 2] = 12; }
+  function paintFog() {
+    const F = fog[0], d = fogImg.data;
+    for (let i = 0, j = 3; i < F.length; i++, j += 4) d[j] = seen[i] ? 0 : F[i] ? 105 : 250;
+    fogCtx.putImageData(fogImg, 0, 0);
+  }
+
+  function drawMini(time) {
     mctx.setTransform(1, 0, 0, 1, 0, 0);
     mctx.drawImage(miniBase, 0, 0);
+    mctx.imageSmoothingEnabled = true;
+    mctx.drawImage(fogCan, 0, 0, mini.width, mini.height);
     mctx.setTransform(DPR * MW / GW, 0, 0, DPR * MH / GH, 0, 0);
     mctx.fillStyle = '#f1c45a';
-    for (const f of S.foods) mctx.fillRect(f.x - 2.5, f.y - 2.5, 5, 5);
-    mctx.fillStyle = '#ff6a3d';
-    for (const a of S.ants) if (!a.inside) mctx.fillRect(a.x - 1.5, a.y - 1.5, 3, 3);
-    mctx.fillStyle = '#101018';
-    for (const r of S.raiders) mctx.fillRect(r.x - 2, r.y - 2, 4, 4);
-    mctx.strokeStyle = '#d9542b'; mctx.lineWidth = 3;
-    mctx.beginPath(); mctx.arc(NX, NY, 7, 0, TAU); mctx.stroke();
+    for (const f of S.foods) if (seenNow(f.x, f.y)) mctx.fillRect(f.x - 2.5, f.y - 2.5, 5, 5);
+    for (const c of S.colonies) {
+      for (const a of c.ants) {
+        if (a.inside || (a.t && !seenNow(a.x, a.y))) continue;
+        mctx.fillStyle = COLONY_DEFS[a.t].dot;
+        mctx.fillRect(a.x - 1.5, a.y - 1.5, 3, 3);
+      }
+    }
+    const flash = Math.sin(time / 110) > 0;
+    for (const c of S.colonies) {
+      if (!moundKnown(c)) continue;
+      const hit = moundUnderAttack(c);
+      mctx.strokeStyle = hit ? (flash ? '#ff2a1a' : '#ffffff') : c.alive ? COLONY_DEFS[c.team].dot : '#f0e5d3';
+      mctx.lineWidth = hit ? 6 : 3; mctx.globalAlpha = c.alive ? 1 : 0.45;
+      mctx.beginPath(); mctx.arc(c.nx, c.ny, hit ? 11 : 7, 0, TAU); mctx.stroke(); mctx.globalAlpha = 1;
+    }
+    mctx.fillStyle = '#ffffff';
+    for (const k of S.creatures) { if (!creatureVisible(k)) continue; mctx.beginPath(); mctx.arc(k.x, k.y, 5, 0, TAU); mctx.fill(); }
+    if (flash) {
+      mctx.strokeStyle = '#ff2a1a'; mctx.lineWidth = 4;
+      for (const m of S.marks) { mctx.beginPath(); mctx.moveTo(m.x - 7, m.y - 7); mctx.lineTo(m.x + 7, m.y + 7); mctx.moveTo(m.x + 7, m.y - 7); mctx.lineTo(m.x - 7, m.y + 7); mctx.stroke(); }
+    }
     const hw = CW / 2 / cam.z, hh = CH / 2 / cam.z;
     mctx.strokeStyle = '#f0e5d3'; mctx.lineWidth = 3;
     mctx.strokeRect(cam.x - hw, cam.y - hh, hw * 2, hh * 2);
@@ -1164,11 +2232,11 @@ input[type=range] { width: 100%; accent-color: var(--clay); }
   const SURF = 0.2;
 
   function sizeNest() {
-    const w = nest.parentElement.clientWidth - 28;
-    NW = Math.max(200, w); NH = Math.round(NW * 0.68);
+    const bx = nest.parentElement;
+    if (bx.clientWidth < 20 || bx.clientHeight < 20) return;
+    NW = bx.clientWidth; NH = bx.clientHeight;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     nest.width = Math.round(NW * dpr); nest.height = Math.round(NH * dpr);
-    nest.style.height = NH + 'px';
     nctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     soil.width = nest.width; soil.height = nest.height;
     const g = soil.getContext('2d');
@@ -1195,8 +2263,19 @@ input[type=range] { width: 100%; accent-color: var(--clay); }
     }
   }
 
+
+  let nestSel = 0;     // which of your mounds the nest panel shows
+  const myMounds = () => S.colonies.filter(c => c.alive && c.team === 0);
+  function nestMound() {
+    const c = S.colonies[nestSel];
+    if (c && c.alive && c.team === 0) return c;
+    const m = myMounds();
+    if (m.length) { nestSel = m[0].id; return m[0]; }
+    return S.colonies[0];
+  }
+
   function drawNest(time) {
-    const s = S, ctx = nctx;
+    const s = nestMound(), T = S.teams[0], ctx = nctx;
     ctx.drawImage(soil, 0, 0, NW, NH);
     const sy = NH * SURF, ex = NW * 0.5;
     const X = c => c.x * NW, Y = c => c.y * NH;
@@ -1211,7 +2290,7 @@ input[type=range] { width: 100%; accent-color: var(--clay); }
     ctx.beginPath(); ctx.moveTo(ex, sy - mh * 0.6);
     const c0 = s.chambers[0]; ctx.lineTo(X(c0), Y(c0)); ctx.stroke();
     for (const c of s.chambers) {
-      if (c.parent < 0) continue;
+      if (c.parent < 0 || !s.chambers[c.parent]) continue;
       const p = s.chambers[c.parent];
       ctx.beginPath(); ctx.moveTo(X(p), Y(p));
       ctx.quadraticCurveTo((X(p) + X(c)) / 2 + 8, (Y(p) + Y(c)) / 2, X(c), Y(c)); ctx.stroke();
@@ -1236,7 +2315,7 @@ input[type=range] { width: 100%; accent-color: var(--clay); }
       else { ctx.fillStyle = '#d8bd8c'; ctx.beginPath(); ctx.ellipse(x, y, 2.6, 1.3, an, 0, TAU); ctx.fill(); }
     }
     if (foodRooms.length) {
-      const grains = Math.round(Math.min(1, s.food / storage(s)) * 30 * foodRooms.length);
+      const grains = Math.round(Math.min(1, T.food / storage(T)) * 30 * foodRooms.length);
       for (let i = 0; i < grains; i++) {
         const c = foodRooms[i % foodRooms.length], rr = seeded(c.seed + i * 7.1);
         const an = rr() * TAU, d = Math.sqrt(rr()) * 0.8;
@@ -1247,12 +2326,9 @@ input[type=range] { width: 100%; accent-color: var(--clay); }
 
     // queen
     const q = s.chambers[0];
-    if (s.queenHp > 0) {
-      drawAnt(ctx, X(q) + Math.sin(time / 900) * 1.5, Y(q), 0, 22, '#b8441f', '#4a2213');
-    }
+    if (s.queenHp > 0) drawAnt(ctx, X(q) + Math.sin(time / 900) * 1.5, Y(q), 0, 22, '#b8441f', '#4a2213');
 
     // inside workers
-    let k = 0;
     const insiders = s.ants.filter(a => a.inside);
     const showW = Math.min(insiders.length, 80);
     for (let i = 0; i < showW; i++) {
@@ -1260,7 +2336,6 @@ input[type=range] { width: 100%; accent-color: var(--clay); }
       const an = rr() * TAU + time / (1800 + i * 37), d = 0.4 + rr() * 0.5;
       const x = X(c) + Math.cos(an) * c.rx * NW * d, y = Y(c) + Math.sin(an) * c.ry * NH * d;
       drawAnt(ctx, x, y, an + Math.PI / 2, insiders[i].major ? 7 : 5, '#c9562c', '#5a2a16');
-      k++;
     }
 
     // labels
@@ -1272,13 +2347,155 @@ input[type=range] { width: 100%; accent-color: var(--clay); }
     ctx.fillStyle = 'rgba(240,229,211,0.55)';
     ctx.fillText(`${insiders.length} below`, 6, sy - 6);
 
-    if (s.rain) {
+    if (S.rain) {
       ctx.strokeStyle = 'rgba(200,215,230,0.4)'; ctx.lineWidth = 1;
       ctx.beginPath();
       for (let i = 0; i < 40; i++) { const x = rnd() * NW, y = rnd() * sy; ctx.moveTo(x, y); ctx.lineTo(x - 2, y + 7); }
       ctx.stroke();
     }
   }
+
+  // ---------- sound ----------
+  // Everything is synthesized with Web Audio, so there are no sound files to ship.
+  const Snd = (() => {
+    let ac = null, master = null, noiseBuf = null, rainSrc = null;
+    let muted = false, vol = 0.6;
+    const last = {};
+    try { const v = JSON.parse(localStorage.getItem('redmound-sound') || 'null'); if (v) { muted = !!v.muted; vol = typeof v.vol === 'number' ? v.vol : 0.6; } } catch (e) {}
+    const save = () => { try { localStorage.setItem('redmound-sound', JSON.stringify({ muted, vol })); } catch (e) {} };
+    function init() {
+      if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+      try {
+        ac = new (window.AudioContext || window.webkitAudioContext)();
+        master = ac.createGain(); master.gain.value = muted ? 0 : vol; master.connect(ac.destination);
+        noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      } catch (e) { ac = null; }
+    }
+    function tone(f, dur, type, gain, when, to) {
+      const t = ac.currentTime + (when || 0), o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+    }
+    function noise(dur, gain, freq, when, type, q) {
+      const t = ac.currentTime + (when || 0), src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      src.buffer = noiseBuf; f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q || 1;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(f); f.connect(g); g.connect(master); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+    }
+    const notes = (list, type, gain, gap, len) => list.forEach((f, i) => tone(f, i === list.length - 1 ? len * 2.2 : len, type, gain, i * gap));
+    const SOUNDS = {
+      siren: () => { tone(440, 0.55, 'sawtooth', 0.11, 0, 900); tone(445, 0.55, 'square', 0.05, 0, 905); tone(440, 0.55, 'sawtooth', 0.11, 0.62, 900); tone(445, 0.55, 'square', 0.05, 0.62, 905); },
+      horn: () => { tone(147, 1.1, 'sawtooth', 0.12); tone(196, 1.1, 'sawtooth', 0.09, 0.05); tone(98, 1.2, 'triangle', 0.15); },
+      queen: () => { for (let i = 0; i < 4; i++) tone(1046, 0.11, 'square', 0.08, i * 0.16); },
+      found: () => notes([784, 1175], 'triangle', 0.16, 0.12, 0.25),
+      spotted: () => notes([659, 494], 'triangle', 0.16, 0.16, 0.25),
+      slain: () => notes([523, 659, 784], 'triangle', 0.15, 0.09, 0.16),
+      fight: v => { noise(0.04, 0.03 + 0.09 * v, 2600 + Math.random() * 1600, 0, 'bandpass', 4); if (v > 0.4) noise(0.05, 0.05 * v, 900, 0.03, 'bandpass', 3); },
+      food: () => tone(1500 + Math.random() * 200, 0.04, 'sine', 0.025),
+      dig: () => { noise(0.22, 0.14, 260, 0, 'lowpass', 1); noise(0.12, 0.08, 420, 0.12, 'lowpass', 1); },
+      death: () => { tone(300, 0.28, 'square', 0.07, 0, 90); noise(0.09, 0.09, 1400, 0, 'bandpass', 2); },
+      order: () => { tone(880, 0.05, 'square', 0.05); tone(1320, 0.06, 'square', 0.04, 0.06); },
+      select: () => tone(1320, 0.04, 'sine', 0.05),
+      fanfare: () => notes([523, 659, 784, 1047], 'triangle', 0.17, 0.11, 0.16),
+      queenIn: () => notes([392, 523, 659, 784, 1047], 'triangle', 0.15, 0.1, 0.15),
+      win: () => { notes([523, 659, 784, 1047, 1319], 'triangle', 0.17, 0.13, 0.2); notes([262, 330, 392, 523], 'sine', 0.1, 0.16, 0.25); },
+      lose: () => notes([392, 330, 262, 196], 'sawtooth', 0.08, 0.28, 0.3)
+    };
+    const GAP = { fight: 85, food: 380, siren: 2600, dig: 300, death: 260, horn: 1500, queen: 1500, select: 60 };
+    function play(name, v) {
+      if (!ac || muted || ac.state !== 'running') return;
+      const now = performance.now();
+      if (now - (last[name] || 0) < (GAP[name] ?? 150)) return;
+      last[name] = now;
+      try { SOUNDS[name](v); } catch (e) {}
+    }
+    function setRain(on) {
+      if (!ac) return;
+      if (on && !rainSrc && !muted) {
+        const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+        src.buffer = noiseBuf; src.loop = true; f.type = 'lowpass'; f.frequency.value = 1400; g.gain.value = 0.045;
+        src.connect(f); f.connect(g); g.connect(master); src.start();
+        rainSrc = src;
+      } else if ((!on || muted) && rainSrc) { try { rainSrc.stop(); } catch (e) {} rainSrc = null; }
+    }
+    // ---- title music: an original loop in D minor, about 96 bpm, with a war-drum pulse ----
+    let mus = null;
+    const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+    const CH = [[50, 53, 57], [50, 53, 57], [46, 50, 53], [48, 52, 55], [50, 53, 57], [50, 53, 57], [43, 46, 50], [45, 49, 52]];
+    const MEL = [
+      [[0, 62, 2], [2, 65, 2], [4, 69, 3], [7, 67, 1]], [[0, 65, 2], [2, 64, 2], [4, 62, 4]],
+      [[0, 70, 2], [2, 69, 2], [4, 67, 2], [6, 65, 2]], [[0, 67, 3], [3, 69, 1], [4, 64, 4]],
+      [[0, 74, 2], [2, 72, 2], [4, 69, 3], [7, 70, 1]], [[0, 69, 2], [2, 67, 2], [4, 65, 4]],
+      [[0, 67, 2], [2, 70, 2], [4, 74, 2], [6, 72, 2]], [[0, 73, 4], [4, 69, 4]]
+    ];
+    const S16 = 60 / 96 / 4;
+    function mnote(f, t, dur, type, gain, cut) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + Math.min(0.04, dur * 0.2));
+      g.gain.setValueAtTime(gain, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      let out = g;
+      if (cut) { const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = cut; g.connect(fl); out = fl; }
+      o.connect(g); out.connect(mus.gain); o.start(t); o.stop(t + dur + 0.05);
+    }
+    function mdrum(t, f0, f1, dur, gain) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(mus.gain); o.start(t); o.stop(t + dur + 0.05);
+    }
+    function mnoise(t, dur, gain, freq, type) {
+      const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      src.buffer = noiseBuf; f.type = type; f.frequency.value = freq;
+      g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(f); f.connect(g); g.connect(mus.gain); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+    }
+    function mstep(i, t) {
+      const bar = (i >> 4) & 7, k = i & 15, ch = CH[bar], root = mf(ch[0] - 12);
+      if (k === 0) for (const n of ch) mnote(mf(n), t, S16 * 16 * 0.98, 'sawtooth', 0.022, 900);
+      const bass = { 0: 1, 3: 1, 6: 2, 8: 1, 10: 1.5, 12: 1, 14: 2 }[k];
+      if (bass) mnote(root * bass, t, S16 * 1.8, 'sawtooth', 0.09, 420);
+      if (k === 0 || k === 8 || (k === 10 && bar % 2)) mdrum(t, 130, 42, 0.32, 0.55);
+      if (k === 4 || k === 12) mnoise(t, 0.16, 0.12, 1700, 'bandpass');
+      if (k % 2 === 0) mnoise(t, 0.04, 0.025, 7500, 'highpass');
+      if ((bar === 3 || bar === 7) && k >= 13) mdrum(t, 220 - (k - 13) * 40, 90, 0.2, 0.3);
+      for (const [p8, m, len] of MEL[bar]) if (p8 * 2 === k) {
+        mnote(mf(m), t, S16 * 2 * len * 0.92, 'triangle', 0.09);
+        mnote(mf(m - 12), t, S16 * 2 * len * 0.9, 'square', 0.018, 1600);
+      }
+    }
+    function musicStart() {
+      if (!ac || mus) return;
+      mus = { gain: ac.createGain(), next: ac.currentTime + 0.12, i: 0, timer: 0 };
+      mus.gain.gain.setValueAtTime(0.0001, ac.currentTime);
+      mus.gain.gain.exponentialRampToValueAtTime(0.9, ac.currentTime + 1.5);
+      mus.gain.connect(master);
+      mus.timer = setInterval(() => {
+        if (!mus) return;
+        while (mus.next < ac.currentTime + 0.3) { mstep(mus.i, mus.next); mus.next += S16; mus.i = (mus.i + 1) % 128; }
+      }, 50);
+    }
+    function musicStop() {
+      if (!mus) return;
+      const m = mus; mus = null;
+      clearInterval(m.timer);
+      m.gain.gain.cancelScheduledValues(ac.currentTime);
+      m.gain.gain.setValueAtTime(m.gain.gain.value || 0.9, ac.currentTime);
+      m.gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 1.2);
+      setTimeout(() => { try { m.gain.disconnect(); } catch (e) {} }, 1600);
+    }
+    return {
+      init, play, setRain, musicStart, musicStop,
+      get ready() { return !!ac && ac.state === 'running'; },
+      get muted() { return muted; }, get vol() { return vol; },
+      setMuted(m) { muted = m; if (master) master.gain.value = muted ? 0 : vol; save(); },
+      setVol(v) { vol = v; if (master && !muted) master.gain.value = vol; save(); }
+    };
+  })();
 
   // ---------- HUD ----------
   const $ = id => document.getElementById(id);
@@ -1295,78 +2512,174 @@ input[type=range] { width: 100%; accent-color: var(--clay); }
 
   function drawSpark() {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = spark.clientWidth, h = 48;
-    if (spark.width !== Math.round(w * dpr)) { spark.width = Math.round(w * dpr); spark.height = h * dpr; }
+    const w = spark.clientWidth, h = Math.max(24, spark.clientHeight);
+    if (spark.width !== Math.round(w * dpr) || spark.height !== Math.round(h * dpr)) { spark.width = Math.round(w * dpr); spark.height = h * dpr; }
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     sctx.clearRect(0, 0, w, h);
-    const H = S.hist.concat([S.ants.length]);
-    const max = Math.max(10, ...H);
+    const nowRow = S.teams.map(T => { let n = 0; for (const c of S.colonies) for (const a of c.ants) if (a.t === T.id) n++; return n; });
+    const H = S.hist.concat([nowRow]);
+    const max = Math.max(10, ...H.flat());
     sctx.strokeStyle = 'rgba(181,159,134,0.2)'; sctx.lineWidth = 1;
     sctx.beginPath(); sctx.moveTo(0, h - 0.5); sctx.lineTo(w, h - 0.5); sctx.stroke();
-    if (H.length < 2) return;
-    const xs = i => (i / (H.length - 1)) * (w - 4) + 2, ys = v => h - 4 - (v / max) * (h - 14);
-    sctx.beginPath(); sctx.moveTo(xs(0), h);
-    H.forEach((v, i) => sctx.lineTo(xs(i), ys(v)));
-    sctx.lineTo(xs(H.length - 1), h); sctx.closePath();
-    sctx.fillStyle = 'rgba(217,84,43,0.18)'; sctx.fill();
-    sctx.beginPath(); H.forEach((v, i) => i ? sctx.lineTo(xs(i), ys(v)) : sctx.moveTo(xs(i), ys(v)));
-    sctx.strokeStyle = '#d9542b'; sctx.lineWidth = 1.6; sctx.stroke();
-    const lx = xs(H.length - 1), ly = ys(H[H.length - 1]);
-    sctx.fillStyle = '#d9542b'; sctx.beginPath(); sctx.arc(lx, ly, 2.6, 0, TAU); sctx.fill();
     sctx.font = '10px "IBM Plex Mono", ui-monospace, monospace';
     sctx.fillStyle = 'rgba(181,159,134,0.9)'; sctx.textAlign = 'left';
-    sctx.fillText(`peak ${S.peak}`, 2, 10);
+    sctx.fillText(`workers per colony, peak ${max}`, 2, 10);
+    if (H.length < 2) return;
+    const xs = i => (i / (H.length - 1)) * (w - 4) + 2, ys = v => h - 4 - (v / max) * (h - 18);
+    for (let c = 3; c >= 0; c--) {
+      sctx.beginPath();
+      H.forEach((row, i) => (i ? sctx.lineTo(xs(i), ys(row[c])) : sctx.moveTo(xs(i), ys(row[c]))));
+      sctx.strokeStyle = c === 0 ? '#ff6a3d' : COLONY_DEFS[c].head; sctx.lineWidth = c === 0 ? 2 : 1.3;
+      sctx.stroke();
+    }
   }
 
+  let tabsKey = '', hintText = '', hintUntil = 0;
   function updateHud() {
-    const s = S;
-    const cnt = { forage: 0, dig: 0, nurse: 0, soldier: 0 };
-    let majors = 0;
-    for (const a of s.ants) { cnt[a.role]++; if (a.major) majors++; }
-    const N = s.ants.length;
+    const s = S, P = s.teams[0], M = nestMound(), mine = myMounds();
+    const cnt = { forage: 0, dig: 0, nurse: 0, defend: 0, raid: 0 };
+    let majors = 0, N = 0;
+    for (const c of s.colonies) for (const a of c.ants) { if (a.t !== 0) continue; cnt[a.role]++; N++; if (a.major) majors++; }
     $('day').textContent = Math.floor(s.tick / DAY) + 1;
-    $('weather').textContent = s.rain ? 'Raining' : (s.raiders.length ? 'Under attack' : 'Clear');
+    $('weather').textContent = s.rain ? 'Raining' : (mine.some(moundUnderAttack) ? 'Under attack' : 'Clear');
     $('sWorkers').textContent = N;
     $('sMajors').innerHTML = `${majors} <small>${N ? Math.round(majors / N * 100) : 0}%</small>`;
-    $('sFood').innerHTML = `${s.food.toFixed(0)} <small>/ ${storage(s)}</small>`;
-    meter('mFood', s.food / storage(s), 0.25, 0.08);
-    $('sQueen').textContent = Math.ceil(s.queenHp) + '%';
-    meter('mQueen', s.queenHp / 100, 0.6, 0.3);
+    $('sFood').innerHTML = `${P.food.toFixed(0)} <small>/ ${storage(P)}</small>`;
+    meter('mFood', P.food / storage(P), 0.25, 0.08);
+    $('sQueen').textContent = Math.ceil(Math.max(0, M.queenHp)) + '%';
+    meter('mQueen', M.queenHp / 100, 0.6, 0.3);
     let e = 0, l = 0, p = 0;
-    for (const b of s.brood) { if (b.t < DAY) e++; else if (b.t < DAY * 2.5) l++; else p++; }
-    $('sBrood').innerHTML = `${s.brood.length} <small>${e}e ${l}l ${p}p</small>`;
-    $('sHouse').innerHTML = `${N + s.brood.length} <small>/ ${housing(s)}</small>`;
-    meter('mHouse', (N + s.brood.length) / housing(s), 0.2, 0.05, true);
-    $('sRooms').innerHTML = `${s.rooms} <small>/ ${MAXROOMS}</small>`;
-    meter('mDig', s.rooms >= MAXROOMS ? 1 : s.dig / digNeed(s), 0, 0);
-    $('sRaid').textContent = s.raiders.length;
-    $('sRaid').style.color = s.raiders.length ? 'var(--danger)' : '';
-    for (const r of ROLES) $('o-' + r).textContent = `${cnt[r]} ants`;
-    const fb = $('flight');
-    fb.disabled = !s.won || !!s.over;
-    fb.textContent = s.won ? 'Launch nuptial flight' : `Nuptial flight: needs 250 workers, 8 chambers`;
-    const th = $('toolhint');
-    if (tool === 'look') th.textContent = 'Drag to move around the yard. Scroll or pinch to zoom.';
-    else if (tool === 'trail') th.textContent = 'Drag across the yard to paint a scent trail.';
-    else th.textContent = 'Click to send soldiers to a spot for half a day.';
-    let carrying = 0, searching = 0, far = 0;
-    for (const a of s.ants) {
-      if (a.role !== 'forage' || a.inside) continue;
-      if (a.state === 'return') carrying++;
-      else if (a.state === 'search') { searching++; far = Math.max(far, homeAt(a.x, a.y)); }
+    for (const b of M.brood) { if (b.t < DAY) e++; else if (b.t < DAY * 2.5) l++; else p++; }
+    $('sBrood').innerHTML = `${M.brood.length} <small>${e}e ${l}l ${p}p</small>`;
+    $('sHouse').innerHTML = `${M.ants.length + M.brood.length} <small>/ ${housing(M)}</small>`;
+    meter('mHouse', (M.ants.length + M.brood.length) / housing(M), 0.2, 0.05, true);
+    $('sRooms').innerHTML = `${M.rooms} <small>/ ${MAXROOMS}</small>`;
+    meter('mDig', M.rooms >= MAXROOMS ? 1 : M.dig / digNeed(M), 0, 0);
+    $('sKills').textContent = P.kills;
+    $('sLost').textContent = P.lost;
+    $('sMounds').textContent = mine.length;
+    $('zraid').textContent = `All raiders (${cnt.raid})`;
+    $('nestHead').textContent = mine.length > 1 ? 'Your nests' : 'Your nest';
+    for (const r of ROLES) $('o-' + r).textContent = cnt[r];
+
+    // one tab per mound you own
+    const key = mine.map(c => `${c.id}:${c.defenders}:${c.id === M.id}`).join('|');
+    if (key !== tabsKey) {
+      tabsKey = key;
+      const tabs = $('nestTabs');
+      tabs.hidden = mine.length < 2;
+      tabs.innerHTML = mine.map(c => `<button type="button" data-m="${c.id}" aria-pressed="${c.id === M.id}">${isHome(c) ? 'Home' : 'Outpost'} <small>${c.defenders} def</small></button>`).join('');
     }
-    const known = s.foods.filter(f => f.found).length;
-    const fs = $('fstatus');
-    if (s.rain) fs.textContent = 'Foragers are sheltering from the rain.';
-    else if (!cnt.forage) fs.textContent = 'No foragers assigned. Move the Foragers slider up to find food.';
-    else if (known) fs.textContent = `${known} food source${known > 1 ? 's' : ''} known. ${carrying} ant${carrying === 1 ? '' : 's'} carrying food home.`;
-    else if (carrying) fs.textContent = `No food left in the yard. ${carrying} ant${carrying === 1 ? ' is' : 's are'} still bringing the last of it home.`;
-    else fs.textContent = `No known food. ${searching} forager${searching === 1 ? ' is' : 's are'} searching, ranging up to ${Math.round(far / maxHome * 100)}% of the way across the yard.`;
+
+    // colonies table
+    $('colonies').innerHTML = s.teams.map(T => {
+      const d = COLONY_DEFS[T.id];
+      if (T.id && T.alive && !knowsTeam(P, T.id)) {
+        return `<li class="unknown"><span class="sw" style="background:${d.head};border-color:${d.body}"></span>
+        <span class="cn"><b>${d.short}</b><small>Unknown</small></span>
+        <span class="cs">Not found yet<small>Send raiders out to scout</small></span>
+        <span class="cq"></span></li>`;
+      }
+      const ms = s.colonies.filter(c => c.alive && c.team === T.id);
+      let n = 0, def = 0, raid = 0;
+      for (const c of s.colonies) for (const a of c.ants) if (a.t === T.id) { n++; if (a.role === 'defend') def++; else if (a.role === 'raid') raid++; }
+      const tgt = resolveTarget(s, T.target, T.id);
+      const hit = ms.some(c => s.tick - c.underAttack < 300 && c.threat >= 3);
+      let status = !T.alive ? 'Wiped out' : hit ? 'Under attack' : tgt ? (tgt.type === 'colony' ? `Attacking ${tgt.M.team === 0 ? 'you' : COLONY_DEFS[tgt.M.team].short}` : tgt.type === 'claim' ? 'Taking an empty mound' : `Hunting ${CREATURES[tgt.k.type].name}`) : 'Building up';
+      if (ms.length > 1) status = `${ms.length} mounds · ${status}`;
+      if (T.id && T.alive) { let g = 0; for (const c of ms) if (P.knows & (1 << c.id)) g += c.insideN + c.defenders; status = `${g} guarding · ${status}`; }
+      const q = ms.length ? Math.max(...ms.map(c => c.queenHp)) : 0;
+      return `<li class="${T.alive ? '' : 'out'}${T.id === 0 ? ' you' : ''}">
+        <span class="sw" style="background:${d.head};border-color:${d.body}"></span>
+        <span class="cn"><b>${T.id === 0 ? 'You' : d.short}</b><small>${T.id === 0 ? 'Red' : AI_LABEL[d.ai]}</small></span>
+        <span class="cs" title="${n} ants, ${def} defenders, ${raid} raiders. ${status}">${n} ants · ${def}d · ${raid}r<small>${status}</small></span>
+        <span class="cq" title="Healthiest queen ${Math.ceil(q)}%"><i style="width:${q}%"></i></span>
+      </li>`;
+    }).join('');
+
+    const th = $('toolhint');
+    if (tool === 'trail') th.textContent = 'Drag across the yard to paint a scent trail.';
+    else if (coarse) th.textContent = touchSelect ? 'Drag a box around raiders, then tap where to send them.' : 'Drag to move around. Turn on Select to box raiders, then tap to send them.';
+    else th.textContent = 'Drag a box to select raiders, then right-click to send them. Right-drag or arrow keys to pan. A selects all raiders, R releases them.';
+
+    let carrying = 0, searching = 0, far = 0;
+    for (const c of s.colonies) for (const a of c.ants) {
+      if (a.t !== 0 || a.role !== 'forage' || a.inside) continue;
+      if (a.state === 'return') carrying++;
+      else if (a.state === 'search') { searching++; far = Math.max(far, homeAt(a.c, a.x, a.y) / maxHome[a.c]); }
+    }
+    const known = s.foods.filter(f => f.found & 1).length;
+    let line;
+    if (!P.alive) line = 'Your colony has fallen.';
+    else if (s.rain) line = 'Foragers are sheltering from the rain.';
+    else if (!cnt.forage) line = 'No foragers assigned. Move the Foragers slider up to find food.';
+    else if (known) line = `${known} food source${known > 1 ? 's' : ''} known. ${carrying} ant${carrying === 1 ? '' : 's'} carrying food home.`;
+    else if (carrying) line = `No food left in the yard. ${carrying} ant${carrying === 1 ? ' is' : 's are'} still bringing the last of it home.`;
+    else line = `No known food. ${searching} forager${searching === 1 ? ' is' : 's are'} searching, ranging up to ${Math.round(far * 100)}% of the way across the yard.`;
+    $('fstatus').textContent = line;
+
+    const n = selRaiders().length;
+    const sb = $('selbadge');
+    sb.hidden = !n && performance.now() > hintUntil;
+    if (performance.now() < hintUntil) sb.textContent = hintText;
+    else if (n) sb.textContent = `${n} raider${n === 1 ? '' : 's'} selected · ${coarse ? 'tap to send' : 'right-click to send'} · ${coarse ? '' : 'R releases · Esc clears'}`.replace(/ · $/, '');
+
     if (logDirty) {
       logDirty = false;
       $('log').innerHTML = s.log.map(x => `<li class="${x.cls}"><time>Day ${x.d}</time><span>${x.text}</span></li>`).join('');
     }
     drawSpark();
+  }
+
+  // ---------- alerts you can't miss ----------
+  const baseTitle = document.title || 'Red Mound';
+  let wasAttacked = new Set(), titleOn = false, titleT = 0;
+  function goTo2(x, y) { cam.x = x; cam.y = y; cam.z = Math.max(cam.z, 3.5); clampCam(); }
+  function updateAlerts(now) {
+    const s = S, under = myMounds().filter(moundUnderAttack);
+    const bn = $('banner'), stage = $('stage');
+    if (under.length && !s.over) {
+      const c = under[0];
+      let n = 0;
+      for (const m of under) n += Math.max(m.threat, 1);
+      bn.hidden = false; bn.className = 'banner';
+      $('bnTitle').textContent = under.length > 1 ? 'Your mounds are under attack' : (isHome(c) ? 'Your mound is under attack' : 'Your outpost is under attack');
+      $('bnText').textContent = `About ${n} enemy ant${n === 1 ? '' : 's'} at ${under.length > 1 ? 'more than one mound' : moundLabel(c)}. Raise defenders or send raiders home.`;
+      bn.dataset.x = c.nx; bn.dataset.y = c.ny;
+      stage.classList.add('alarm');
+      Snd.play('siren');
+      for (const m of under) if (!wasAttacked.has(m.id)) {
+        if (speed > 1) setSpeed(1);
+        log(`${moundLabel(m)[0].toUpperCase() + moundLabel(m).slice(1)} is under attack!`, 'bad');
+      }
+      if (now - titleT > 700) { titleT = now; titleOn = !titleOn; document.title = titleOn ? '⚠ Under attack · Red Mound' : baseTitle; }
+    } else {
+      stage.classList.remove('alarm');
+      if (document.title !== baseTitle) document.title = baseTitle;
+      const w = s.warn;
+      if (w && !s.over) {
+        const c = s.colonies[w.id];
+        bn.hidden = false; bn.className = 'banner warn';
+        $('bnTitle').textContent = 'An army is coming';
+        $('bnText').textContent = `${knowsTeam(s.teams[0], w.team) ? `The ${COLONY_DEFS[w.team].name}` : 'A rival colony'} is marching about ${w.n} raiders on ${moundLabel(c)}. Get ready.`;
+        bn.dataset.x = c.nx; bn.dataset.y = c.ny;
+      } else bn.hidden = true;
+    }
+    wasAttacked = new Set(under.map(c => c.id));
+    Snd.setRain(!!s.rain && !s.over);
+  }
+
+  function toast(text, x, y, kind) {
+    const box = $('toasts');
+    const el = document.createElement('div');
+    el.className = 'toast ' + (kind || '');
+    el.innerHTML = '<span></span><button type="button">Go there</button><button type="button" class="x" aria-label="Dismiss">×</button>';
+    el.firstChild.textContent = text;
+    el.children[1].addEventListener('click', () => { goTo2(x, y); el.remove(); });
+    el.children[2].addEventListener('click', () => el.remove());
+    box.prepend(el);
+    while (box.children.length > 3) box.lastChild.remove();
+    setTimeout(() => el.remove(), 9000);
   }
 
   // ---------- overlay ----------
@@ -1382,41 +2695,114 @@ input[type=range] { width: 100%; accent-color: var(--clay); }
     $('overlay').hidden = false;
   }
   function restart() {
-    phFood = new Float32Array(GW * GH);
-    const w = S ? S.weights : null;
+    applyStarts(pickStarts());
+    ph = COLONY_DEFS.map(() => new Float32Array(GW * GH));
+    fog = COLONY_DEFS.map(() => new Uint8Array(FW * FH));
+    const w = S ? S.teams[0].weights : null;
     S = newState();
-    if (w) S.weights = w;
-    log('A newly mated queen seals herself underground and raises her first tiny workers.');
+    if (w) S.teams[0].weights = w;
+    sel.clear(); nestSel = 0; tabsKey = '';
+    $('toasts').innerHTML = '';
+    logDirty = true;
+    log('Four young colonies share the yard, but nobody knows where the others are. Send raiders out to scout.', 'alert');
+    explore(S);
+    cam.x = S.colonies[0].nx; cam.y = S.colonies[0].ny + 10; cam.z = 4; clampCam();
     $('overlay').hidden = true;
+    matchLive = true;
   }
 
+
   // ---------- input ----------
+  const coarse = window.matchMedia ? matchMedia('(pointer: coarse)').matches : false;
+  let touchSelect = false;
+  function nearestOpen(x, y) {
+    if (isOpen(x, y)) return { x, y };
+    for (let r = 1; r < 30; r++) for (let k = 0; k < 16; k++) {
+      const a = k * TAU / 16, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
+      if (isOpen(px, py)) return { x: px, y: py };
+    }
+    return { x, y };
+  }
+  function issueOrder(w) {
+    const list = selRaiders();
+    if (!list.length) { hintText = coarse ? 'Turn on Select and drag a box around raiders first.' : 'Select raiders first: drag a box around them, or press A for all of them.'; hintUntil = performance.now() + 2500; updateHud(); return; }
+    const P = S.teams[0];
+    const k = S.creatures.find(k => creatureVisible(k) && (k.x - w.x) ** 2 + (k.y - w.y) ** 2 < (CREATURES[k.type].size + 6) ** 2);
+    const M = S.colonies.find(c => moundKnown(c) && (c.nx - w.x) ** 2 + (c.ny - w.y) ** 2 < 12 * 12);
+    let o, msg, col = 'rgba(143,208,255,0.95)';
+    if (k) { o = { k: 'creature', id: k.id }; msg = `${list.length} raiders are going after the ${CREATURES[k.type].name}.`; col = '#ff5a3c'; }
+    else if (M && M.alive && M.team === 0) { o = { k: 'home', id: M.id }; msg = `${list.length} raiders are heading to ${moundLabel(M)}.`; }
+    else if (M && M.alive) { o = { k: 'colony', id: M.id }; const g = M.insideN + M.defenders; msg = `${list.length} raiders are marching on ${moundLabel(M)}. They will face about ${g} ant${g === 1 ? '' : 's'} guarding it${g > list.length * 1.6 ? '. That is a lot: bring more raiders.' : '.'}`; col = '#ff5a3c'; }
+    else if (M) { o = { k: 'colony', id: M.id }; msg = `${list.length} raiders are going to hold the empty mound. Keep them there and a young queen moves in.`; }
+    else { const p = nearestOpen(w.x, w.y); o = { k: 'move', x: p.x, y: p.y }; msg = null; }
+    o.uid = S.uid++;
+    for (const a of list) { a.order = o; a.hasP = false; }
+    const tx = o.k === 'move' ? o.x : k ? k.x : M.nx, ty = o.k === 'move' ? o.y : k ? k.y : M.ny;
+    orderFx.push({ x: tx, y: ty, t: performance.now(), col });
+    if (msg) log(msg, o.k === 'colony' && M.alive ? 'alert' : '');
+    Snd.play('order');
+  }
+  function releaseOrders() {
+    let list = selRaiders();
+    if (!list.length) { list = []; for (const c of S.colonies) for (const a of c.ants) if (a.t === 0 && a.order) list.push(a); }
+    for (const a of list) a.order = null;
+    if (list.length) log(`${list.length} raiders are back on their own: hunting, scouting and guarding.`);
+  }
+  function raidersOnScreen() {
+    const out = [];
+    for (const c of S.colonies) for (const a of c.ants) {
+      if (a.t !== 0 || a.role !== 'raid' || a.inside) continue;
+      const p = toScreen(a.x, a.y);
+      if (p.x >= 0 && p.y >= 0 && p.x <= CW && p.y <= CH) out.push(a);
+    }
+    return out;
+  }
+  function selectAll() {
+    sel.clear();
+    for (const c of S.colonies) for (const a of c.ants) if (a.t === 0 && a.role === 'raid') sel.add(a);
+    Snd.play('select'); updateHud();
+  }
+  function pickAt(sx, sy) {
+    let best = null, bd = 12 * 12;
+    for (const c of S.colonies) for (const a of c.ants) {
+      if (a.t !== 0 || a.role !== 'raid' || a.inside) continue;
+      const p = toScreen(a.x, a.y), d = (p.x - sx) ** 2 + (p.y - sy) ** 2;
+      if (d < bd) { bd = d; best = a; }
+    }
+    return best;
+  }
   function paint(p) {
+    const mine = myMounds();
+    if (!mine.length) return;
+    const c = mine.reduce((a, b) => ((b.nx - p.x) ** 2 + (b.ny - p.y) ** 2 < (a.nx - p.x) ** 2 + (a.ny - p.y) ** 2 ? b : a));
+    const P = ph[c.id];
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
       const x = (p.x + dx) | 0, y = (p.y + dy) | 0;
       if (x < 0 || y < 0 || x >= GW || y >= GH) continue;
       const fall = 1 - Math.hypot(dx, dy) / 3;
-      if (fall > 0) phFood[y * GW + x] = Math.min(1, phFood[y * GW + x] + 0.5 * fall);
+      if (fall > 0) P[y * GW + x] = Math.min(1, P[y * GW + x] + 0.5 * fall);
     }
   }
   const pointers = new Map();
-  let gesture = null;
+  let gesture = null, lastClick = { t: 0, x: 0, y: 0 };
   function local(ev) { const r = field.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
   field.addEventListener('pointerdown', ev => {
+    Snd.init();
     field.setPointerCapture(ev.pointerId);
     const p = local(ev);
     pointers.set(ev.pointerId, p);
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       gesture = { type: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+      box = null;
       return;
     }
-    const w = toWorld(p.x, p.y);
-    if (tool === 'look' || ev.button === 1 || ev.button === 2) gesture = { type: 'pan', x: p.x, y: p.y };
-    else if (S.over) gesture = null;
-    else if (tool === 'rally') { S.rally = { x: w.x, y: w.y, t: DAY / 2 }; gesture = null; }
-    else { gesture = { type: 'paint' }; paint(w); }
-    if (gesture && gesture.type === 'pan') field.style.cursor = 'grabbing';
+    const touch = ev.pointerType === 'touch';
+    if (ev.button === 2) gesture = { type: 'rclick', x: p.x, y: p.y, sx: p.x, sy: p.y };
+    else if (ev.button === 1 || S.over) gesture = { type: 'pan', x: p.x, y: p.y };
+    else if (tool === 'trail') { gesture = { type: 'paint' }; paint(toWorld(p.x, p.y)); }
+    else if (touch && !touchSelect) gesture = { type: 'tap', x: p.x, y: p.y, sx: p.x, sy: p.y };
+    else { gesture = { type: 'box', shift: ev.shiftKey, touch }; box = { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; }
   });
   field.addEventListener('pointermove', ev => {
     if (!pointers.has(ev.pointerId)) return;
@@ -1429,101 +2815,442 @@ input[type=range] { width: 100%; accent-color: var(--clay); }
       cam.x -= (mx - gesture.mx) / cam.z; cam.y -= (my - gesture.my) / cam.z;
       zoomAt(mx, my, d / gesture.d);
       gesture.d = d; gesture.mx = mx; gesture.my = my;
-    } else if (gesture.type === 'pan') {
+      return;
+    }
+    if ((gesture.type === 'rclick' || gesture.type === 'tap') && Math.hypot(p.x - gesture.sx, p.y - gesture.sy) > 6) {
+      gesture.type = gesture.type === 'tap' ? 'tappan' : 'rpan'; field.style.cursor = 'grabbing';
+    }
+    if (gesture.type === 'pan' || gesture.type === 'rpan' || gesture.type === 'tappan') {
       cam.x -= (p.x - gesture.x) / cam.z; cam.y -= (p.y - gesture.y) / cam.z;
       gesture.x = p.x; gesture.y = p.y; clampCam();
     } else if (gesture.type === 'paint') paint(toWorld(p.x, p.y));
+    else if (gesture.type === 'box') { box.x1 = p.x; box.y1 = p.y; }
   });
-  function pointerEnd(ev) {
+  function finishBox(p) {
+    const g = gesture, b = box;
+    box = null;
+    if (Math.hypot(b.x1 - b.x0, b.y1 - b.y0) < 6) {
+      // a click rather than a drag
+      const a = pickAt(p.x, p.y), now = performance.now();
+      const dbl = now - lastClick.t < 320 && Math.hypot(p.x - lastClick.x, p.y - lastClick.y) < 12;
+      lastClick = { t: now, x: p.x, y: p.y };
+      if (dbl && a) { sel.clear(); for (const r of raidersOnScreen()) sel.add(r); Snd.play('select'); }
+      else if (a) { if (!g.shift) sel.clear(); sel.add(a); Snd.play('select'); }
+      else if (g.touch && selRaiders().length) issueOrder(toWorld(p.x, p.y));
+      else if (!g.shift) sel.clear();
+    } else {
+      if (!g.shift) sel.clear();
+      const x0 = Math.min(b.x0, b.x1), x1 = Math.max(b.x0, b.x1), y0 = Math.min(b.y0, b.y1), y1 = Math.max(b.y0, b.y1);
+      for (const a of raidersOnScreen()) {
+        const q = toScreen(a.x, a.y);
+        if (q.x >= x0 && q.x <= x1 && q.y >= y0 && q.y <= y1) sel.add(a);
+      }
+      if (sel.size) Snd.play('select');
+      else {
+        // tell them why nothing got picked
+        let d = 0;
+        for (const c of S.colonies) for (const a of c.ants) {
+          if (a.t !== 0 || a.role !== 'defend' || a.inside) continue;
+          const q = toScreen(a.x, a.y);
+          if (q.x >= x0 && q.x <= x1 && q.y >= y0 && q.y <= y1) d++;
+        }
+        hintText = d ? 'That box only had defenders (pale ring). Defenders always guard their mound. Raiders have an orange dot.' : 'No raiders in that box. Raiders have an orange dot; try All raiders.';
+        hintUntil = performance.now() + 3500;
+      }
+    }
+    updateHud();
+  }
+  function pointerEnd(ev, cancelled) {
+    const p = pointers.get(ev.pointerId) || local(ev);
     pointers.delete(ev.pointerId);
     field.style.cursor = '';
-    if (!pointers.size) gesture = null;
-    else if (gesture && gesture.type === 'pinch') { const p = [...pointers.values()][0]; gesture = { type: 'pan', x: p.x, y: p.y }; }
+    if (gesture && !cancelled) {
+      if (gesture.type === 'rclick' && !S.over) issueOrder(toWorld(p.x, p.y));
+      else if (gesture.type === 'tap' && !S.over && selRaiders().length) issueOrder(toWorld(p.x, p.y));
+      else if (gesture.type === 'box' && box) finishBox(p);
+    }
+    if (!pointers.size) { gesture = null; box = null; }
+    else if (gesture && gesture.type === 'pinch') { const q = [...pointers.values()][0]; gesture = { type: 'pan', x: q.x, y: q.y }; }
   }
-  field.addEventListener('pointerup', pointerEnd);
-  field.addEventListener('pointercancel', pointerEnd);
+  field.addEventListener('pointerup', ev => pointerEnd(ev, false));
+  field.addEventListener('pointercancel', ev => pointerEnd(ev, true));
   field.addEventListener('contextmenu', ev => ev.preventDefault());
   field.addEventListener('wheel', ev => {
     ev.preventDefault();
     const p = local(ev);
     zoomAt(p.x, p.y, Math.exp(-ev.deltaY * 0.0015));
   }, { passive: false });
-  document.getElementById('zin').addEventListener('click', () => zoomAt(CW / 2, CH / 2, 1.4));
-  document.getElementById('zout').addEventListener('click', () => zoomAt(CW / 2, CH / 2, 1 / 1.4));
-  document.getElementById('zhome').addEventListener('click', () => { cam.x = NX; cam.y = NY; cam.z = 4; clampCam(); });
-  document.getElementById('zall').addEventListener('click', () => { cam.z = 0; clampCam(); });
+  $('zin').addEventListener('click', () => zoomAt(CW / 2, CH / 2, 1.4));
+  $('zout').addEventListener('click', () => zoomAt(CW / 2, CH / 2, 1 / 1.4));
+  $('zhome').addEventListener('click', () => {
+    // cycle through the mounds you own
+    const mine = myMounds();
+    if (!mine.length) return;
+    const i = mine.findIndex(c => c.id === nestSel);
+    const near = (cam.x - mine[Math.max(0, i)].nx) ** 2 + (cam.y - mine[Math.max(0, i)].ny) ** 2 < 100;
+    const c = near && mine.length > 1 ? mine[(i + 1) % mine.length] : mine[Math.max(0, i)];
+    nestSel = c.id; tabsKey = '';
+    cam.x = c.nx; cam.y = c.ny; cam.z = Math.max(cam.z, 4); clampCam();
+  });
+  $('zall').addEventListener('click', () => { cam.z = 0; clampCam(); });
+  $('zraid').addEventListener('click', () => selectAll());
+  $('nestTabs').addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-m]');
+    if (!b) return;
+    nestSel = +b.dataset.m; tabsKey = '';
+    const c = S.colonies[nestSel]; cam.x = c.nx; cam.y = c.ny; clampCam();
+    updateHud();
+  });
+  $('bnGo').addEventListener('click', () => { const b = $('banner'); goTo2(+b.dataset.x, +b.dataset.y); });
   let miniDrag = false;
   function miniJump(ev) {
     const r = mini.getBoundingClientRect();
     cam.x = (ev.clientX - r.left) / r.width * GW; cam.y = (ev.clientY - r.top) / r.height * GH; clampCam();
   }
-  mini.addEventListener('pointerdown', ev => { miniDrag = true; mini.setPointerCapture(ev.pointerId); miniJump(ev); });
+  mini.addEventListener('pointerdown', ev => { Snd.init(); miniDrag = true; mini.setPointerCapture(ev.pointerId); miniJump(ev); });
   mini.addEventListener('pointermove', ev => { if (miniDrag) miniJump(ev); });
   mini.addEventListener('pointerup', () => { miniDrag = false; });
   mini.addEventListener('pointercancel', () => { miniDrag = false; });
+  mini.addEventListener('contextmenu', ev => ev.preventDefault());
 
   function setSpeed(v) {
     speed = v;
     document.querySelectorAll('#speed button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.speed === v)));
   }
+  document.addEventListener('pointerdown', () => Snd.init(), true);
   document.querySelectorAll('#speed button').forEach(b => b.addEventListener('click', () => setSpeed(+b.dataset.speed)));
-  document.querySelectorAll('#tools button').forEach(b => b.addEventListener('click', () => {
-    tool = b.dataset.tool;
-    document.querySelectorAll('#tools button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    field.classList.toggle('look', tool === 'look');
+  function setTool(t) {
+    tool = t;
+    document.querySelectorAll('#tools button[data-tool]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.tool === tool)));
+    updateHud();
+  }
+  document.querySelectorAll('#tools button[data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+  const selBtn = $('selToggle');
+  const hasTouch = coarse || (navigator.maxTouchPoints || 0) > 0;
+  selBtn.hidden = !hasTouch;
+  selBtn.addEventListener('click', () => { touchSelect = !touchSelect; selBtn.setAttribute('aria-pressed', String(touchSelect)); if (touchSelect) setTool('command'); updateHud(); });
+  const muteBtn = $('mute'), volIn = $('vol');
+  function syncSound() { const mm = $('mMute'); if (mm) { mm.textContent = Snd.muted ? '🔇' : '🔊'; mm.setAttribute('aria-label', Snd.muted ? 'Sound is off. Turn sound on' : 'Sound is on. Mute'); $('mVol').value = Math.round(Snd.vol * 100); } muteBtn.setAttribute('aria-pressed', String(Snd.muted)); muteBtn.textContent = Snd.muted ? '🔇' : '🔊'; muteBtn.setAttribute('aria-label', Snd.muted ? 'Sound is off. Turn sound on' : 'Sound is on. Mute'); volIn.value = Math.round(Snd.vol * 100); }
+  muteBtn.addEventListener('click', () => { Snd.init(); Snd.setMuted(!Snd.muted); syncSound(); });
+  volIn.addEventListener('input', () => { Snd.init(); Snd.setVol(+volIn.value / 100); if (Snd.muted) Snd.setMuted(false); syncSound(); });
+  function showHelp(on) { $('help').hidden = !on; $('helpBtn').setAttribute('aria-expanded', String(on)); if (on) updateHud(); }
+  $('helpBtn').addEventListener('click', () => showHelp($('help').hidden));
+  $('helpClose').addEventListener('click', () => showHelp(false));
+  $('help').addEventListener('click', ev => { if (ev.target.id === 'help') showHelp(false); });
+  document.querySelectorAll('#stripTabs button').forEach(b => b.addEventListener('click', () => {
+    $('strip').dataset.active = b.dataset.p;
+    document.querySelectorAll('#stripTabs button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    if (b.dataset.p === 'nest') requestAnimationFrame(sizeNest);
   }));
   let lastSpeed = 1;
   window.addEventListener('keydown', ev => {
     if (ev.target.tagName === 'INPUT' && ev.key !== ' ') return;
-    if (ev.key === ' ') { ev.preventDefault(); if (speed) { lastSpeed = speed; setSpeed(0); } else setSpeed(lastSpeed); }
-    else if (ev.key === '1') setSpeed(1);
-    else if (ev.key === '2') setSpeed(2);
-    else if (ev.key === '3') setSpeed(4);
-    else if (ev.key === '+' || ev.key === '=') zoomAt(CW / 2, CH / 2, 1.4);
-    else if (ev.key === '-' || ev.key === '_') zoomAt(CW / 2, CH / 2, 1 / 1.4);
+    if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    Snd.init();
+    if (menuOpen) {
+      wakeSound();
+      if (scrMode === 'splash' && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); showScreen('menu'); }
+      else if (scrMode === 'tut') { if (ev.key === 'ArrowRight') $('tutNext').click(); else if (ev.key === 'ArrowLeft') showTutPage(tutPage - 1); else if (ev.key === 'Escape') showScreen('menu'); }
+      else if (scrMode === 'menu' && ev.key === 'Escape' && matchLive && !S.over) showScreen('game');
+      return;
+    }
+    if (ev.key === 'Escape' && $('help').hidden && !selRaiders().length) { showScreen('menu'); return; }
+    const k = ev.key, pan = 60 / cam.z;
+    if (k === ' ') { ev.preventDefault(); if (speed) { lastSpeed = speed; setSpeed(0); } else setSpeed(lastSpeed); }
+    else if (k === '1') setSpeed(1);
+    else if (k === '2') setSpeed(2);
+    else if (k === '3') setSpeed(4);
+    else if (k === '+' || k === '=') zoomAt(CW / 2, CH / 2, 1.4);
+    else if (k === '-' || k === '_') zoomAt(CW / 2, CH / 2, 1 / 1.4);
+    else if (k === 'a' || k === 'A') selectAll();
+    else if (k === 'Escape') { if (!$('help').hidden) showHelp(false); else { sel.clear(); updateHud(); } }
+    else if (k === '?') showHelp($('help').hidden);
+    else if (k === 'r' || k === 'R') releaseOrders();
+    else if (k === 'ArrowLeft') { ev.preventDefault(); cam.x -= pan; clampCam(); }
+    else if (k === 'ArrowRight') { ev.preventDefault(); cam.x += pan; clampCam(); }
+    else if (k === 'ArrowUp') { ev.preventDefault(); cam.y -= pan; clampCam(); }
+    else if (k === 'ArrowDown') { ev.preventDefault(); cam.y += pan; clampCam(); }
   });
   for (const r of ROLES) {
-    $('w-' + r).addEventListener('input', ev => { S.weights[r] = +ev.target.value; });
+    $('w-' + r).addEventListener('input', ev => { S.teams[0].weights[r] = +ev.target.value; });
   }
-  $('flight').addEventListener('click', () => {
-    const day = Math.floor(S.tick / DAY) + 1;
-    log('Winged queens and males take to the air. Some queens will found new mounds.', 'alert');
-    showOverlay('Nuptial flight!',
-      `On day ${day}, with ${S.ants.length} workers, your colony sent out its first winged queens. That is the mark of a mature fire ant colony.`,
-      [{ label: 'Keep playing', fn: null }, { label: 'Start a new colony', fn: restart }]);
-  });
+  // ---------- splash, menu and tutorial ----------
+  let menuOpen = true, matchLive = false, scrMode = 'splash', tutPage = 0;
+  const scrBg = $('scrBg'), sbg = scrBg.getContext('2d');
+  const marchers = Array.from({ length: 12 }, (_, i) => ({ x: -i * 110 - rnd() * 40, wob: rnd() * TAU, col: i % 5 === 3 ? 1 : 0 }));
+  function drawScreensBg(time) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = innerWidth, h = innerHeight;
+    if (scrBg.width !== Math.round(w * dpr) || scrBg.height !== Math.round(h * dpr)) { scrBg.width = Math.round(w * dpr); scrBg.height = Math.round(h * dpr); }
+    const g = sbg; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const gy = h * 0.8, showMound = scrMode === 'splash';
+    const sky = g.createLinearGradient(0, 0, 0, gy);
+    sky.addColorStop(0, '#120c09'); sky.addColorStop(1, '#2a1c13');
+    g.fillStyle = sky; g.fillRect(0, 0, w, gy);
+    const dirt = g.createLinearGradient(0, gy, 0, h);
+    dirt.addColorStop(0, '#5a3d26'); dirt.addColorStop(1, '#231710');
+    g.fillStyle = dirt; g.fillRect(0, gy, w, h - gy);
+    const rr = seeded(3);
+    for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(200,160,110,${0.05 + rr() * 0.12})`; g.beginPath(); g.arc(rr() * w, gy + rr() * (h - gy), 0.6 + rr() * 2, 0, TAU); g.fill(); }
+    // the mound, with a red glow from inside
+    const mx = w * 0.5, mw = showMound ? Math.min(w * 0.4, 480) : 0, mh = mw * 0.26;
+    const glow = g.createRadialGradient(mx, gy, 0, mx, gy, mw * 1.2);
+    glow.addColorStop(0, 'rgba(217,84,43,0.32)'); glow.addColorStop(1, 'rgba(217,84,43,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, w, h);
+    const mg = g.createLinearGradient(0, gy - mh, 0, gy);
+    mg.addColorStop(0, '#a5734a'); mg.addColorStop(1, '#6b4a2f');
+    if (showMound) {
+      g.fillStyle = mg; g.beginPath(); g.ellipse(mx, gy + 2, mw / 2, mh, 0, Math.PI, TAU); g.fill();
+      g.fillStyle = '#140d09'; g.beginPath(); g.ellipse(mx, gy - mh * 0.92, 11, 6, 0, 0, TAU); g.fill();
+    }
+    // grass
+    g.strokeStyle = '#55642f'; g.lineWidth = 1.4;
+    g.beginPath();
+    for (let x = 0; x < w; x += 4) { if (Math.abs(x - mx) < mw / 2) continue; const hh = 6 + ((x * 7919) % 11); g.moveTo(x, gy); g.lineTo(x + Math.sin(time / 900 + x) * 1.5, gy - hh); }
+    g.stroke();
+    // ants marching over the mound
+    const sp = 0.06;
+    for (const a of marchers) {
+      const x = ((a.x + time * sp) % (w + 1200)) - 100;
+      const dx = mw ? (x - mx) / (mw / 2) : 9;
+      const y = Math.abs(dx) < 1 ? gy + 2 - mh * Math.sqrt(1 - dx * dx) : gy;
+      const slope = Math.abs(dx) < 1 ? Math.atan2(mh * dx / Math.sqrt(Math.max(0.02, 1 - dx * dx)), mw / 2) : 0;
+      const L = a.col ? 46 : 36;
+      drawAnt(g, x, y - L * 0.22 + Math.sin(time / 80 + a.wob) * 0.6, slope, L, a.col ? '#b8441f' : '#c9562c', '#4a2213');
+    }
+  }
+
+  const menuArt = $('menuArt'), mart = menuArt.getContext('2d');
+  function drawMenuArt(time) {
+    const W = 880, H = 300, dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (menuArt.width !== W * dpr) { menuArt.width = W * dpr; menuArt.height = H * dpr; }
+    const g = mart; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const sy = 92;
+    const sky = g.createLinearGradient(0, 0, 0, sy); sky.addColorStop(0, '#1d2a33'); sky.addColorStop(1, '#3d4b4f');
+    g.fillStyle = sky; g.fillRect(0, 0, W, sy);
+    const lay = g.createLinearGradient(0, sy, 0, H); lay.addColorStop(0, '#6b4a2f'); lay.addColorStop(0.5, '#4f3522'); lay.addColorStop(1, '#2e1f14');
+    g.fillStyle = lay; g.fillRect(0, sy, W, H - sy);
+    const rr = seeded(11);
+    for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(190,150,105,${0.06 + rr() * 0.15})`; g.beginPath(); g.arc(rr() * W, sy + rr() * (H - sy), 0.5 + rr() * 1.8, 0, TAU); g.fill(); }
+    g.fillStyle = '#7d5636'; g.beginPath(); g.ellipse(440, sy + 2, 150, 46, 0, Math.PI, TAU); g.fill();
+    g.strokeStyle = '#7c8b4c'; g.lineWidth = 1.2; g.beginPath();
+    for (let x = 0; x < W; x += 3) { if (Math.abs(x - 440) < 150) continue; g.moveTo(x, sy); g.lineTo(x + (rr() - 0.5) * 3, sy - 3 - rr() * 7); }
+    g.stroke();
+    const rooms = [[440, 150, 70, 22, 'queen'], [300, 132, 52, 16, 'brood'], [585, 140, 56, 17, 'food'], [370, 215, 58, 18, 'brood'], [520, 222, 62, 18, 'food'], [210, 200, 46, 15, 'rest'], [680, 205, 48, 15, 'rest'], [440, 262, 54, 16, 'brood']];
+    g.strokeStyle = '#1d130d'; g.lineCap = 'round'; g.lineWidth = 9;
+    g.beginPath(); g.moveTo(440, sy - 40); g.lineTo(440, 150);
+    for (const [x, y] of rooms.slice(1)) { g.moveTo(440, 150); g.quadraticCurveTo((440 + x) / 2, (150 + y) / 2 + 18, x, y); }
+    g.stroke();
+    for (const [x, y, rx, ry, kind] of rooms) {
+      g.fillStyle = '#1d130d'; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill();
+      const r2 = seeded(x + y);
+      if (kind === 'brood') for (let i = 0; i < 14; i++) { g.fillStyle = i % 3 ? '#f2e7cc' : '#e2cfa2'; g.beginPath(); g.ellipse(x + (r2() - 0.5) * rx * 1.4, y + (r2() - 0.5) * ry * 1.1, 3, 2, r2() * 3, 0, TAU); g.fill(); }
+      if (kind === 'food') for (let i = 0; i < 18; i++) { g.fillStyle = i % 3 ? '#e8a33a' : '#c98a2a'; g.beginPath(); g.arc(x + (r2() - 0.5) * rx * 1.5, y + (r2() - 0.4) * ry * 1.1, 2.2, 0, TAU); g.fill(); }
+    }
+    drawAnt(g, 440 + Math.sin(time / 900) * 2, 150, 0, 120, '#b8441f', '#4a2213');
+    for (let i = 0; i < 9; i++) {
+      const [x, y, rx, ry] = rooms[1 + (i % 7)], an = time / (1400 + i * 90) + i;
+      drawAnt(g, x + Math.cos(an) * rx * 0.5, y + Math.sin(an) * ry * 0.45, an + Math.PI / 2, 30, '#c9562c', '#5a2a16');
+    }
+    for (let i = 0; i < 5; i++) { const x = ((time * 0.03 + i * 180) % (W + 60)) - 30; drawAnt(g, x, sy - 5, 0, 30, '#c9562c', '#5a2a16'); }
+  }
+
+  // tutorial pages: a little picture plus a few lines
+  const TUT = [
+    { t: 'Take over the yard', x: 'Four fire ant colonies start in random spots around a backyard. <b>You win by wiping out every rival colony.</b> Kill a colony\'s last queen and it is gone for good. Lose all of your queens and the game is over.' },
+    { t: 'Scout the dark', x: 'The yard starts dark. <b>It only opens up where your ants walk.</b> Rival mounds stay hidden until your scouts find them, and the rivals can\'t see you either. About a third of your raiders wander off to scout on their own.' },
+    { t: 'Food keeps you alive', x: '<b>Foragers</b> roam for food and lay an amber scent trail home, and other foragers follow it. Food is shared by every mound you own. If the stores run empty, your ants and queens starve. Use <b>Paint trail</b> to point foragers somewhere.' },
+    { t: 'Set the workforce', x: 'The sliders under the map decide jobs: <b>foragers</b> find food, <b>diggers</b> add chambers so the nest can grow, <b>nurses</b> raise eggs faster, and <b>defenders</b> and <b>raiders</b> fight. The colony shifts ants between jobs to match.' },
+    { t: 'Defenders and raiders', x: '<b>Defenders</b> (pale ring) never leave their own mound. <b>Raiders</b> (orange dot) are your army. They hunt creatures, answer alarms, scout, and go wherever you send them. Raiders from all your mounds fight together.' },
+    { t: 'Command your raiders', x: '<b>Drag a box</b> to select raiders, or press <b>A</b> or the All raiders button. Then <b>right-click</b> open ground to hold it, a rival mound to attack it, a creature to hunt it, or your own mound to guard it. Press <b>R</b> to let them act on their own again. On touch screens, turn on <b>Select</b> and tap to send.' },
+    { t: 'Beware the creatures', x: 'Wolf spiders, ground beetles and centipedes guard big prizes. Foragers run from them, but raiders can bring them down. When one kills your ants, <b>a red X flashes</b> where it happened and an alert tells you where.' },
+    { t: 'Raids and defense', x: 'A mound fights back with every ant inside it, so <b>send a big army, not a trickle</b>. Right-clicking a rival mound tells you how many ants guard it. When you are attacked, <b>a red banner and siren</b> warn you and the game drops to normal speed.' },
+    { t: 'Capture outposts', x: 'When a mound falls it stands empty. <b>Hold it with raiders for a day</b> and, for 60 food, a young queen moves in as your outpost. It raises its own ants and defenders, and it is a backup queen if your home mound falls.' }
+  ];
+  const tutArt = $('tutArt'), tctx = tutArt.getContext('2d');
+  function drawTut(time) {
+    const W = 480, H = 240, dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (tutArt.width !== W * dpr) { tutArt.width = W * dpr; tutArt.height = H * dpr; }
+    const g = tctx; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = '#3d4a26'; g.fillRect(0, 0, W, H);
+    const r0 = seeded(5);
+    g.strokeStyle = 'rgba(120,150,70,0.35)'; g.lineWidth = 1; g.beginPath();
+    for (let i = 0; i < 380; i++) { const x = r0() * W, y = r0() * H; g.moveTo(x, y); g.lineTo(x + 1, y - 4); }
+    g.stroke();
+    const mound = (x, y, col, dead) => {
+      const gr = g.createRadialGradient(x - 4, y - 4, 0, x, y, 22);
+      gr.addColorStop(0, dead ? '#8a7a6a' : '#b07d50'); gr.addColorStop(1, 'rgba(90,62,38,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, 22, 0, TAU); g.fill();
+      g.fillStyle = '#1a110c'; g.beginPath(); g.arc(x, y, 3, 0, TAU); g.fill();
+      g.strokeStyle = col; g.lineWidth = 3; g.globalAlpha = dead ? 0.4 : 0.9; g.beginPath(); g.arc(x, y, 18, 0, TAU); g.stroke(); g.globalAlpha = 1;
+    };
+    const ant = (x, y, a, t, L) => { const d = COLONY_DEFS[t || 0]; drawAnt(g, x, y, a, (L || 9) * 2.6, d.head, d.body); };
+    const X = (x, y, r, a) => { g.strokeStyle = `rgba(255,40,30,${a})`; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - r, y - r); g.lineTo(x + r, y + r); g.moveTo(x + r, y - r); g.lineTo(x - r, y + r); g.stroke(); g.lineCap = 'butt'; };
+    const label = (t, x, y, col) => { g.font = '600 12px "IBM Plex Mono", monospace'; const w = g.measureText(t).width + 10; g.fillStyle = 'rgba(20,13,9,0.8)'; g.fillRect(x - w / 2, y - 9, w, 18); g.fillStyle = col || '#f0e5d3'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y + 0.5); };
+    const fl = 0.5 + 0.5 * Math.sin(time / 120), T = time / 1000;
+    switch (tutPage) {
+      case 0: {
+        const P = [[90, 70, 0], [390, 60, 1], [110, 180, 2], [380, 180, 3]];
+        for (const [x, y, t] of P) mound(x, y, COLONY_DEFS[t].head, t === 2);
+        X(110, 180, 14, 0.9); label('You', 90, 34, '#f08a63');
+        for (let i = 0; i < 6; i++) { const k = (T * 0.25 + i / 6) % 1; ant(90 + (380 - 90) * k, 70 + (180 - 70) * k, Math.atan2(110, 290), 0); }
+        break;
+      }
+      case 1: {
+        mound(110, 120, COLONY_DEFS[0].head);
+        const ax = 110 + 200 * ((T * 0.15) % 1), ay = 120 + Math.sin(T * 2) * 30;
+        ant(ax, ay, 0, 0, 10);
+        g.fillStyle = 'rgba(20,14,10,0.94)';
+        g.beginPath(); g.rect(0, 0, W, H); g.arc(110, 120, 60, 0, TAU, true); g.arc(ax, ay, 46, 0, TAU, true); g.fill('evenodd');
+        mound(400, 120, COLONY_DEFS[1].head); g.fillStyle = 'rgba(20,14,10,0.94)'; g.beginPath(); g.arc(400, 120, 30, 0, TAU); g.fill();
+        label('Not found yet', 400, 120);
+        break;
+      }
+      case 2: {
+        mound(80, 130, COLONY_DEFS[0].head);
+        g.fillStyle = '#d9c58f'; g.beginPath(); g.arc(400, 80, 16, 0, TAU); g.fill();
+        g.strokeStyle = 'rgba(240,170,60,0.7)'; g.lineWidth = 7; g.beginPath(); g.moveTo(80, 130); g.quadraticCurveTo(240, 40, 400, 80); g.stroke();
+        for (let i = 0; i < 7; i++) { const k = (T * 0.2 + i / 7) % 1, x = (1 - k) ** 2 * 80 + 2 * (1 - k) * k * 240 + k * k * 400, y = (1 - k) ** 2 * 130 + 2 * (1 - k) * k * 40 + k * k * 80; ant(x, y, Math.atan2(80 - 130 + k * 0, 320) - 0.2 + k * 0.4, 0); }
+        label('Food', 400, 112, '#ffd65a'); label('Scent trail', 240, 92, '#f1c45a');
+        break;
+      }
+      case 3: {
+        const rows = [['Foragers', 0.5], ['Diggers', 0.15], ['Nurses', 0.15], ['Defenders', 0.1], ['Raiders', 0.1]];
+        g.font = '600 14px "Archivo", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+        rows.forEach(([t, v], i) => {
+          const y = 40 + i * 40, vv = i === 4 ? v + 0.25 * (0.5 + 0.5 * Math.sin(T * 1.5)) : v;
+          g.fillStyle = '#f0e5d3'; g.fillText(t, 40, y);
+          g.fillStyle = '#47331f'; g.fillRect(160, y - 3, 240, 6);
+          g.fillStyle = '#d9542b'; g.fillRect(160, y - 3, 240 * vv, 6);
+          g.beginPath(); g.arc(160 + 240 * vv, y, 9, 0, TAU); g.fill();
+        });
+        break;
+      }
+      case 4: {
+        mound(130, 125, COLONY_DEFS[0].head);
+        for (let i = 0; i < 5; i++) { const a = T * 0.6 + i * TAU / 5, x = 130 + Math.cos(a) * 58, y = 125 + Math.sin(a) * 58; g.strokeStyle = 'rgba(240,229,211,0.85)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 16, 0, TAU); g.stroke(); ant(x, y, a + Math.PI / 2, 0, 11); }
+        for (let i = 0; i < 4; i++) { const k = (T * 0.2 + i / 4) % 1, x = 230 + k * 220, y = 120 + (i - 1.5) * 32; g.fillStyle = '#ff8a3d'; g.beginPath(); g.arc(x - 26, y, 4.5, 0, TAU); g.fill(); ant(x, y, 0, 0, 11); }
+        label('Defenders', 150, 44); label('Raiders', 380, 44, '#ffc29a');
+        break;
+      }
+      case 5: {
+        const bx = 60, by = 70;
+        for (let i = 0; i < 6; i++) { const x = bx + 22 + (i % 3) * 33, y = by + 24 + ((i / 3) | 0) * 38; g.strokeStyle = '#9fe870'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 15, 0, TAU); g.stroke(); ant(x, y, 0, 0, 10); }
+        g.strokeStyle = '#9fe870'; g.setLineDash([6, 4]); g.lineWidth = 2; g.strokeRect(bx - 4, by, 118, 90); g.setLineDash([]);
+        const tx = 390, ty = 120;
+        g.strokeStyle = 'rgba(143,208,255,0.9)'; g.setLineDash([8, 6]); g.lineWidth = 2; g.beginPath(); g.moveTo(170, 115); g.lineTo(tx, ty); g.stroke(); g.setLineDash([]);
+        g.beginPath(); g.arc(tx, ty, 12 + fl * 4, 0, TAU); g.stroke();
+        g.fillStyle = '#fff'; g.beginPath(); g.moveTo(tx + 6, ty + 6); g.lineTo(tx + 6, ty + 30); g.lineTo(tx + 12, ty + 24); g.lineTo(tx + 20, ty + 36); g.lineTo(tx + 24, ty + 33); g.lineTo(tx + 17, ty + 22); g.lineTo(tx + 25, ty + 21); g.closePath(); g.fill();
+        label('Drag a box', 115, 50, '#d8f7c2'); label('Right-click', tx, 70, '#bfe3ff');
+        break;
+      }
+      case 6: {
+        g.save(); g.translate(150, 120); g.scale(9, 9); drawCreature(g, { type: 'spider', a: Math.sin(T) * 0.3, id: 1, x: 0, y: 0, hp: 30, maxHp: 30 }, time); g.restore();
+        X(330, 100, 16 + fl * 3, 0.4 + 0.6 * fl); X(370, 150, 12, 0.4 + 0.6 * fl);
+        label('×3', 400, 80, '#fff');
+        label('Wolf spider', 150, 40, '#ffd65a');
+        break;
+      }
+      case 7: {
+        mound(240, 140, COLONY_DEFS[0].head);
+        g.strokeStyle = `rgba(255,60,40,${0.4 + 0.6 * fl})`; g.lineWidth = 4; g.beginPath(); g.arc(240, 140, 30 + fl * 6, 0, TAU); g.stroke();
+        for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + T * 0.2, d = 56 + Math.sin(T * 3 + i) * 4; ant(240 + Math.cos(a) * d, 140 + Math.sin(a) * d, a + Math.PI, 1, 10); }
+        g.fillStyle = `rgb(${170 + 60 * fl},38,30)`; g.fillRect(70, 18, 340, 44);
+        g.fillStyle = '#fff'; g.font = '900 17px "Archivo", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('YOUR MOUND IS UNDER ATTACK', 240, 40);
+        break;
+      }
+      case 8: {
+        mound(240, 130, 'rgba(240,229,211,0.6)', true);
+        const prog = (T * 0.25) % 1;
+        g.strokeStyle = COLONY_DEFS[0].dot; g.lineWidth = 5; g.beginPath(); g.arc(240, 130, 30, -Math.PI / 2, -Math.PI / 2 + TAU * prog); g.stroke();
+        for (let i = 0; i < 6; i++) { const a = i * TAU / 6, x = 240 + Math.cos(a) * 62, y = 130 + Math.sin(a) * 62; g.fillStyle = '#ff8a3d'; g.beginPath(); g.arc(x + Math.cos(a) * 22, y + Math.sin(a) * 22, 4.5, 0, TAU); g.fill(); ant(x, y, a + Math.PI, 0, 10); }
+        if (prog > 0.85) drawAnt(g, 240, 130, 0, 60, '#b8441f', '#4a2213');
+        label(`Empty mound · ${Math.round(prog * 100)}%`, 240, 66);
+        break;
+      }
+    }
+  }
+  function showTutPage(i) {
+    tutPage = clamp(i, 0, TUT.length - 1);
+    $('tutStep').textContent = `How to play · ${tutPage + 1} of ${TUT.length}`;
+    $('tutTitle').textContent = TUT[tutPage].t;
+    $('tutText').innerHTML = TUT[tutPage].x;
+    $('tutBack').disabled = tutPage === 0;
+    $('tutNext').textContent = tutPage === TUT.length - 1 ? 'Start a game' : 'Next';
+    $('tutDots').innerHTML = TUT.map((_, k) => `<i class="${k === tutPage ? 'on' : ''}"></i>`).join('');
+  }
+  function showScreen(mode) {
+    scrMode = mode; menuOpen = mode !== 'game';
+    $('screens').hidden = mode === 'game';
+    $('splash').hidden = mode !== 'splash';
+    $('menu').hidden = mode !== 'menu';
+    $('tut').hidden = mode !== 'tut';
+    $('mResume').hidden = !(matchLive && S && !S.over);
+    if (mode === 'tut') showTutPage(tutPage);
+    if (mode === 'game') { Snd.musicStop(); setTimeout(() => sizeField(), 0); }
+    else if (Snd.ready) Snd.musicStart();
+    syncSound();
+  }
+  function wakeSound() {
+    Snd.init();
+    setTimeout(() => { if (menuOpen && Snd.ready) { Snd.musicStart(); $('soundHint').hidden = true; } }, 60);
+  }
+  $('screens').addEventListener('pointerdown', wakeSound);
+  $('toMenu').addEventListener('click', () => { wakeSound(); showScreen('menu'); });
+  $('mNew').addEventListener('click', () => { restart(); matchLive = true; showScreen('game'); });
+  $('mResume').addEventListener('click', () => showScreen('game'));
+  $('mTut').addEventListener('click', () => { tutPage = 0; showScreen('tut'); });
+  $('tutBack').addEventListener('click', () => showTutPage(tutPage - 1));
+  $('tutNext').addEventListener('click', () => { if (tutPage === TUT.length - 1) { restart(); matchLive = true; showScreen('game'); } else showTutPage(tutPage + 1); });
+  $('tutSkip').addEventListener('click', () => showScreen('menu'));
+  $('menuBtn').addEventListener('click', () => showScreen('menu'));
+  $('mMute').addEventListener('click', () => { Snd.init(); Snd.setMuted(!Snd.muted); if (!Snd.muted && menuOpen) setTimeout(() => Snd.musicStart(), 60); syncSound(); });
+  $('mVol').addEventListener('input', () => { Snd.init(); Snd.setVol(+$('mVol').value / 100); if (Snd.muted) Snd.setMuted(false); syncSound(); });
 
   // ---------- boot ----------
-  function syncSliders() { for (const r of ROLES) $('w-' + r).value = S.weights[r]; }
+  function syncSliders() { for (const r of ROLES) $('w-' + r).value = S.teams[0].weights[r]; }
   function resize() { sizeField(); sizeNest(); }
 
   function start(data) {
     buildNav(); buildYard();
-    if (data && data.S && data.S.ver === 3) {
-      S = data.S; speed = data.speed ?? 1; tool = data.tool || 'look'; logDirty = true;
+    if (data && data.S && data.S.ver === 6 && data.ph && data.fog) {
+      applyStarts(data.S.starts);
+      S = data.S; ph = data.ph.map(a => Float32Array.from(a)); fog = data.fog.map(a => Uint8Array.from(a)); speed = data.speed ?? 1; tool = data.tool === 'trail' ? 'trail' : 'command'; logDirty = true;
       if (data.cam) Object.assign(cam, data.cam);
     } else restart();
-    syncSliders(); setSpeed(speed);
-    document.querySelectorAll('#tools button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.tool === tool)));
-    field.classList.toggle('look', tool === 'look');
+    syncSliders(); setSpeed(speed); syncSound();
+    document.querySelectorAll('#tools button[data-tool]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.tool === tool)));
     resize();
     window.addEventListener('resize', resize);
+    if (window.ResizeObserver) { const ro = new ResizeObserver(() => resize()); ro.observe($('stage')); ro.observe($('nestbox')); }
     let frame = 0;
     function loop(time) {
+      if (menuOpen) {
+        if (scrMode === 'splash' || scrMode === 'menu' || scrMode === 'tut') drawScreensBg(time);
+        if (scrMode === 'menu') drawMenuArt(time);
+        if (scrMode === 'tut') drawTut(time);
+        frame++;
+        requestAnimationFrame(loop);
+        return;
+      }
       for (let i = 0; i < speed; i++) step();
       drawField(time, frame); drawNest(time);
-      if (frame % 3 === 0) drawMini();
+      if (fightHits) { Snd.play('fight', Math.min(1, fightHits / 25)); fightHits = 0; }
+      if (frame % 3 === 0) drawMini(time);
+      if (frame % 5 === 0) updateAlerts(time);
       if (frame % 10 === 0) updateHud();
       frame++;
       requestAnimationFrame(loop);
     }
     updateHud();
+    if (data && data.S && data.S.ver === 6 && S.tick > 0) matchLive = true;
+    showScreen('splash');
     requestAnimationFrame(loop);
   }
 
-  try { window.claude?.hot?.snapshot?.(() => ({ S, speed, tool, cam: { ...cam } })); } catch (e) {}
+  try { window.claude?.hot?.snapshot?.(() => ({ S, ph: ph.map(a => Array.from(a)), fog: fog.map(a => Array.from(a)), speed, tool, cam: { ...cam } })); } catch (e) {}
   window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 })();
+
 </script>
 </body>
 </html>
