@@ -2940,7 +2940,6 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     explore(S);
     cam.x = S.colonies[0].nx; cam.y = S.colonies[0].ny + 10; cam.z = 4; clampCam();
     $('overlay').hidden = true;
-    matchLive = true;
   }
 
 
@@ -3310,6 +3309,19 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     }
   }
 
+  // tutorial pages: a little picture plus a few lines
+  const TUT = [
+    { t: 'Take over the yard', x: 'Four fire ant colonies start in random spots around a backyard. <b>You win by wiping out every rival colony.</b> Kill a colony\'s last queen and it is gone for good. Lose all of your queens and the game is over.' },
+    { t: 'Scout the dark', x: 'The yard starts dark. <b>It only opens up where your ants walk.</b> Rival mounds stay hidden until your scouts find them, and the rivals can\'t see you either. About a third of your raiders wander off to scout on their own.' },
+    { t: 'Food keeps you alive', x: '<b>Foragers</b> roam for food and lay an amber scent trail home, and other foragers follow it. Food is shared by every mound you own. If the stores run empty, your ants and queens starve. Use <b>Paint trail</b> to point foragers somewhere.' },
+    { t: 'Set the workforce', x: 'Each mound has its own sliders, and they add up to 100%. They decide <b>what each new ant becomes when it hatches</b>: <b>foragers</b> find food, <b>diggers</b> add chambers, <b>nurses</b> raise eggs faster, and <b>defenders</b> and <b>raiders</b> fight. Use <b>Retrain</b> to switch ants you already have to new jobs.' },
+    { t: 'Defenders and raiders', x: '<b>Defenders</b> (pale ring) never leave their own mound. <b>Raiders</b> (orange dot) are your army. They hunt creatures, answer alarms, scout, and go wherever you send them. Raiders from all your mounds fight together.' },
+    { t: 'Command your raiders', x: '<b>Drag a box</b> to select raiders, or press <b>A</b> or the All raiders button. Then <b>right-click</b> open ground to hold it, a rival mound to attack it, a creature to hunt it, or your own mound to guard it. Press <b>R</b> to let them act on their own again. On touch screens, turn on <b>Select</b> and tap to send.' },
+    { t: 'Beware the creatures', x: 'Wolf spiders, ground beetles and centipedes guard big prizes. Foragers run from them, but raiders can bring them down. When one kills your ants, <b>a red X flashes</b> where it happened and an alert tells you where.' },
+    { t: 'Raids and defense', x: 'A mound fights back with every ant inside it, so <b>send a big army, not a trickle</b>. Right-clicking a rival mound tells you how many ants guard it. When you are attacked, <b>a red banner and siren</b> warn you and the game drops to normal speed.' },
+    { t: 'Capture outposts', x: 'When a mound falls it stands empty. <b>Hold it with raiders for a day</b> and, for 60 food, a young queen moves in as your outpost. It raises its own ants and defenders, and it is a backup queen if your home mound falls.' }
+  ];
+  const tutArt = $('tutArt'), tctx = tutArt.getContext('2d');
   function drawTut(time) {
     const W = 480, H = 240, dpr = Math.min(2, window.devicePixelRatio || 1);
     if (tutArt.width !== W * dpr) { tutArt.width = W * dpr; tutArt.height = H * dpr; }
