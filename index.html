@@ -271,6 +271,25 @@ h1 { font-size: 21px; white-space: nowrap; }
 .stats dd { white-space: nowrap; }
 .stats .meter { flex-basis: 100%; }
 .role { grid-template-columns: 66px minmax(40px, 1fr) 30px; }
+.role label small { display: block; font: 400 10.5px var(--font-data); color: var(--dust); line-height: 1.1; }
+.role input:disabled { opacity: 0.35; }
+.workhead .nesttabs { margin-left: auto; flex: none; }
+.workhead .rtbtn { flex: none; }
+.workhead h2 { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@media (min-width: 861px) { .workhead:has(#workTabs:not([hidden])) h2 { display: none; } }
+#rt { position: fixed; z-index: 60; }
+.rtbtn { font: 600 11px var(--font-body); color: var(--bone); background: transparent; border: 1px solid var(--loam-3); border-radius: 6px; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
+.rtbtn.on { border-color: var(--amber); color: var(--amber); }
+.rtbox { width: min(420px, 100%); max-height: 100%; overflow: auto; }
+.rtrows { display: flex; flex-direction: column; gap: 6px; }
+.rtrow { display: grid; grid-template-columns: minmax(0, 1fr) 58px 34px 52px 34px; align-items: center; gap: 6px; }
+.rtrow b { font-weight: 600; }
+.rtrow .now { font: 12px var(--font-data); color: var(--dust); text-align: right; }
+.rtrow input { width: 100%; font: 600 14px var(--font-data); text-align: center; background: var(--loam); color: var(--bone); border: 1px solid var(--loam-3); border-radius: 6px; padding: 5px 2px; }
+.rtrow button { height: 32px; font: 700 16px var(--font-body); color: var(--bone); background: var(--loam-3); border: 0; border-radius: 6px; cursor: pointer; }
+.rtrow button:disabled { opacity: 0.35; cursor: not-allowed; }
+.rtleft { font: 600 13px var(--font-data); }
+.rtleft.bad { color: var(--amber); }
 @media (max-width: 1150px) {
   .sound input { display: none; }
   .bar .clock .lbl { display: none; }
@@ -322,8 +341,49 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--loam-3); }
 .dots i.on { background: var(--clay); }
 .tutSkip { align-self: center; background: none; border: 0; color: var(--dust); font: 13px var(--font-body); text-decoration: underline; cursor: pointer; }
-@media (max-height: 560px) { .splash { padding-bottom: 8vh; } #menuArt { max-height: 28vh; } }
+
 @media (prefers-reduced-motion: reduce) { .soundhint { animation: none; } }
+/* splash and menu use full pictures; the page fits them to the screen and blurs a copy behind */
+.imgscr { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; overflow: auto; background: #120b07; padding: 0; height: auto; width: auto; }
+.imgscr::before { content: ''; position: absolute; inset: -40px; background: var(--bg) center / cover no-repeat; filter: blur(24px) brightness(0.45); }
+.imgscr .art { position: relative; width: min(100vw, calc(100dvh * 16 / 9)); aspect-ratio: 16 / 9; container-type: inline-size; }
+.imgscr .pic { position: absolute; inset: 0; box-shadow: 0 0 60px rgba(0,0,0,0.6); }
+.imgscr .pic img, #menuAnts { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.splash, .splash * { cursor: pointer; }
+.hot { position: absolute; left: 40.5%; top: 82.5%; width: 19%; height: 9.5%; background: transparent; border: 0; border-radius: 1cqw; }
+.hot:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+.hot:hover { box-shadow: 0 0 2.4cqw rgba(255,150,80,0.55); }
+.menuPanel {
+  position: absolute; left: 40%; top: 65.2%; width: 20%; height: 31%;
+  display: flex; flex-direction: column; justify-content: center; gap: 0.75cqw; padding: 1cqw 1.3cqw;
+  background: linear-gradient(#2e1f16, #1b110c); border: 0.18cqw solid #6e4b2f; border-radius: 1cqw;
+  box-shadow: 0 0 0 0.25cqw rgba(0,0,0,0.45), 0 1cqw 3cqw rgba(0,0,0,0.6);
+}
+.mbtn {
+  font: 700 1.6cqw var(--font-body); color: #fff4e6; text-shadow: 0 0.12cqw 0.2cqw rgba(0,0,0,0.6);
+  height: 3.5cqw; border-radius: 0.7cqw; border: 0.16cqw solid #f2b46e; cursor: pointer;
+  box-shadow: inset 0 0.2cqw 0 rgba(255,255,255,0.25), 0 0.3cqw 0.6cqw rgba(0,0,0,0.5);
+}
+.mbtn.resume { background: linear-gradient(#f09a47, #b8541d); }
+.mbtn.new { background: linear-gradient(#dc5a34, #962c15); border-color: #e8875d; }
+.mbtn.how { background: linear-gradient(#7d5535, #4b2f1c); border-color: #a77a52; }
+.mbtn:hover { filter: brightness(1.12); }
+.mbtn:focus-visible, .msnd:focus-visible { outline: 0.25cqw solid #ffd23f; outline-offset: 0.15cqw; }
+.menuSound { display: flex; align-items: center; gap: 0.8cqw; margin-top: 0.3cqw; padding: 0.4cqw 0.8cqw; background: rgba(0,0,0,0.35); border-radius: 0.6cqw; }
+.msnd { background: none; border: 0; padding: 0; font-size: 1.5cqw; line-height: 1; cursor: pointer; }
+.menuSound input { flex: 1; min-width: 0; }
+@media (max-aspect-ratio: 1 / 1) {
+  /* tall phones: picture on top, menu below it */
+  .menu.imgscr { place-items: start center; align-content: center; }
+  .menu .art { aspect-ratio: auto; width: 100vw; container-type: normal; }
+  .menu .pic { position: relative; aspect-ratio: 1024 / 372; overflow: hidden; }
+  .menu .pic img { height: auto; bottom: auto; }
+  .menuPanel { position: relative; left: auto; top: auto; width: min(300px, 86vw); height: auto; margin: 18px auto; gap: 10px; padding: 14px 16px; border-width: 2px; border-radius: 12px; }
+  .mbtn { font-size: 17px; height: 48px; border-radius: 9px; border-width: 2px; }
+  .menuSound { gap: 10px; padding: 6px 10px; border-radius: 8px; margin-top: 4px; }
+  .msnd { font-size: 20px; }
+  .menuSound input { height: 32px; }
+}
 </style>
 </head>
 <body>
@@ -388,6 +448,15 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         <button type="button" class="btn" id="helpClose">Got it</button>
       </div>
     </div>
+    <div class="overlay" id="rt" hidden>
+      <div class="box rtbox" role="dialog" aria-labelledby="rtTitle">
+        <h2 id="rtTitle">Retrain ants</h2>
+        <p id="rtNote">Set how many ants should do each job. Ants learn their new jobs one at a time when they are home, so it takes a few game days.</p>
+        <div class="rtrows" id="rtRows"></div>
+        <p class="rtleft" id="rtLeft"></p>
+        <div class="row"><button type="button" class="btn" id="rtOk">Confirm</button><button type="button" class="btn ghost" id="rtStop" hidden>Stop retraining</button><button type="button" class="btn ghost" id="rtCancel">Cancel</button></div>
+      </div>
+    </div>
     <div class="overlay" id="overlay" hidden>
       <div class="box">
         <h2 id="ovTitle"></h2>
@@ -428,13 +497,13 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     </section>
 
     <section class="card" data-p="work">
-      <h2>Workforce</h2>
+      <div class="nesthead workhead"><h2>Workforce</h2><div class="seg nesttabs" id="workTabs" hidden></div><button type="button" class="rtbtn" id="rtBtn">Retrain</button></div>
       <div class="roles">
-        <div class="role"><label for="w-forage">Foragers</label><input id="w-forage" type="range" min="0" max="100" value="50"><output id="o-forage"></output></div>
-        <div class="role"><label for="w-dig">Diggers</label><input id="w-dig" type="range" min="0" max="100" value="15"><output id="o-dig"></output></div>
-        <div class="role"><label for="w-nurse">Nurses</label><input id="w-nurse" type="range" min="0" max="100" value="15"><output id="o-nurse"></output></div>
-        <div class="role"><label for="w-defend">Defenders</label><input id="w-defend" type="range" min="0" max="100" value="10"><output id="o-defend"></output></div>
-        <div class="role"><label for="w-raid">Raiders</label><input id="w-raid" type="range" min="0" max="100" value="10"><output id="o-raid"></output></div>
+        <div class="role"><label for="w-forage">Foragers <small id="p-forage"></small></label><input id="w-forage" type="range" min="0" max="100" value="50"><output id="o-forage"></output></div>
+        <div class="role"><label for="w-dig">Diggers <small id="p-dig"></small></label><input id="w-dig" type="range" min="0" max="100" value="15"><output id="o-dig"></output></div>
+        <div class="role"><label for="w-nurse">Nurses <small id="p-nurse"></small></label><input id="w-nurse" type="range" min="0" max="100" value="15"><output id="o-nurse"></output></div>
+        <div class="role"><label for="w-defend">Defenders <small id="p-defend"></small></label><input id="w-defend" type="range" min="0" max="100" value="10"><output id="o-defend"></output></div>
+        <div class="role"><label for="w-raid">Raiders <small id="p-raid"></small></label><input id="w-raid" type="range" min="0" max="100" value="10"><output id="o-raid"></output></div>
       </div>
     </section>
 
@@ -452,26 +521,25 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 
 <div class="screens" id="screens">
   <canvas id="scrBg" aria-hidden="true"></canvas>
-  <section class="scr splash" id="splash">
-    <div class="splashTitle">
-      <p class="kicker">A backyard war of fire ants</p>
-      <h1 class="big">Red <span>Mound</span></h1>
-      <p class="tag">Four colonies. One yard. Last colony standing wins.</p>
+  <section class="imgscr splash" id="splash" style="--bg: url('splash.jpg')">
+    <div class="art">
+      <div class="pic"><img src="splash.jpg" alt="Red Mound. A backyard war of fire ants. Four colonies. One yard. Last colony standing wins."></div>
+      <button type="button" class="hot" id="toMenu" aria-label="Continue"></button>
     </div>
-    <button type="button" class="btn bigbtn" id="toMenu">Continue</button>
-    <p class="soundhint" id="soundHint">Click anywhere for sound</p>
+    <p class="soundhint" id="soundHint" hidden></p>
   </section>
-  <section class="scr menu" id="menu" hidden>
-    <canvas id="menuArt" aria-label="The Red Mound nest, cut away to show its tunnels and queen"></canvas>
-    <h2 class="menuTitle">Red <span>Mound</span></h2>
-    <div class="menuBtns">
-      <button type="button" class="btn bigbtn" id="mResume" hidden>Resume</button>
-      <button type="button" class="btn bigbtn" id="mNew">New game</button>
-      <button type="button" class="btn bigbtn ghost" id="mTut">How to play</button>
-    </div>
-    <div class="menuSound">
-      <button type="button" class="iconbtn" id="mMute" aria-label="Mute">🔊</button>
-      <input type="range" id="mVol" min="0" max="100" value="60" aria-label="Volume">
+  <section class="imgscr menu" id="menu" style="--bg: url('menu.jpg')" hidden>
+    <div class="art">
+      <div class="pic"><img src="menu.jpg" alt="Red Mound. A fire ant mound cut away to show its chambers."><canvas id="menuAnts" aria-hidden="true"></canvas></div>
+      <div class="menuPanel">
+        <button type="button" class="mbtn resume" id="mResume" hidden>Resume</button>
+        <button type="button" class="mbtn new" id="mNew">New Game</button>
+        <button type="button" class="mbtn how" id="mTut">How to Play</button>
+        <div class="menuSound">
+          <button type="button" class="msnd" id="mMute" aria-label="Mute">🔊</button>
+          <input type="range" id="mVol" min="0" max="100" value="60" aria-label="Volume">
+        </div>
+      </div>
     </div>
   </section>
   <section class="scr tut" id="tut" hidden>
@@ -589,6 +657,31 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     opportunist: { forage: 50, dig: 15, nurse: 15, defend: 10, raid: 10 }
   };
   const PLAYER_WEIGHTS = { forage: 50, dig: 15, nurse: 15, defend: 10, raid: 10 };
+  const OUTPOST_WEIGHTS = { forage: 20, dig: 10, nurse: 15, defend: 45, raid: 10 };
+  let homeMix = { ...PLAYER_WEIGHTS };   // your last home-mound mix, kept for the next match
+  const TRAIN_EVERY = 150;               // ticks per ant retrained at one mound (12 a day)
+  const zeroRoles = () => ({ forage: 0, dig: 0, nurse: 0, defend: 0, raid: 0 });
+  // whole percentages that add up to exactly 100
+  function to100(w, skip) {
+    const rs = ROLES.filter(r => r !== skip);
+    let sum = rs.reduce((t, r) => t + Math.max(0, w[r] || 0), 0);
+    const out = zeroRoles();
+    if (!sum) { rs.forEach(r => (out[r] = 0)); sum = rs.length; rs.forEach(r => (w = { ...w, [r]: 1 })); }
+    let left = 100;
+    const fr = rs.map(r => { const v = Math.max(0, w[r] || 0) * 100 / sum; out[r] = Math.floor(v); left -= out[r]; return [r, v - out[r]]; });
+    fr.sort((a, b) => b[1] - a[1]);
+    for (let k = 0; left > 0; k++, left--) out[fr[k % fr.length][0]]++;
+    return out;
+  }
+  // split n ants across jobs by percentages
+  function splitBy(w, n) {
+    const out = zeroRoles(), sum = ROLES.reduce((t, r) => t + w[r], 0) || 1;
+    let left = n;
+    const fr = ROLES.map(r => { const v = n * w[r] / sum; out[r] = Math.floor(v); left -= out[r]; return [r, v - out[r]]; });
+    fr.sort((a, b) => b[1] - a[1]);
+    for (let k = 0; left > 0; k++, left--) out[fr[k % fr.length][0]]++;
+    return out;
+  }
   const CREATURES = {
     spider: { name: 'wolf spider', hp: 30, dmg: 0.3, reach: 2.2, size: 3, speed: 0.12, chaseSpeed: 0.3, chase: 12, leash: 18, prize: 220, prizeKind: 'grasshopper', body: 60, w: 0.6 },
     beetle: { name: 'ground beetle', hp: 80, dmg: 0.08, reach: 1.8, size: 2.6, speed: 0.06, chaseSpeed: 0.1, chase: 6, leash: 10, prize: 180, prizeKind: 'peach', body: 80, w: 0.28 },
@@ -622,16 +715,17 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const c = {
       id: i, team: i, alive: true, nx: d.x, ny: d.y, queenHp: 100, dig: 0, rooms: 1, chambers: [],
       ants: [], brood: [], insideN: 0, defenders: 0, raiders: 0, underAttack: -9999, assaulted: -9999,
-      threat: 0, claim: null, killer: -1, qWarn: false
+      threat: 0, claim: null, killer: -1, qWarn: false,
+      w: i === 0 ? { ...homeMix } : { ...AI_WEIGHTS[d.ai] }, made: zeroRoles(), retrain: null
     };
     addChamber(c);
-    for (let k = 0; k < 8; k++) c.ants.push(makeAnt(c, false));
+    for (let k = 0; k < 8; k++) { const a = makeAnt(c, false); c.ants.push(a); setRole(a, pickRole(c, c.w), c); }
     for (let k = 0; k < 6; k++) c.brood.push({ t: rnd() * DAY * 2 });
     return c;
   }
   function newState() {
     const s = {
-      ver: 6, tick: 0, uid: 1, starts: COLONY_DEFS.map(d => [d.x, d.y]),
+      ver: 7, tick: 0, uid: 1, starts: COLONY_DEFS.map(d => [d.x, d.y]),
       teams: [0, 1, 2, 3].map(newTeam), colonies: [0, 1, 2, 3].map(newMound),
       foods: [], creatures: [], log: [], hist: [], rain: 0, marks: [], news: [], warn: null,
       nextFood: 0, nextCreature: DAY * 3, over: null
@@ -866,6 +960,73 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     }
   }
 
+  // the job mix a mound is raising right now
+  function mixFor(c, s) {
+    const T = s.teams[c.team];
+    let w = c.team === 0 ? c.w : T.weights;
+    if (T.digFull && w.dig) w = to100(w, 'dig');
+    return w;
+  }
+  // what the next newborn becomes. Your mounds follow the sliders as a share of births;
+  // rival mounds fill whichever job is furthest below its share.
+  function pickRole(c, w, cnt) {
+    const sum = ROLES.reduce((t, r) => t + w[r], 0) || 1;
+    let best = 'forage', bv = -1e9;
+    if (cnt) {
+      const N = ROLES.reduce((t, r) => t + cnt[r], 0) + 1;
+      for (const r of ROLES) { if (!w[r]) continue; const v = w[r] / sum * N - cnt[r]; if (v > bv) { bv = v; best = r; } }
+      return best;
+    }
+    const M = ROLES.reduce((t, r) => t + c.made[r], 0) + 1;
+    for (const r of ROLES) { if (!w[r]) continue; const v = w[r] / sum * M - c.made[r]; if (v > bv) { bv = v; best = r; } }
+    c.made[best]++;
+    return best;
+  }
+  const trainable = (a, c) => !a.order && a.moveTo === undefined && a.to === undefined && (a.inside || (a.x - c.nx) ** 2 + (a.y - c.ny) ** 2 < 64);
+  function retrainOne(c, from, to) {
+    for (const a of c.ants) if (a.role === from && trainable(a, c)) { delete a.scout; setRole(a, to, c); return true; }
+    return false;
+  }
+  // one ant at a time learns a new job
+  function trainStep(c, s, cnt) {
+    const T = s.teams[c.team];
+    if (c.team !== 0) {
+      const w = mixFor(c, s), tgt = splitBy(w, c.ants.length);
+      let hi = null, lo = null;
+      for (const r of ROLES) {
+        if (cnt[r] - tgt[r] >= (r === 'dig' && T.digFull ? 1 : 3) && (!hi || cnt[r] - tgt[r] > cnt[hi] - tgt[hi])) hi = r;
+        if (tgt[r] - cnt[r] >= 3 && (!lo || tgt[r] - cnt[r] > tgt[lo] - cnt[lo])) lo = r;
+      }
+      if (hi && !lo) lo = ROLES.filter(r => r !== hi && w[r]).sort((a, b) => (tgt[b] - cnt[b]) - (tgt[a] - cnt[a]))[0];
+      if (hi && lo && retrainOne(c, hi, lo)) { cnt[hi]--; cnt[lo]++; }
+      return;
+    }
+    const P = c.retrain;
+    if (!P) return;
+    // jobs that have run out of ants (they died) drop out of the plan
+    for (const r of ROLES) if (P.from[r] > cnt[r]) {
+      let extra = P.from[r] - cnt[r]; P.from[r] = cnt[r];
+      while (extra-- > 0) { const t = ROLES.filter(x => P.to[x] > 0).sort((a, b) => P.to[b] - P.to[a])[0]; if (!t) break; P.to[t]--; }
+    }
+    const to = ROLES.filter(x => P.to[x] > 0).sort((a, b) => P.to[b] - P.to[a])[0];
+    const from = to && ROLES.filter(r => P.from[r] > 0 && c.ants.some(a => a.role === r && trainable(a, c)))[0];
+    if (to && from && retrainOne(c, from, to)) { P.from[from]--; P.to[to]--; cnt[from]--; cnt[to]++; }
+    if (!ROLES.some(r => P.from[r] > 0) || !ROLES.some(r => P.to[r] > 0)) {
+      c.retrain = null;
+      log(`Retraining is done at ${moundLabel(c)}.`);
+      if (c.alive) tabsKey = '';
+    }
+  }
+  // add every digger at this mound to its retraining plan, spread by its sliders
+  function retrainDiggers(c, cnt) {
+    const planned = c.retrain ? c.retrain.from.dig : 0, n = cnt.dig - planned;
+    if (n <= 0) return;
+    if (!c.retrain) c.retrain = { from: zeroRoles(), to: zeroRoles() };
+    const add = splitBy(to100(c.w, 'dig'), n);
+    c.retrain.from.dig += n;
+    for (const r of ROLES) c.retrain.to[r] += add[r];
+  }
+
   function rebalance(c, cnt, w) {
     const N = c.ants.length;
     if (!N) return;
@@ -1090,6 +1251,15 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       return;
     }
 
+    if (a.to !== undefined) {
+      const M = s.colonies[a.to];
+      if (!M.alive || M.team !== a.t) { delete a.to; a.state = 'enter'; }
+      else {
+        goTo(a, M.id, 0.35); a.a += (rnd() - 0.5) * 0.2; move(a, spd);
+        if ((a.x - M.nx) ** 2 + (a.y - M.ny) ** 2 < 2.2) { delete a.to; a.moveTo = M.id; a.inside = true; a.state = 'search'; }
+        return;
+      }
+    }
     if (a.state === 'enter' || (s.rain && a.role === 'forage')) {
       goTo(a, c.id, 0.35); a.a += (rnd() - 0.5) * 0.2; move(a, spd);
       if (dn2 < 2.2) {
@@ -1311,8 +1481,36 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const N = c.ants.length;
 
     if (c.alive) {
+      if (s.tick % TRAIN_EVERY === (c.id * 37) % TRAIN_EVERY) trainStep(c, s, cnt);
       if (s.tick % 30 === c.id) {
-        rebalance(c, cnt, T.weights);
+        // a full nest sends its diggers to the nearest mound of ours that still has room
+        if (c.rooms >= MAXROOMS && cnt.dig) {
+          const open = s.colonies.filter(o => o.alive && o.team === c.team && o.rooms < MAXROOMS);
+          if (open.length) {
+            const M = open.reduce((a, b) => (homeAt(c.id, b.nx, b.ny) < homeAt(c.id, a.nx, a.ny) ? b : a));
+            let k = 0;
+            for (const a of c.ants) {
+              if (k >= 4) break;
+              if (a.role !== 'dig' || !a.inside || a.to !== undefined) continue;
+              a.inside = false; a.x = c.nx + (rnd() - 0.5); a.y = c.ny + (rnd() - 0.5); a.a = rnd() * TAU;
+              a.state = 'search'; a.to = M.id; k++;
+            }
+            if (k && c.team === 0 && !c.digSent) { c.digSent = true; log(`${isHome(c) ? 'Your home mound' : 'An outpost'} has every chamber dug, so its diggers are heading to ${moundLabel(M)} to dig there.`); }
+          }
+        }
+        const full = !s.colonies.some(o => o.alive && o.team === c.team && o.rooms < MAXROOMS);
+        if (full && !T.digFull) {
+          T.digFull = true;
+          if (c.team === 0) {
+            for (const o of s.colonies) if (o.alive && o.team === 0 && o.w.dig) { o.w = to100(o.w, 'dig'); o.made = zeroRoles(); }
+            log('Every nest you own is fully dug. Diggers are retraining into other jobs.', 'alert');
+            tabsKey = '';
+          }
+        } else if (!full && T.digFull) {
+          T.digFull = false;
+          if (c.team === 0) { log('One of your mounds has room to dig again. The Diggers slider is unlocked.'); tabsKey = ''; }
+        }
+        if (full && c.team === 0) retrainDiggers(c, cnt);
         // how many enemy fighters are close to this mound
         let n = 0;
         forEachEnemyNear(c.nx, c.ny, 18, c.team, o => { if (isFighter(o)) n++; });
@@ -1343,9 +1541,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       if (c.queenHp > 0 && s.tick % 80 === 0 && c.brood.length < broodCap(c) && T.food >= 1 && N + c.brood.length < housing(c)) {
         T.food -= 1; c.brood.push({ t: 0 });
       }
-      const w = T.weights;
+      const w = mixFor(c, s);
       const dev = 0.6 + 0.8 * Math.min(1, cnt.nurse / Math.max(1, c.brood.length / 3));
-      const majorChance = 0.06 + 0.25 * ((w.defend + w.raid) / Math.max(1, ROLES.reduce((t, r) => t + w[r], 0)));
       for (let i = c.brood.length - 1; i >= 0; i--) {
         const b = c.brood[i];
         b.t += dev;
@@ -1353,7 +1550,11 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
           if (T.food > 0) T.food -= 0.0006;
           else if (rnd() < 1 / 900) { c.brood.splice(i, 1); continue; }
         }
-        if (b.t >= DAY * 3.5) { c.brood.splice(i, 1); c.ants.push(makeAnt(c, rnd() < majorChance)); }
+        if (b.t >= DAY * 3.5) {
+          c.brood.splice(i, 1);
+          const r = pickRole(c, w, c.team === 0 ? null : cnt), a = makeAnt(c, rnd() < (r === 'defend' || r === 'raid' ? 0.38 : 0.03));
+          c.ants.push(a); setRole(a, r, c); cnt[r]++;
+        }
       }
       T.food -= N * 0.00026;
       if (T.food <= 0) { T.food = 0; c.queenHp -= 0.008; }
@@ -1446,7 +1647,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       Snd.play('lose');
       showOverlay('Your last queen has died',
         `Your colony fell on day ${day}${K ? ` to ${teamName(K.id)}` : ''}, finishing in place ${place} of 4. It peaked at ${T.peak} workers.`,
-        [{ label: 'Start a new match', fn: restart }]);
+        [{ label: 'Return to Main Menu', fn: toMainMenu }]);
       return;
     }
     const P = s.teams[0];
@@ -1458,7 +1659,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       let n = 0; for (const c of s.colonies) if (c.team === 0) n += c.ants.length;
       showOverlay('The yard is yours',
         `You wiped out every rival colony by day ${day}, with ${n} workers left and ${P.kills} enemy ants killed.`,
-        [{ label: 'Start a new match', fn: restart }]);
+        [{ label: 'Return to Main Menu', fn: toMainMenu }]);
     }
   }
 
@@ -1490,6 +1691,9 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     c.team = T.id; c.alive = true; c.queenHp = 100; c.killer = -1; c.qWarn = false;
     c.rooms = Math.max(1, Math.ceil(c.rooms / 2)); c.chambers = c.chambers.slice(0, c.rooms);
     c.dig = 0; c.brood = []; c.underAttack = c.assaulted = -9999; c.claim = null; c.threat = 0;
+    c.w = T.id === 0 ? { ...OUTPOST_WEIGHTS } : { ...T.weights }; c.made = zeroRoles(); c.retrain = null; c.digSent = false;
+    if (T.digFull && c.rooms < MAXROOMS) T.digFull = false;
+    if (T.id === 0) tabsKey = '';
     for (let k = 0; k < 6; k++) c.brood.push({ t: rnd() * DAY });
     ph[c.id].fill(0);
     T.knows |= 1 << c.id;
@@ -2359,6 +2563,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   // Everything is synthesized with Web Audio, so there are no sound files to ship.
   const Snd = (() => {
     let ac = null, master = null, noiseBuf = null, rainSrc = null;
+    let themeBuf = null, themeState = '';   // the title theme is a separate file next to the game: theme.mp3
     let muted = false, vol = 0.6;
     const last = {};
     try { const v = JSON.parse(localStorage.getItem('redmound-sound') || 'null'); if (v) { muted = !!v.muted; vol = typeof v.vol === 'number' ? v.vol : 0.6; } } catch (e) {}
@@ -2372,6 +2577,13 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         const d = noiseBuf.getChannelData(0);
         for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       } catch (e) { ac = null; }
+      if (ac && !themeState) {
+        themeState = 'loading';
+        fetch('theme.mp3').then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+          .then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no)))
+          .then(buf => { themeBuf = buf; themeState = 'ready'; if (mus && mus.wait) playTheme(); })
+          .catch(() => { themeState = 'failed'; if (mus && mus.wait) playSynth(); });
+      }
     }
     function tone(f, dur, type, gain, when, to) {
       const t = ac.currentTime + (when || 0), o = ac.createOscillator(), g = ac.createGain();
@@ -2468,25 +2680,45 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         mnote(mf(m - 12), t, S16 * 2 * len * 0.9, 'square', 0.018, 1600);
       }
     }
-    function musicStart() {
-      if (!ac || mus) return;
-      mus = { gain: ac.createGain(), next: ac.currentTime + 0.12, i: 0, timer: 0 };
-      mus.gain.gain.setValueAtTime(0.0001, ac.currentTime);
-      mus.gain.gain.exponentialRampToValueAtTime(0.9, ac.currentTime + 1.5);
-      mus.gain.connect(master);
+    function playTheme() {
+      if (!mus || !themeBuf) return;
+      mus.wait = false;
+      const src = ac.createBufferSource(), g = ac.createGain();
+      src.buffer = themeBuf; src.loop = true; g.gain.value = 0.5;
+      src.connect(g); g.connect(mus.gain); src.start();
+      mus.src = src;
+    }
+    function playSynth() {
+      // the built-in loop, used if theme.mp3 can't be loaded
+      if (!mus || mus.timer) return;
+      mus.wait = false; mus.next = ac.currentTime + 0.12; mus.i = 0;
       mus.timer = setInterval(() => {
         if (!mus) return;
         while (mus.next < ac.currentTime + 0.3) { mstep(mus.i, mus.next); mus.next += S16; mus.i = (mus.i + 1) % 128; }
       }, 50);
     }
+    function musicStart() {
+      if (!ac || mus) return;
+      mus = { gain: ac.createGain(), next: 0, i: 0, timer: 0, src: null, wait: false };
+      mus.gain.gain.setValueAtTime(0.0001, ac.currentTime);
+      mus.gain.gain.exponentialRampToValueAtTime(0.9, ac.currentTime + 1.5);
+      mus.gain.connect(master);
+      if (themeState === 'ready') playTheme();
+      else if (themeState === 'failed' || !themeState) playSynth();
+      else {
+        mus.wait = true;
+        const m = mus;
+        setTimeout(() => { if (mus === m && m.wait) playSynth(); }, 5000);
+      }
+    }
     function musicStop() {
       if (!mus) return;
       const m = mus; mus = null;
-      clearInterval(m.timer);
+      clearInterval(m.timer); m.wait = false;
       m.gain.gain.cancelScheduledValues(ac.currentTime);
       m.gain.gain.setValueAtTime(m.gain.gain.value || 0.9, ac.currentTime);
       m.gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 1.2);
-      setTimeout(() => { try { m.gain.disconnect(); } catch (e) {} }, 1600);
+      setTimeout(() => { try { if (m.src) m.src.stop(); m.gain.disconnect(); } catch (e) {} }, 1600);
     }
     return {
       init, play, setRain, musicStart, musicStop,
@@ -2560,15 +2792,15 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     $('sMounds').textContent = mine.length;
     $('zraid').textContent = `All raiders (${cnt.raid})`;
     $('nestHead').textContent = mine.length > 1 ? 'Your nests' : 'Your nest';
-    for (const r of ROLES) $('o-' + r).textContent = cnt[r];
+    syncWork(M);
 
-    // one tab per mound you own
+    // one tab per mound you own, in both the Nest and Workforce panels
     const key = mine.map(c => `${c.id}:${c.defenders}:${c.id === M.id}`).join('|');
     if (key !== tabsKey) {
       tabsKey = key;
-      const tabs = $('nestTabs');
-      tabs.hidden = mine.length < 2;
-      tabs.innerHTML = mine.map(c => `<button type="button" data-m="${c.id}" aria-pressed="${c.id === M.id}">${isHome(c) ? 'Home' : 'Outpost'} <small>${c.defenders} def</small></button>`).join('');
+      let n = 0;
+      const html = mine.map(c => `<button type="button" data-m="${c.id}" aria-pressed="${c.id === M.id}">${isHome(c) ? 'Home' : 'Outpost' + (mine.filter(o => !isHome(o)).length > 1 ? ' ' + ++n : '')}</button>`).join('');
+      for (const id of ['nestTabs', 'workTabs']) { const tabs = $(id); tabs.hidden = mine.length < 2; tabs.innerHTML = html; }
     }
 
     // colonies table
@@ -2694,13 +2926,13 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     });
     $('overlay').hidden = false;
   }
+  function toMainMenu() { matchLive = false; showScreen('menu'); }
   function restart() {
     applyStarts(pickStarts());
     ph = COLONY_DEFS.map(() => new Float32Array(GW * GH));
     fog = COLONY_DEFS.map(() => new Uint8Array(FW * FH));
-    const w = S ? S.teams[0].weights : null;
+    if (rtOpen) closeRetrain();
     S = newState();
-    if (w) S.teams[0].weights = w;
     sel.clear(); nestSel = 0; tabsKey = '';
     $('toasts').innerHTML = '';
     logDirty = true;
@@ -2894,12 +3126,70 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   });
   $('zall').addEventListener('click', () => { cam.z = 0; clampCam(); });
   $('zraid').addEventListener('click', () => selectAll());
-  $('nestTabs').addEventListener('click', ev => {
+  for (const id of ['nestTabs', 'workTabs']) $(id).addEventListener('click', ev => {
     const b = ev.target.closest('button[data-m]');
     if (!b) return;
     nestSel = +b.dataset.m; tabsKey = '';
     const c = S.colonies[nestSel]; cam.x = c.nx; cam.y = c.ny; clampCam();
     updateHud();
+  });
+
+  // ---------- retrain panel ----------
+  let rtOpen = false, rtM = null, rtWant = null, rtNow = null;
+  const ROLE_NAMES = { forage: 'Foragers', dig: 'Diggers', nurse: 'Nurses', defend: 'Defenders', raid: 'Raiders' };
+  function openRetrain() {
+    const M = nestMound();
+    if (!M || !M.alive || S.over) return;
+    rtM = M; rtOpen = true;
+    rtNow = zeroRoles();
+    for (const a of M.ants) rtNow[a.role]++;
+    const P = M.retrain;
+    rtWant = {};
+    for (const r of ROLES) rtWant[r] = rtNow[r] - (P ? P.from[r] - P.to[r] : 0);
+    $('rtTitle').textContent = `Retrain ants at ${isHome(M) ? 'your home mound' : 'your outpost'}`;
+    $('rtStop').hidden = !P;
+    $('rtRows').innerHTML = ROLES.map(r => `<div class="rtrow" data-r="${r}"><b>${ROLE_NAMES[r]}</b><span class="now">now ${rtNow[r]}</span><button type="button" data-d="-1" aria-label="One fewer ${ROLE_NAMES[r].toLowerCase()}">−</button><input type="number" min="0" inputmode="numeric" aria-label="${ROLE_NAMES[r]} wanted" value="${rtWant[r]}"><button type="button" data-d="1" aria-label="One more ${ROLE_NAMES[r].toLowerCase()}">+</button></div>`).join('');
+    syncRetrain();
+    $('rt').hidden = false;
+  }
+  function syncRetrain() {
+    const N = ROLES.reduce((t, r) => t + rtNow[r], 0), sum = ROLES.reduce((t, r) => t + rtWant[r], 0), left = N - sum;
+    const locked = S.teams[0].digFull;
+    for (const row of $('rtRows').children) {
+      const r = row.dataset.r, inp = row.querySelector('input');
+      if (document.activeElement !== inp) inp.value = rtWant[r];
+      row.querySelector('[data-d="-1"]').disabled = rtWant[r] <= 0;
+      row.querySelector('[data-d="1"]').disabled = left <= 0 || (r === 'dig' && locked);
+    }
+    const el = $('rtLeft');
+    el.textContent = left > 0 ? `${left} ant${left === 1 ? '' : 's'} left to assign` : left < 0 ? `${-left} too many. You have ${N} ants here.` : `All ${N} ants assigned`;
+    el.classList.toggle('bad', left !== 0);
+    const changed = ROLES.some(r => rtWant[r] !== rtNow[r]) || !!rtM.retrain;
+    $('rtOk').disabled = left !== 0 || !changed;
+  }
+  function closeRetrain() { rtOpen = false; rtM = null; $('rt').hidden = true; }
+  $('rtBtn').addEventListener('click', () => { Snd.init(); openRetrain(); });
+  $('rtRows').addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-d]');
+    if (!b || b.disabled) return;
+    const r = b.closest('.rtrow').dataset.r;
+    rtWant[r] = Math.max(0, rtWant[r] + +b.dataset.d);
+    syncRetrain();
+  });
+  $('rtRows').addEventListener('input', ev => {
+    const r = ev.target.closest('.rtrow').dataset.r;
+    rtWant[r] = Math.max(0, Math.floor(+ev.target.value || 0));
+    syncRetrain();
+  });
+  $('rtCancel').addEventListener('click', closeRetrain);
+  $('rtStop').addEventListener('click', () => { rtM.retrain = null; log(`Retraining stopped at ${moundLabel(rtM)}.`); closeRetrain(); updateHud(); });
+  $('rtOk').addEventListener('click', () => {
+    const M = rtM, from = zeroRoles(), to = zeroRoles();
+    let n = 0;
+    for (const r of ROLES) { const d = rtWant[r] - rtNow[r]; if (d < 0) { from[r] = -d; n -= d; } else to[r] = d; }
+    M.retrain = n ? { from, to } : null;
+    if (n) { log(`${n} ant${n === 1 ? ' is' : 's are'} retraining at ${moundLabel(M)}.`); Snd.play('order'); }
+    closeRetrain(); updateHud();
   });
   $('bnGo').addEventListener('click', () => { const b = $('banner'); goTo2(+b.dataset.x, +b.dataset.y); });
   let miniDrag = false;
@@ -2944,7 +3234,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   }));
   let lastSpeed = 1;
   window.addEventListener('keydown', ev => {
-    if (ev.target.tagName === 'INPUT' && ev.key !== ' ') return;
+    if (ev.target.tagName === 'INPUT' && (ev.key !== ' ' || ev.target.type === 'number')) return;
     if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
     Snd.init();
     if (menuOpen) {
@@ -2954,6 +3244,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       else if (scrMode === 'menu' && ev.key === 'Escape' && matchLive && !S.over) showScreen('game');
       return;
     }
+    if (rtOpen) { if (ev.key === 'Escape') closeRetrain(); return; }
     if (ev.key === 'Escape' && $('help').hidden && !selRaiders().length) { showScreen('menu'); return; }
     const k = ev.key, pan = 60 / cam.z;
     if (k === ' ') { ev.preventDefault(); if (speed) { lastSpeed = speed; setSpeed(0); } else setSpeed(lastSpeed); }
@@ -2972,7 +3263,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     else if (k === 'ArrowDown') { ev.preventDefault(); cam.y += pan; clampCam(); }
   });
   for (const r of ROLES) {
-    $('w-' + r).addEventListener('input', ev => { S.teams[0].weights[r] = +ev.target.value; });
+    $('w-' + r).addEventListener('input', ev => setMix(nestMound(), r, +ev.target.value));
   }
   // ---------- splash, menu and tutorial ----------
   let menuOpen = true, matchLive = false, scrMode = 'splash', tutPage = 0;
@@ -3019,54 +3310,6 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     }
   }
 
-  const menuArt = $('menuArt'), mart = menuArt.getContext('2d');
-  function drawMenuArt(time) {
-    const W = 880, H = 300, dpr = Math.min(2, window.devicePixelRatio || 1);
-    if (menuArt.width !== W * dpr) { menuArt.width = W * dpr; menuArt.height = H * dpr; }
-    const g = mart; g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const sy = 92;
-    const sky = g.createLinearGradient(0, 0, 0, sy); sky.addColorStop(0, '#1d2a33'); sky.addColorStop(1, '#3d4b4f');
-    g.fillStyle = sky; g.fillRect(0, 0, W, sy);
-    const lay = g.createLinearGradient(0, sy, 0, H); lay.addColorStop(0, '#6b4a2f'); lay.addColorStop(0.5, '#4f3522'); lay.addColorStop(1, '#2e1f14');
-    g.fillStyle = lay; g.fillRect(0, sy, W, H - sy);
-    const rr = seeded(11);
-    for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(190,150,105,${0.06 + rr() * 0.15})`; g.beginPath(); g.arc(rr() * W, sy + rr() * (H - sy), 0.5 + rr() * 1.8, 0, TAU); g.fill(); }
-    g.fillStyle = '#7d5636'; g.beginPath(); g.ellipse(440, sy + 2, 150, 46, 0, Math.PI, TAU); g.fill();
-    g.strokeStyle = '#7c8b4c'; g.lineWidth = 1.2; g.beginPath();
-    for (let x = 0; x < W; x += 3) { if (Math.abs(x - 440) < 150) continue; g.moveTo(x, sy); g.lineTo(x + (rr() - 0.5) * 3, sy - 3 - rr() * 7); }
-    g.stroke();
-    const rooms = [[440, 150, 70, 22, 'queen'], [300, 132, 52, 16, 'brood'], [585, 140, 56, 17, 'food'], [370, 215, 58, 18, 'brood'], [520, 222, 62, 18, 'food'], [210, 200, 46, 15, 'rest'], [680, 205, 48, 15, 'rest'], [440, 262, 54, 16, 'brood']];
-    g.strokeStyle = '#1d130d'; g.lineCap = 'round'; g.lineWidth = 9;
-    g.beginPath(); g.moveTo(440, sy - 40); g.lineTo(440, 150);
-    for (const [x, y] of rooms.slice(1)) { g.moveTo(440, 150); g.quadraticCurveTo((440 + x) / 2, (150 + y) / 2 + 18, x, y); }
-    g.stroke();
-    for (const [x, y, rx, ry, kind] of rooms) {
-      g.fillStyle = '#1d130d'; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill();
-      const r2 = seeded(x + y);
-      if (kind === 'brood') for (let i = 0; i < 14; i++) { g.fillStyle = i % 3 ? '#f2e7cc' : '#e2cfa2'; g.beginPath(); g.ellipse(x + (r2() - 0.5) * rx * 1.4, y + (r2() - 0.5) * ry * 1.1, 3, 2, r2() * 3, 0, TAU); g.fill(); }
-      if (kind === 'food') for (let i = 0; i < 18; i++) { g.fillStyle = i % 3 ? '#e8a33a' : '#c98a2a'; g.beginPath(); g.arc(x + (r2() - 0.5) * rx * 1.5, y + (r2() - 0.4) * ry * 1.1, 2.2, 0, TAU); g.fill(); }
-    }
-    drawAnt(g, 440 + Math.sin(time / 900) * 2, 150, 0, 120, '#b8441f', '#4a2213');
-    for (let i = 0; i < 9; i++) {
-      const [x, y, rx, ry] = rooms[1 + (i % 7)], an = time / (1400 + i * 90) + i;
-      drawAnt(g, x + Math.cos(an) * rx * 0.5, y + Math.sin(an) * ry * 0.45, an + Math.PI / 2, 30, '#c9562c', '#5a2a16');
-    }
-    for (let i = 0; i < 5; i++) { const x = ((time * 0.03 + i * 180) % (W + 60)) - 30; drawAnt(g, x, sy - 5, 0, 30, '#c9562c', '#5a2a16'); }
-  }
-
-  // tutorial pages: a little picture plus a few lines
-  const TUT = [
-    { t: 'Take over the yard', x: 'Four fire ant colonies start in random spots around a backyard. <b>You win by wiping out every rival colony.</b> Kill a colony\'s last queen and it is gone for good. Lose all of your queens and the game is over.' },
-    { t: 'Scout the dark', x: 'The yard starts dark. <b>It only opens up where your ants walk.</b> Rival mounds stay hidden until your scouts find them, and the rivals can\'t see you either. About a third of your raiders wander off to scout on their own.' },
-    { t: 'Food keeps you alive', x: '<b>Foragers</b> roam for food and lay an amber scent trail home, and other foragers follow it. Food is shared by every mound you own. If the stores run empty, your ants and queens starve. Use <b>Paint trail</b> to point foragers somewhere.' },
-    { t: 'Set the workforce', x: 'The sliders under the map decide jobs: <b>foragers</b> find food, <b>diggers</b> add chambers so the nest can grow, <b>nurses</b> raise eggs faster, and <b>defenders</b> and <b>raiders</b> fight. The colony shifts ants between jobs to match.' },
-    { t: 'Defenders and raiders', x: '<b>Defenders</b> (pale ring) never leave their own mound. <b>Raiders</b> (orange dot) are your army. They hunt creatures, answer alarms, scout, and go wherever you send them. Raiders from all your mounds fight together.' },
-    { t: 'Command your raiders', x: '<b>Drag a box</b> to select raiders, or press <b>A</b> or the All raiders button. Then <b>right-click</b> open ground to hold it, a rival mound to attack it, a creature to hunt it, or your own mound to guard it. Press <b>R</b> to let them act on their own again. On touch screens, turn on <b>Select</b> and tap to send.' },
-    { t: 'Beware the creatures', x: 'Wolf spiders, ground beetles and centipedes guard big prizes. Foragers run from them, but raiders can bring them down. When one kills your ants, <b>a red X flashes</b> where it happened and an alert tells you where.' },
-    { t: 'Raids and defense', x: 'A mound fights back with every ant inside it, so <b>send a big army, not a trickle</b>. Right-clicking a rival mound tells you how many ants guard it. When you are attacked, <b>a red banner and siren</b> warn you and the game drops to normal speed.' },
-    { t: 'Capture outposts', x: 'When a mound falls it stands empty. <b>Hold it with raiders for a day</b> and, for 60 food, a young queen moves in as your outpost. It raises its own ants and defenders, and it is a backup queen if your home mound falls.' }
-  ];
-  const tutArt = $('tutArt'), tctx = tutArt.getContext('2d');
   function drawTut(time) {
     const W = 480, H = 240, dpr = Math.min(2, window.devicePixelRatio || 1);
     if (tutArt.width !== W * dpr) { tutArt.width = W * dpr; tutArt.height = H * dpr; }
@@ -3178,6 +3421,80 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     $('tutNext').textContent = tutPage === TUT.length - 1 ? 'Start a game' : 'Next';
     $('tutDots').innerHTML = TUT.map((_, k) => `<i class="${k === tutPage ? 'on' : ''}"></i>`).join('');
   }
+  // ---- little ants crawling through the menu picture's tunnels (picture coords, 1024 x 576) ----
+  const MN = {
+    E: [512, 233], SL1: [458, 258], SL2: [398, 284], G1: [320, 297], GL: [236, 300],
+    SR1: [566, 258], SR2: [626, 284], G2: [704, 297], GR: [790, 300],
+    J: [512, 326], JL: [428, 338], JR: [596, 338],
+    C1: [307, 346], C2: [190, 387], C3: [115, 456], C4: [235, 497], C5: [353, 518], K1: [262, 428],
+    C6: [717, 346], C7: [838, 387], C8: [911, 456], C9: [790, 497], C10: [672, 518], K2: [764, 428]
+  };
+  const ME = [['E', 'SL1'], ['SL1', 'SL2'], ['SL2', 'G1'], ['G1', 'GL'], ['E', 'SR1'], ['SR1', 'SR2'], ['SR2', 'G2'], ['G2', 'GR'],
+    ['E', 'J'], ['J', 'JL'], ['JL', 'C1'], ['J', 'JR'], ['JR', 'C6'], ['C1', 'C2'], ['C2', 'C3'], ['C1', 'K1'], ['C2', 'K1'], ['K1', 'C4'], ['C3', 'C4'], ['C4', 'C5'],
+    ['C6', 'C7'], ['C7', 'C8'], ['C6', 'K2'], ['C7', 'K2'], ['K2', 'C9'], ['C8', 'C9'], ['C9', 'C10']];
+  const MNB = {};
+  for (const [a, b] of ME) { (MNB[a] = MNB[a] || []).push(b); (MNB[b] = MNB[b] || []).push(a); }
+  const isRoom = n => n[0] === 'C';
+  const menuAntsC = $('menuAnts'), mag = menuAntsC.getContext('2d');
+  const mAnts = Array.from({ length: 30 }, (_, i) => {
+    const keys = Object.keys(MN), at = keys[(i * 7) % keys.length];
+    return { at, to: at, t: 1, wait: rnd() * 3, x: MN[at][0], y: MN[at][1], a: rnd() * TAU, sp: 16 + rnd() * 14, prev: null, wx: 0, wy: 0 };
+  });
+  let mLast = 0;
+  function drawMenuAnts(time) {
+    const pic = menuAntsC.parentElement, w = pic.clientWidth, h = pic.clientHeight;
+    if (!w || !h) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (menuAntsC.width !== Math.round(w * dpr) || menuAntsC.height !== Math.round(h * dpr)) { menuAntsC.width = Math.round(w * dpr); menuAntsC.height = Math.round(h * dpr); }
+    const k = w / 1024, g = mag;
+    const dt = Math.min(0.1, (time - (mLast || time)) / 1000); mLast = time;
+    g.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
+    g.clearRect(0, 0, 1024, 576);
+    // faint tunnels joining the chambers
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const [a, b] of ME) {
+      if (MN[a][1] < 310 && MN[b][1] < 310 && a !== 'E' && b !== 'E') continue;
+      if ((a === 'E' && b !== 'J') || (b === 'E' && a !== 'J')) continue;
+      g.strokeStyle = 'rgba(28,14,7,0.55)'; g.lineWidth = 7;
+      g.beginPath(); g.moveTo(MN[a][0], MN[a][1]); g.lineTo(MN[b][0], MN[b][1]); g.stroke();
+    }
+    for (const m of mAnts) {
+      if (m.wait > 0) {
+        m.wait -= dt;
+        if (isRoom(m.at)) {   // mill about inside a chamber
+          m.a += (rnd() - 0.5) * 0.5;
+          const nx = m.x + Math.cos(m.a) * m.sp * 0.35 * dt, ny = m.y + Math.sin(m.a) * m.sp * 0.35 * dt;
+          if ((nx - MN[m.at][0]) ** 2 / 400 + (ny - MN[m.at][1]) ** 2 / 100 < 1) { m.x = nx; m.y = ny; } else m.a += Math.PI * 0.7;
+        }
+      } else if (m.t >= 1) {
+        const nb = MNB[m.at];
+        let nxt = nb[(rnd() * nb.length) | 0];
+        if (nxt === m.prev && nb.length > 1 && rnd() < 0.8) nxt = nb.find(n => n !== m.prev);
+        m.prev = m.at; m.to = nxt; m.t = 0; m.fx = m.x; m.fy = m.y;
+        m.len = Math.hypot(MN[nxt][0] - m.x, MN[nxt][1] - m.y) || 1;
+      } else {
+        m.t = Math.min(1, m.t + m.sp * dt / m.len);
+        const tx = MN[m.to][0], ty = MN[m.to][1];
+        const nx = m.fx + (tx - m.fx) * m.t + Math.sin(m.t * 9 + m.sp) * 0.8, ny = m.fy + (ty - m.fy) * m.t;
+        m.a = Math.atan2(ny - m.y, nx - m.x) || m.a; m.x = nx; m.y = ny;
+        if (m.t >= 1) {
+          m.at = m.to;
+          m.wait = isRoom(m.at) ? 1 + rnd() * 4 : m.at === 'GL' || m.at === 'GR' ? 0.5 + rnd() * 2 : 0;
+        }
+      }
+      // ants on the mound and grass are a touch brighter than the ones underground
+      const up = m.y < 305;
+      const L = 8.5, c = Math.cos(m.a), s2 = Math.sin(m.a), step = Math.sin(time / 70 + m.sp) * 0.9;
+      g.strokeStyle = up ? '#3a1a0c' : '#1c0d06'; g.lineWidth = 0.6;
+      g.beginPath();
+      for (let i = -1; i <= 1; i++) for (const side of [-1, 1]) {
+        const bx = m.x + c * i * 1.4, by = m.y + s2 * i * 1.4, sw = (i % 2 ? step : -step) * side;
+        g.moveTo(bx, by); g.lineTo(bx - s2 * side * 3.4 + c * (i * 1.2 + sw), by + c * side * 3 + s2 * (i * 1.2 + sw));
+      }
+      g.stroke();
+      drawAnt(g, m.x, m.y, m.a, L, up ? '#d4612e' : '#c4532a', up ? '#7a3318' : '#6a2c14');
+    }
+  }
   function showScreen(mode) {
     scrMode = mode; menuOpen = mode !== 'game';
     $('screens').hidden = mode === 'game';
@@ -3195,7 +3512,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     setTimeout(() => { if (menuOpen && Snd.ready) { Snd.musicStart(); $('soundHint').hidden = true; } }, 60);
   }
   $('screens').addEventListener('pointerdown', wakeSound);
-  $('toMenu').addEventListener('click', () => { wakeSound(); showScreen('menu'); });
+  $('toMenu').addEventListener('click', ev => { ev.stopPropagation(); wakeSound(); showScreen('menu'); });
+  $('splash').addEventListener('click', () => { wakeSound(); showScreen('menu'); });
   $('mNew').addEventListener('click', () => { restart(); matchLive = true; showScreen('game'); });
   $('mResume').addEventListener('click', () => showScreen('game'));
   $('mTut').addEventListener('click', () => { tutPage = 0; showScreen('tut'); });
@@ -3207,14 +3525,53 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   $('mVol').addEventListener('input', () => { Snd.init(); Snd.setVol(+$('mVol').value / 100); if (Snd.muted) Snd.setMuted(false); syncSound(); });
 
   // ---------- boot ----------
-  function syncSliders() { for (const r of ROLES) $('w-' + r).value = S.teams[0].weights[r]; }
+  function syncSliders() { if (S) syncWork(nestMound()); }
+  // the Workforce panel shows the selected mound's sliders and head counts
+  function syncWork(M) {
+    const cnt = zeroRoles(), locked = S.teams[0].digFull;
+    for (const a of M.ants) cnt[a.role]++;
+    for (const r of ROLES) {
+      const el = $('w-' + r);
+      if (document.activeElement !== el) el.value = M.w[r];
+      el.disabled = r === 'dig' && locked;
+      $('p-' + r).textContent = r === 'dig' && locked ? 'nests full' : M.w[r] + '%';
+      $('o-' + r).textContent = cnt[r];
+    }
+    const P = M.retrain, n = P ? ROLES.reduce((t, r) => t + P.from[r], 0) : 0, b = $('rtBtn');
+    b.textContent = n ? `Retraining ${n}` : 'Retrain';
+    b.classList.toggle('on', !!n);
+    b.title = `Choose how many ants do each job at ${isHome(M) ? 'your home mound' : 'this outpost'}`;
+  }
+  // move one slider; the others shift to keep the total at 100%
+  function setMix(M, r, v) {
+    const locked = S.teams[0].digFull, rs = ROLES.filter(x => x !== r && !(x === 'dig' && locked));
+    v = clamp(Math.round(v), 0, 100);
+    if (!rs.length) v = 100;
+    const rest = 100 - v, sum = rs.reduce((t, x) => t + M.w[x], 0);
+    const w = { ...M.w, [r]: v };
+    if (locked) w.dig = 0;
+    let left = rest;
+    const fr = rs.map(x => { const f = sum ? M.w[x] * rest / sum : rest / rs.length; w[x] = Math.floor(f); left -= w[x]; return [x, f - w[x]]; });
+    fr.sort((a, b) => b[1] - a[1]);
+    for (let k = 0; left > 0 && fr.length; k++, left--) w[fr[k % fr.length][0]]++;
+    M.w = w; M.made = zeroRoles();
+    if (isHome(M)) homeMix = { ...w };
+    syncWork(M);
+  }
   function resize() { sizeField(); sizeNest(); }
 
   function start(data) {
     buildNav(); buildYard();
-    if (data && data.S && data.S.ver === 6 && data.ph && data.fog) {
+    if (data && data.S && (data.S.ver === 6 || data.S.ver === 7) && data.ph && data.fog) {
       applyStarts(data.S.starts);
-      S = data.S; ph = data.ph.map(a => Float32Array.from(a)); fog = data.fog.map(a => Uint8Array.from(a)); speed = data.speed ?? 1; tool = data.tool === 'trail' ? 'trail' : 'command'; logDirty = true;
+      S = data.S;
+      if (S.ver === 6) {
+        // older saves had one set of sliders for the whole colony
+        for (const c of S.colonies) { c.w = to100(c.team === 0 ? S.teams[0].weights : S.teams[c.team].weights); c.made = zeroRoles(); c.retrain = null; }
+        S.ver = 7;
+      }
+      const H = S.colonies.find(c => c.alive && c.team === 0 && isHome(c));
+      if (H) homeMix = { ...H.w }; ph = data.ph.map(a => Float32Array.from(a)); fog = data.fog.map(a => Uint8Array.from(a)); speed = data.speed ?? 1; tool = data.tool === 'trail' ? 'trail' : 'command'; logDirty = true;
       if (data.cam) Object.assign(cam, data.cam);
     } else restart();
     syncSliders(); setSpeed(speed); syncSound();
@@ -3225,14 +3582,14 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     let frame = 0;
     function loop(time) {
       if (menuOpen) {
-        if (scrMode === 'splash' || scrMode === 'menu' || scrMode === 'tut') drawScreensBg(time);
-        if (scrMode === 'menu') drawMenuArt(time);
+        if (scrMode === 'tut') drawScreensBg(time);
+        if (scrMode === 'menu') drawMenuAnts(time);
         if (scrMode === 'tut') drawTut(time);
         frame++;
         requestAnimationFrame(loop);
         return;
       }
-      for (let i = 0; i < speed; i++) step();
+      if (!rtOpen) for (let i = 0; i < speed; i++) step();
       drawField(time, frame); drawNest(time);
       if (fightHits) { Snd.play('fight', Math.min(1, fightHits / 25)); fightHits = 0; }
       if (frame % 3 === 0) drawMini(time);
@@ -3242,7 +3599,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       requestAnimationFrame(loop);
     }
     updateHud();
-    if (data && data.S && data.S.ver === 6 && S.tick > 0) matchLive = true;
+    if (data && data.S && S.ver === 7 && S.tick > 0 && !S.over) matchLive = true;
     showScreen('splash');
     requestAnimationFrame(loop);
   }
