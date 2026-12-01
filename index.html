@@ -390,6 +390,11 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 .mpslots .who.me { color: var(--amber); }
 .mpslots select { font: 13px var(--font-body); color: var(--bone); background: var(--loam-2); border: 1px solid var(--loam-3); border-radius: 6px; padding: 4px 6px; }
 .mpslots .btn { padding: 5px 10px; font-size: 12px; }
+.mpslots .btn.pick { background: var(--sw); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.6); padding: 7px 12px; font-size: 13px; border: 1px solid rgba(255,255,255,0.25); }
+.mpslots li.mine { border-color: var(--amber); }
+.mppick { margin: 0; font-weight: 700; color: var(--bone) !important; }
+.mppick.ask { color: var(--amber) !important; font-size: 17px; }
+#mpGo:disabled { background: var(--loam-3); color: var(--dust); cursor: not-allowed; }
 .updbar { position: fixed; z-index: 90; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(460px, calc(100% - 24px)); }
 /* splash and menu use full pictures; the page fits them to the screen and blurs a copy behind */
 .imgscr { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; overflow: auto; background: #120b07; padding: 0; height: auto; width: auto; }
@@ -639,7 +644,9 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     </div>
     <div id="mpLobby" hidden>
       <p class="mpcode">Room code <b id="mpCodeShow"></b> <button type="button" class="btn ghost" id="mpCopy">Copy</button></p>
+      <p class="mppick" id="mpPickHead"></p>
       <ul class="mpslots" id="mpSlots"></ul>
+      <p class="note" id="mpWaiting"></p>
       <label class="mpfield" id="mpDiffRow">Computer colonies <select id="mpDiff"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
       <button type="button" class="btn" id="mpGo">Start match</button>
     </div>
@@ -4127,8 +4134,10 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     renderLobby();
   }
   function lobbyState(forPid) {
-    return { t: 'lobby', code: NET.code, diff: diffKey, you: slotOf(forPid), slots: NET.slots.map(s => ({ kind: s.kind, name: s.name || '' })) };
+    return { t: 'lobby', code: NET.code, diff: diffKey, you: slotOf(forPid), slots: NET.slots.map(s => ({ kind: s.kind, name: s.name || '' })), waiting: unpicked() };
   }
+  // players who have joined but not chosen a colour yet
+  const unpicked = () => [...NET.conns].filter(([pid]) => slotOf(pid) < 0).map(([, g]) => g.name);
   function broadcastLobby() {
     for (const [pid, g] of NET.conns) hostSend(g.conn, lobbyState(pid));
     renderLobby();
@@ -4140,10 +4149,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       const name = String(d.name || 'Player').slice(0, 16);
       NET.conns.set(pid, { conn, name });
       if (!NET.inMatch) {
-        let i = NET.slots.findIndex((s, k) => k === d.want && s.kind === 'open');
-        if (i < 0) i = NET.slots.findIndex(s => s.kind === 'open');
-        if (i < 0) { hostSend(conn, { t: 'full', why: 'Every colony in that game is taken.' }); setTimeout(() => conn.close(), 300); NET.conns.delete(pid); return; }
-        NET.slots[i] = { kind: 'human', name, pid };
+        // new players choose their own colour; there's room while fewer than four people are in
+        if (NET.slots.filter(s => s.kind === 'human').length + unpicked().length > 4) { hostSend(conn, { t: 'full', why: 'That game already has four players.' }); setTimeout(() => conn.close(), 300); NET.conns.delete(pid); return; }
         broadcastLobby();
       } else {
         // joining a match in progress: take back a colony whose player dropped out
@@ -4158,9 +4165,11 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         tellAll(`${name} is back and running the ${COLONY_DEFS[i].name} again.`, 'alert');
       }
     } else if (d.t === 'take' && !NET.inMatch) {
-      const i = d.slot | 0, from = slotOf(pid);
-      if (from < 0 || !NET.slots[i] || NET.slots[i].kind !== 'open') return;
-      NET.slots[i] = NET.slots[from]; NET.slots[from] = { kind: 'open' };
+      // any colour another person hasn't taken: open, computer or empty
+      const i = d.slot | 0, from = slotOf(pid), g = NET.conns.get(pid);
+      if (!g || !NET.slots[i] || NET.slots[i].kind === 'human') { broadcastLobby(); return; }
+      NET.slots[i] = { kind: 'human', name: g.name, pid };
+      if (from >= 0) NET.slots[from] = { kind: 'open' };
       broadcastLobby();
     } else if (d.t === 'cmd' && NET.inMatch) {
       const i = slotOf(pid);
@@ -4172,7 +4181,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (!g) return;
     NET.conns.delete(pid);
     const i = slotOf(pid);
-    if (i < 0) return;
+    if (i < 0) { if (!NET.inMatch) broadcastLobby(); return; }
     if (!NET.inMatch) { NET.slots[i] = { kind: 'open' }; broadcastLobby(); return; }
     // mid-match: the computer runs their colony until they come back
     NET.slots[i] = { kind: 'left', name: g.name };
@@ -4204,6 +4213,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   }
   function hostStart() {
     if (NET.inMatch) return;
+    if (unpicked().length) { mpMsg('Waiting for everyone to pick a colour.', true); return; }
     for (const s of NET.slots) if (s.kind === 'open') s.kind = 'ai';
     const human = NET.slots.map(s => s.kind === 'human'), empty = NET.slots.map(s => s.kind === 'empty');
     if (human.filter(Boolean).length + NET.slots.filter(s => s.kind === 'ai').length < 2) {
@@ -4334,9 +4344,9 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   function guestRecv(d) {
     if (!d || typeof d !== 'object') return;
     if (d.t === 'lobby') {
-      NET.slots = d.slots; NET.mySlot = d.you; diffKey = d.diff in DIFFS ? d.diff : diffKey; NET.code = d.code || NET.code;
+      NET.slots = d.slots; NET.mySlot = d.you; NET.waiting = d.waiting || []; diffKey = d.diff in DIFFS ? d.diff : diffKey; NET.code = d.code || NET.code;
       $('mpStart').hidden = true; $('mpLobby').hidden = false;
-      mpMsg('Waiting for the host to start the match. You can switch to an open colony.');
+      mpMsg(d.you < 0 ? 'Pick a colour to play.' : 'Waiting for the host to start the match.');
       renderLobby();
     } else if (d.t === 'full') {
       mpMsg(d.why || 'That game is full.', true); netLeave(true);
@@ -4473,21 +4483,27 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     $('mpStart').hidden = true; $('mpLobby').hidden = false;
     $('mpTitle').textContent = NET.role === 'host' ? 'Your game' : 'Joined game';
     $('mpCodeShow').textContent = 'ANT-' + NET.code;
-    const host = NET.role === 'host';
+    const host = NET.role === 'host', waiting = host ? unpicked() : (NET.waiting || []);
+    const picked = NET.mySlot >= 0;
+    $('mpPickHead').textContent = picked ? `You are ${COLONY_DEFS[NET.mySlot].short}. You can switch until the match starts.` : 'Choose your colour';
+    $('mpPickHead').classList.toggle('ask', !picked);
     $('mpSlots').innerHTML = NET.slots.map((s, i) => {
       const d = COLONY_DEFS[i], me = i === NET.mySlot;
       let who, ctl = '';
       if (s.kind === 'human') who = esc(s.name || 'Player') + (me ? ' (you)' : '');
-      else if (s.kind === 'open') who = 'Open: waiting for a player';
+      else if (s.kind === 'open') who = 'Open';
       else if (s.kind === 'ai') who = 'Computer';
       else who = 'Empty';
-      if (host && s.kind !== 'human') {
-        ctl = `<select data-kind="${i}" aria-label="${d.short} colony"><option value="open"${s.kind === 'open' ? ' selected' : ''}>Open</option><option value="ai"${s.kind === 'ai' ? ' selected' : ''}>Computer</option><option value="empty"${s.kind === 'empty' ? ' selected' : ''}>Empty</option></select><button type="button" class="btn ghost" data-take="${i}">Play</button>`;
-      } else if (!host && s.kind === 'open') ctl = `<button type="button" class="btn ghost" data-take="${i}">Take</button>`;
-      return `<li><span class="sw" style="background:${d.head};border-color:${d.body}"></span><b>${d.short}</b><span class="who${me ? ' me' : ''}">${who}</span>${ctl}</li>`;
+      if (host && s.kind !== 'human') ctl += `<select data-kind="${i}" aria-label="${d.short} colony"><option value="open"${s.kind === 'open' ? ' selected' : ''}>Open</option><option value="ai"${s.kind === 'ai' ? ' selected' : ''}>Computer</option><option value="empty"${s.kind === 'empty' ? ' selected' : ''}>Empty</option></select>`;
+      // anyone can pick a colour that another person hasn't taken
+      if (s.kind !== 'human') ctl += `<button type="button" class="btn pick" data-take="${i}" style="--sw:${d.head}">Pick ${d.short}</button>`;
+      return `<li class="${me ? 'mine' : ''}"><span class="sw" style="background:${d.head};border-color:${d.body}"></span><b>${d.short}</b><span class="who${me ? ' me' : ''}">${who}</span>${ctl}</li>`;
     }).join('');
+    $('mpWaiting').textContent = waiting.length ? `Still choosing a colour: ${waiting.join(', ')}` : '';
     $('mpDiff').value = diffKey; $('mpDiff').disabled = !host;
     $('mpGo').hidden = !host;
+    $('mpGo').disabled = !!waiting.length;
+    $('mpGo').textContent = waiting.length ? 'Waiting for everyone to pick a colour' : 'Start match';
     $('mpDiffRow').title = host ? '' : 'The host picks the difficulty';
   }
   $('mpSlots').addEventListener('change', ev => { const el = ev.target.closest('select[data-kind]'); if (el && NET.role === 'host') hostSetKind(+el.dataset.kind, el.value); });
