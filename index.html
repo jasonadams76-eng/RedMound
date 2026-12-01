@@ -1853,17 +1853,20 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       // while your raiders bring it food it leaves your ants alone
       const near = nearestAnt(k.x, k.y, D.chase, k.calm > s.tick ? k.calmT : -1);
       const hd = Math.hypot(k.x - k.hx, k.y - k.hy);
+      // a centipede turns gradually and winds along in arcs; spiders and beetles turn on the spot
+      const slow = k.type === 'centipede', turn = (x, y, r) => steerTo(k, x, y, slow ? r * 0.22 : r);
       if (near && near.d2 < (D.reach + D.size * 0.5) ** 2) {
         const o = near.o;
         o.hp -= isFighter(o) ? D.dmg * 0.15 : D.dmg;   // soldiers are armored and sting back
         o.hitBy = 'creature';
         if (o.hp <= 0 && isHum(o.t) && !o.marked) { o.marked = true; creatureKill(s, k, o); }
-        steerTo(k, o.x, o.y, 0.4);
+        turn(o.x, o.y, 0.4);
       } else if (near && hd < D.leash) {
-        steerTo(k, near.o.x, near.o.y, 0.3); move(k, D.chaseSpeed);
+        turn(near.o.x, near.o.y, 0.3); move(k, D.chaseSpeed);
       } else {
-        if (hd > D.leash * 0.5) steerTo(k, k.hx, k.hy, 0.15);
-        k.a += (rnd() - 0.5) * 0.4;
+        if (hd > D.leash * 0.5) turn(k.hx, k.hy, 0.15);
+        if (slow) { k.va = clamp((k.va || 0) * 0.94 + (rnd() - 0.5) * 0.012, -0.05, 0.05); k.a += k.va; }
+        else k.a += (rnd() - 0.5) * 0.4;
         move(k, D.speed);
       }
     }
@@ -2780,9 +2783,95 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     ctx.restore();
   }
 
+  // ---------- the centipede: a chain of round segments that follows its head's path ----------
+  // Each screen remembers where every centipede's head has been. Segment i sits i links back along
+  // that track, so a turn sweeps down the body one link at a time. Legs ripple in a wave as it walks.
+  const CENTI = { n: 15, gap: 0.95 };
+  const centTrail = new Map();
+  function centSegments(k) {
+    let tr = centTrail.get(k.id);
+    const len = CENTI.n * CENTI.gap + 2;
+    if (!tr) {
+      // a new one starts stretched out straight behind its head
+      tr = { pts: [], dist: 0 };
+      for (let i = Math.ceil(len / 0.5); i >= 0; i--) tr.pts.push({ x: k.x - Math.cos(k.a) * i * 0.5, y: k.y - Math.sin(k.a) * i * 0.5 });
+      centTrail.set(k.id, tr);
+    }
+    const last = tr.pts[tr.pts.length - 1], d = Math.hypot(k.x - last.x, k.y - last.y);
+    if (d > 6) { centTrail.delete(k.id); return centSegments(k); }   // jumped (a reload, a long pause): start fresh
+    if (d > 0.12) { tr.pts.push({ x: k.x, y: k.y }); tr.dist += d; }
+    // drop track the tail no longer needs
+    let total = 0;
+    for (let i = tr.pts.length - 1; i > 0; i--) {
+      total += Math.hypot(tr.pts[i].x - tr.pts[i - 1].x, tr.pts[i].y - tr.pts[i - 1].y);
+      if (total > len + 2) { tr.pts.splice(0, i - 1); break; }
+    }
+    // walk back along the track, placing a segment every `gap`
+    const segs = [{ x: k.x, y: k.y }];
+    let want = CENTI.gap, acc = 0, i = tr.pts.length - 1, px = k.x, py = k.y;
+    while (segs.length < CENTI.n && i >= 0) {
+      const q = tr.pts[i], sl = Math.hypot(px - q.x, py - q.y);
+      if (acc + sl >= want) { const f = (want - acc) / (sl || 1); px += (q.x - px) * f; py += (q.y - py) * f; segs.push({ x: px, y: py }); acc = 0; want = CENTI.gap; }
+      else { acc += sl; px = q.x; py = q.y; i--; }
+    }
+    // not enough track yet: carry on straight behind
+    while (segs.length < CENTI.n) { const a = segs[segs.length - 1], b = segs[segs.length - 2] || { x: a.x + Math.cos(k.a), y: a.y + Math.sin(k.a) }, an = Math.atan2(a.y - b.y, a.x - b.x); segs.push({ x: a.x + Math.cos(an) * CENTI.gap, y: a.y + Math.sin(an) * CENTI.gap }); }
+    // each segment faces the one in front of it
+    for (let j = 0; j < segs.length; j++) { const f = segs[j - 1] || { x: segs[0].x * 2 - segs[1].x, y: segs[0].y * 2 - segs[1].y }; segs[j].a = Math.atan2(f.y - segs[j].y, f.x - segs[j].x); }
+    return { segs, dist: tr.dist };
+  }
+  function drawCentipede(ctx, k, time) {
+    const { segs, dist } = centSegments(k), n = segs.length;
+    const rad = j => 0.78 - 0.25 * (j / (n - 1));
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    // legs: one pair per segment, swinging in a wave that runs from head to tail as it walks
+    ctx.strokeStyle = '#c9822f'; ctx.lineWidth = 0.13;
+    ctx.beginPath();
+    for (let j = 1; j < n; j++) {
+      const p = segs[j], sw = Math.sin(dist * 2.4 - j * 0.75) * 0.45, r = rad(j);
+      for (const sd of [-1, 1]) {
+        const out = p.a + sd * (Math.PI / 2) + sd * -sw * 0.6;
+        const bx = p.x + Math.cos(p.a + sd * Math.PI / 2) * r * 0.7, by = p.y + Math.sin(p.a + sd * Math.PI / 2) * r * 0.7;
+        const kx = bx + Math.cos(out) * 0.75, ky = by + Math.sin(out) * 0.75;
+        const fo = out - sd * 0.9, fx = kx + Math.cos(fo + Math.PI * 0.15 * sd) * 0.55, fy = ky + Math.sin(fo + Math.PI * 0.15 * sd) * 0.55;
+        ctx.moveTo(bx, by); ctx.lineTo(kx, ky); ctx.lineTo(fx - Math.cos(p.a) * 0.25, fy - Math.sin(p.a) * 0.25);
+      }
+    }
+    // the two long tail legs trailing behind
+    const t = segs[n - 1];
+    for (const sd of [-1, 1]) { const an = t.a + Math.PI + sd * 0.35; ctx.moveTo(t.x, t.y); ctx.quadraticCurveTo(t.x + Math.cos(an) * 1.0, t.y + Math.sin(an) * 1.0, t.x + Math.cos(an + sd * 0.25) * 2.0, t.y + Math.sin(an + sd * 0.25) * 2.0); }
+    ctx.stroke();
+    // body: round segments from tail to head, each overlapping the next, with a dark seam
+    for (let j = n - 1; j >= 1; j--) {
+      const p = segs[j], r = rad(j);
+      ctx.fillStyle = '#4a1a0a'; ctx.beginPath(); ctx.arc(p.x, p.y, r + 0.08, 0, TAU); ctx.fill();
+      ctx.fillStyle = j % 2 ? '#8e3a1a' : '#a3471f'; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(255,190,120,0.22)'; ctx.beginPath(); ctx.arc(p.x - Math.cos(p.a + 0.9) * r * 0.3, p.y - Math.sin(p.a + 0.9) * r * 0.3, r * 0.45, 0, TAU); ctx.fill();
+    }
+    // head: rounded, with feelers and a pair of curved fangs
+    const h = segs[0], ha = h.a, c = Math.cos(ha), s = Math.sin(ha);
+    const wig = Math.sin(time / 160 + k.id) * 0.15;
+    ctx.strokeStyle = '#c9822f'; ctx.lineWidth = 0.1; ctx.beginPath();
+    for (const sd of [-1, 1]) {
+      const bx = h.x + c * 0.45 - s * sd * 0.25, by = h.y + s * 0.45 + c * sd * 0.25, an = ha + sd * (0.45 + wig * sd);
+      ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + Math.cos(an) * 1.2, by + Math.sin(an) * 1.2, bx + Math.cos(an + sd * 0.35) * 2.3, by + Math.sin(an + sd * 0.35) * 2.3);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = '#2a0f06'; ctx.lineWidth = 0.16; ctx.beginPath();
+    for (const sd of [-1, 1]) { const bx = h.x + c * 0.5 - s * sd * 0.35, by = h.y + s * 0.5 + c * sd * 0.35; ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + c * 0.55 - s * sd * 0.25, by + s * 0.55 + c * sd * 0.25, bx + c * 0.75 + s * sd * 0.15, by + s * 0.75 - c * sd * 0.15); }
+    ctx.stroke();
+    ctx.fillStyle = '#4a1a0a'; ctx.beginPath(); ctx.ellipse(h.x, h.y, 0.9, 0.8, ha, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#6e2810'; ctx.beginPath(); ctx.ellipse(h.x, h.y, 0.8, 0.7, ha, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#111'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(h.x + c * 0.35 - s * sd * 0.38, h.y + s * 0.35 + c * sd * 0.38, 0.12, 0, TAU); ctx.fill(); }
+    ctx.restore();
+  }
+
   function drawCreature(ctx, k, time) {
     const D = CREATURES[k.type], c = Math.cos(k.a), s = Math.sin(k.a), L = D.size;
     const wig = Math.sin(time / 90 + k.id) * 0.35;
+    if (k.type === 'centipede') drawCentipede(ctx, k, time);
+    else {
     ctx.save();
     ctx.translate(k.x, k.y); ctx.rotate(k.a);
     ctx.lineCap = 'round';
@@ -2809,19 +2898,9 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       ctx.beginPath(); ctx.moveTo(-L * 0.8, 0); ctx.lineTo(L * 0.45, 0); ctx.stroke();
       ctx.fillStyle = 'rgba(160,180,220,0.25)'; ctx.beginPath(); ctx.ellipse(-L * 0.3, -L * 0.2, L * 0.3, L * 0.1, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = '#26282f'; ctx.beginPath(); ctx.ellipse(L * 0.62, 0, L * 0.22, L * 0.25, 0, 0, TAU); ctx.fill();
-    } else {
-      const n = 13, seg = L * 0.32;
-      for (let i = n - 1; i >= 0; i--) {
-        const x = -i * seg, y = Math.sin(time / 120 - i * 0.7) * 0.5 * Math.min(1, i / 3);
-        ctx.strokeStyle = '#c9822f'; ctx.lineWidth = 0.18;
-        ctx.beginPath(); ctx.moveTo(x, y - 1.3); ctx.lineTo(x, y + 1.3); ctx.stroke();
-        ctx.fillStyle = i % 2 ? '#7a2e14' : '#8e3a1a';
-        ctx.beginPath(); ctx.ellipse(x, y, seg * 0.62, 0.62, 0, 0, TAU); ctx.fill();
-      }
-      ctx.strokeStyle = '#c9822f'; ctx.lineWidth = 0.2;
-      ctx.beginPath(); ctx.moveTo(seg * 0.4, -0.3); ctx.lineTo(seg * 1.8, -1.2); ctx.moveTo(seg * 0.4, 0.3); ctx.lineTo(seg * 1.8, 1.2); ctx.stroke();
     }
     ctx.restore();
+    }
     if (k.hp < k.maxHp) {
       const w = 6;
       ctx.fillStyle = 'rgba(20,13,9,0.8)'; ctx.fillRect(k.x - w / 2, k.y - L - 2.2, w, 0.8);
