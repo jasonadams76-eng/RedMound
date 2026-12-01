@@ -2477,6 +2477,160 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     ctx.beginPath(); ctx.arc(x + c * 0.34 * L, y + s * 0.34 * L, 0.16 * L, 0, TAU); ctx.fill();
   }
 
+  // ---------- food, drawn as what it is ----------
+  // Each kind is drawn around (0,0) in units of the food's size. A food shrinks as ants carry it off;
+  // scattered kinds (seeds, crumbs, kibble, honeydew) lose pieces instead.
+  const ell = (g, x, y, rx, ry, rot, fill) => { g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, TAU); g.fill(); };
+  const line = (g, pts, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.stroke(); };
+  // a dead insect lying on its back: body parts along x, head at +x
+  function bug(g, rr, o) {
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    // legs first so the body sits on top: bent at the knee, sticking up and out
+    for (let i = 0; i < 3; i++) for (const sd of [-1, 1]) {
+      const bx = o.legX[i], kx = bx + (rr() - 0.5) * 0.25, big = i === 2 && o.hop;
+      const ky = sd * (big ? 0.55 : 0.5), fx = kx + (big ? -0.75 : (i - 1) * 0.35), fy = sd * (big ? 0.35 : 0.8 + rr() * 0.15);
+      line(g, [bx, sd * 0.12, kx, ky, fx, fy], o.leg, big ? 0.13 : 0.07);
+    }
+    ell(g, o.abX, 0, o.abRx, o.abRy, 0, o.ab);
+    // belly segments
+    g.strokeStyle = o.seg; g.lineWidth = 0.04;
+    for (let i = 1; i < 5; i++) { const x = o.abX - o.abRx + i * o.abRx * 0.4; g.beginPath(); g.moveTo(x, -o.abRy * 0.85); g.lineTo(x, o.abRy * 0.85); g.stroke(); }
+    ell(g, o.thX, 0, o.thRx, o.thRy, 0, o.th);
+    ell(g, o.hdX, 0, o.hdR, o.hdR * 0.95, 0, o.hd);
+    // antennae
+    g.strokeStyle = o.leg; g.lineWidth = 0.035;
+    for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(o.hdX + o.hdR * 0.7, sd * 0.06); g.quadraticCurveTo(o.hdX + 0.6, sd * 0.25, o.hdX + o.ant, sd * (0.35 + rr() * 0.3)); g.stroke(); }
+  }
+  // small pieces scattered over the food's patch: how many are left follows how much food is left
+  function scatter(g, f, rr, size, piece) {
+    const n = Math.max(1, Math.round(f.max / 12 * Math.min(1, f.amount / f.max + 0.05)));
+    const R = foodR({ amount: f.max }) * 0.85;
+    for (let i = 0; i < Math.min(n, 12); i++) {
+      const an = rr() * TAU, d = Math.sqrt(rr()) * R;
+      g.save(); g.translate(Math.cos(an) * d, Math.sin(an) * d); g.rotate(rr() * TAU); g.scale(size, size);
+      ell(g, 0.12, 0.16, 0.5, 0.42, 0, 'rgba(0,0,0,0.2)');   // its own little shadow
+      piece(g, rr, i);
+      g.restore();
+    }
+  }
+  const FOOD_ART = {
+    cricket: (g, f, rr) => bug(g, rr, { legX: [0.35, 0.15, -0.05], hop: true, leg: '#2a170b', ab: '#5a3a22', abX: -0.3, abRx: 0.5, abRy: 0.3, seg: '#3f2716', th: '#4b2c16', thX: 0.28, thRx: 0.24, thRy: 0.24, hd: '#2e1a0c', hdX: 0.58, hdR: 0.18, ant: 1.25 }),
+    grasshopper: (g, f, rr) => {
+      bug(g, rr, { legX: [0.4, 0.2, 0], hop: true, leg: '#4d5e22', ab: '#8da443', abX: -0.35, abRx: 0.62, abRy: 0.22, seg: '#6f8a33', th: '#7c9638', thX: 0.32, thRx: 0.26, thRy: 0.22, hd: '#6c8530', hdX: 0.64, hdR: 0.19, ant: 0.75 });
+      // a crumpled wing showing at one side
+      g.globalAlpha = 0.55; ell(g, -0.25, 0.28, 0.55, 0.14, 0.15, '#c9d29a'); g.globalAlpha = 1;
+    },
+    caterpillar: (g, f, rr) => {
+      // a chain of round segments in a gentle curve, head at the end
+      const n = 8, bend = 0.5 + rr() * 0.6;
+      for (let i = 0; i < n; i++) {
+        const t = i / (n - 1), x = -0.95 + t * 1.9, y = Math.sin(t * Math.PI) * -bend * 0.5;
+        ell(g, x, y, 0.27, 0.27, 0, i === n - 1 ? '#5d7a2a' : i % 2 ? '#9bbb52' : '#a9c75f');
+        if (i < n - 1) ell(g, x, y, 0.08, 0.08, 0, '#4f6a22');   // the stripe of dark spots down its back
+      }
+    },
+    seeds: (g, f, rr) => scatter(g, f, rr, 0.95, g2 => { ell(g2, 0, 0, 0.55, 0.32, 0, '#a8925c'); ell(g2, -0.05, -0.04, 0.45, 0.24, 0, '#e3d29d'); line(g2, [-0.35, 0, 0.35, 0], '#b9a46e', 0.05); }),
+    honeydew: (g, f, rr) => scatter(g, f, rr, 0.85, g2 => { g2.globalAlpha = 0.85; ell(g2, 0, 0, 0.5, 0.42, 0, '#d79b22'); ell(g2, -0.04, -0.04, 0.4, 0.33, 0, '#f1c45a'); g2.globalAlpha = 1; ell(g2, -0.16, -0.15, 0.1, 0.07, 0, 'rgba(255,255,255,0.8)'); }),
+    crumbs: (g, f, rr) => scatter(g, f, rr, 0.95, (g2, r2) => {
+      // uneven bread and cracker bits
+      g2.fillStyle = '#b8955a'; g2.beginPath();
+      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, d = 0.35 + r2() * 0.3; i ? g2.lineTo(Math.cos(a) * d, Math.sin(a) * d) : g2.moveTo(Math.cos(a) * d, Math.sin(a) * d); }
+      g2.closePath(); g2.fill();
+      ell(g2, -0.05, -0.05, 0.25, 0.2, 0, '#ead19c');
+    }),
+    kibble: (g, f, rr) => scatter(g, f, rr, 0.9, g2 => { ell(g2, 0, 0, 0.48, 0.44, 0, '#5e3a1e'); ell(g2, -0.05, -0.06, 0.4, 0.36, 0, '#8a5a33'); ell(g2, 0, 0, 0.12, 0.11, 0, '#5e3a1e'); }),
+    scraps: (g, f, rr) => {
+      // a bread crust, a scrap of lettuce and a few bits
+      g.lineCap = 'round';
+      g.strokeStyle = '#8f6b3a'; g.lineWidth = 0.38; g.beginPath(); g.arc(-0.15, 0.1, 0.62, Math.PI * 0.9, Math.PI * 1.9); g.stroke();
+      g.strokeStyle = '#cfa56a'; g.lineWidth = 0.22; g.beginPath(); g.arc(-0.15, 0.1, 0.62, Math.PI * 0.95, Math.PI * 1.85); g.stroke();
+      g.fillStyle = '#7fae4c'; g.beginPath();
+      for (let i = 0; i <= 10; i++) { const a = i / 10 * TAU, d = 0.42 + Math.sin(i * 2.7) * 0.08; const x = 0.45 + Math.cos(a) * d, y = 0.35 + Math.sin(a) * d * 0.75; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.fill();
+      line(g, [0.15, 0.4, 0.75, 0.3], '#b9d98a', 0.05);
+      for (let i = 0; i < 3; i++) ell(g, -0.5 + rr() * 0.6, 0.55 + rr() * 0.3, 0.1, 0.08, 0, '#d9b47a');
+    },
+    acorns: (g, f, rr) => {
+      // the nut, cracked, with its cap knocked off to one side
+      ell(g, -0.15, 0.05, 0.62, 0.48, 0, '#6a4520');
+      ell(g, -0.18, 0.02, 0.55, 0.41, 0, '#a8773f');
+      ell(g, -0.35, -0.12, 0.18, 0.1, -0.3, 'rgba(255,230,190,0.35)');
+      line(g, [0.1, -0.35, -0.05, -0.05, 0.15, 0.15, 0.0, 0.42], '#f0d7a6', 0.07);   // the crack, pale nut showing
+      ell(g, 0.62, -0.42, 0.32, 0.22, 0.6, '#5a3a1c');                                  // the cap
+      g.strokeStyle = '#3e2610'; g.lineWidth = 0.04;
+      for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(0.62 + i * 0.1 - 0.1, -0.55); g.lineTo(0.62 + i * 0.1 + 0.1, -0.29); g.stroke(); }
+      line(g, [0.62, -0.62, 0.72, -0.8], '#3e2610', 0.07);
+    },
+    pecans: (g, f, rr) => {
+      // a split shell: two halves pulled apart, nut meat inside
+      for (const sd of [-1, 1]) {
+        g.save(); g.translate(sd * 0.12, sd * 0.05); g.rotate(sd * 0.12);
+        ell(g, 0, 0, 0.75, 0.42, 0, '#6f4c26');
+        line(g, [-0.55, -0.15, 0.55, -0.15], '#3f2a12', 0.05); line(g, [-0.5, 0.15, 0.5, 0.15], '#3f2a12', 0.05);
+        g.restore();
+      }
+      ell(g, 0, 0, 0.6, 0.26, 0, '#c99a5f');
+      g.strokeStyle = '#8a6033'; g.lineWidth = 0.05; g.beginPath();
+      for (let i = 0; i < 6; i++) { const x = -0.45 + i * 0.18; g.moveTo(x, -0.18); g.quadraticCurveTo(x + 0.08, 0, x, 0.18); }
+      g.stroke();
+    },
+    peach: (g, f, rr) => {
+      ell(g, 0, 0, 0.92, 0.88, 0, '#e98a4a');
+      const gr = g.createRadialGradient(-0.3, -0.3, 0.05, 0, 0, 0.92);
+      gr.addColorStop(0, '#ffd08a'); gr.addColorStop(0.55, '#f2a564'); gr.addColorStop(1, 'rgba(214,92,60,0.9)');
+      ell(g, 0, 0, 0.9, 0.86, 0, gr);
+      g.strokeStyle = 'rgba(160,60,40,0.55)'; g.lineWidth = 0.05; g.beginPath(); g.moveTo(-0.1, -0.85); g.quadraticCurveTo(-0.35, 0, -0.1, 0.85); g.stroke();   // the crease
+      // a bite out of one side, pale flesh and a ragged edge
+      ell(g, 0.62, 0.35, 0.36, 0.32, 0, '#f7d79a');
+      g.fillStyle = '#ffe9bf'; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(0.45 + i * 0.09, 0.1 + i * 0.12, 0.06, 0, TAU); g.fill(); }
+      ell(g, -0.1, -0.88, 0.07, 0.1, 0, '#5a3a1c');                // stem
+      ell(g, 0.15, -0.98, 0.3, 0.12, -0.5, '#6f9a3a');             // leaf
+      line(g, [-0.05, -0.9, 0.35, -1.06], '#4d6e24', 0.03);
+    },
+    lizard: (g, f, rr) => {
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      // tail curling away behind it
+      g.strokeStyle = '#7d7b4c'; g.lineWidth = 0.2; g.beginPath(); g.moveTo(-0.45, 0); g.quadraticCurveTo(-1.0, 0.1, -1.15, 0.45 + rr() * 0.2); g.stroke();
+      g.strokeStyle = '#9c9a63'; g.lineWidth = 0.1; g.stroke();
+      // four splayed legs with little toes
+      for (const [lx, sd] of [[0.3, -1], [0.3, 1], [-0.3, -1], [-0.3, 1]]) {
+        const fx = lx + (lx > 0 ? 0.2 : -0.2), fy = sd * 0.5;
+        line(g, [lx, sd * 0.15, fx, fy], '#7d7b4c', 0.1);
+        for (const t of [-0.5, 0, 0.5]) line(g, [fx, fy, fx + Math.cos(t + (sd > 0 ? 1.6 : -1.6)) * 0.12, fy + Math.sin(t + (sd > 0 ? 1.6 : -1.6)) * 0.12], '#5f5d36', 0.035);
+      }
+      ell(g, 0, 0, 0.58, 0.22, 0, '#5f5d36');
+      ell(g, 0, 0, 0.54, 0.18, 0, '#9c9a63');
+      ell(g, 0, 0, 0.42, 0.09, 0, '#c9c58f');                         // pale belly, it's on its back
+      ell(g, 0.68, 0, 0.22, 0.15, 0, '#8a8856');                      // head
+      ell(g, 0.74, -0.08, 0.035, 0.035, 0, '#2a2a18'); ell(g, 0.74, 0.08, 0.035, 0.035, 0, '#2a2a18');
+    },
+    carcass: (g, f, rr) => {
+      // what's left of a creature: a dark husk with curled-up legs
+      g.lineCap = 'round';
+      g.strokeStyle = '#2e231b'; g.lineWidth = 0.08;
+      for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) { const x = -0.4 + i * 0.27; g.beginPath(); g.arc(x, sd * 0.42, 0.18, sd > 0 ? Math.PI : 0, sd > 0 ? TAU * 0.9 : Math.PI * 0.9); g.stroke(); }
+      ell(g, -0.15, 0, 0.6, 0.36, 0, '#3d2f24');
+      ell(g, -0.2, -0.05, 0.5, 0.27, 0, '#6a5442');
+      ell(g, 0.5, 0, 0.24, 0.22, 0, '#4a3a2c');
+      g.strokeStyle = '#3d2f24'; g.lineWidth = 0.04;
+      for (let i = 0; i < 4; i++) { const x = -0.55 + i * 0.22; g.beginPath(); g.moveTo(x, -0.25); g.lineTo(x + 0.05, 0.25); g.stroke(); }
+    }
+  };
+  function drawFood(ctx, f) {
+    const rr = seeded(f.seed), base = foodR({ amount: f.max }), frac = clamp(f.amount / f.max, 0, 1);
+    const scattered = f.kind === 'seeds' || f.kind === 'honeydew' || f.kind === 'crumbs' || f.kind === 'kibble';
+    // whole items shrink as they're eaten (but never vanish to nothing while food is left)
+    const sz = scattered ? 1 : base * (0.45 + 0.55 * Math.sqrt(frac));
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    ctx.rotate(rr() * TAU);
+    // a soft shadow under a whole item (scattered pieces each cast their own)
+    if (!scattered) { ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.beginPath(); ctx.ellipse(0.3, 0.4, sz * 0.7, sz * 0.45, 0, 0, TAU); ctx.fill(); }
+    ctx.scale(sz * (0.92 + rr() * 0.16), sz * (0.92 + rr() * 0.16));
+    FOOD_ART[f.kind](ctx, f, rr);
+    ctx.restore();
+  }
+
   function drawCreature(ctx, k, time) {
     const D = CREATURES[k.type], c = Math.cos(k.a), s = Math.sin(k.a), L = D.size;
     const wig = Math.sin(time / 90 + k.id) * 0.35;
@@ -2630,6 +2784,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     for (const f of s.foods) {
       if (!vis(f.x, f.y) || !(seenNow(f.x, f.y) || ((f.found & (1 << ME)) && explored(ME, f.x, f.y)))) continue;
       const k = FOOD_KINDS[f.kind], r = foodR(f), rr = seeded(f.seed);
+      // close enough to see it: draw the food itself. Far out: a coloured blob you can still spot.
+      if (r * z >= 4 && FOOD_ART[f.kind]) { drawFood(ctx, f); continue; }
       ctx.fillStyle = 'rgba(0,0,0,0.25)';
       ctx.beginPath(); ctx.ellipse(f.x + 0.25, f.y + 0.35, r, r * 0.8, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = k.rim; ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, TAU); ctx.fill();
