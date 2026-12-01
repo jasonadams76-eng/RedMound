@@ -2685,6 +2685,79 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (hurt && L * z >= 4 && Math.random() < 0.08) puff(a.x, a.y);
   }
 
+  // ---------- scent droplets, close up ----------
+  function drawScentDrops(ctx, s, alpha, x0, y0, x1, y1) {
+    const mine = s.colonies.filter(c => c.team === ME && (c.alive || c.ants.length)).map(c => ph[c.id]);
+    if (!mine.length) return;
+    x0 = Math.max(0, x0 | 0); y0 = Math.max(0, y0 | 0); x1 = Math.min(GW - 1, Math.ceil(x1)); y1 = Math.min(GH - 1, Math.ceil(y1));
+    // three strengths of droplet, each drawn in one go
+    const paths = [[], [], []];
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const i = y * GW + x;
+      let v = 0;
+      for (const P of mine) if (P[i] > v) v = P[i];
+      if (v < 0.03) continue;
+      let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263);
+      h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+      // weaker scent leaves fewer drops
+      if (((h >>> 24) & 255) / 255 > v * 2.2 + 0.15) continue;
+      paths[v > 0.45 ? 2 : v > 0.18 ? 1 : 0].push(x + ((h & 255) / 256), y + (((h >>> 8) & 255) / 256), 0.07 + ((h >>> 16) & 15) / 200 + v * 0.1);
+    }
+    const cols = ['rgba(240,170,60,0.25)', 'rgba(245,175,60,0.42)', 'rgba(255,190,70,0.65)'];
+    ctx.save(); ctx.globalAlpha = alpha;
+    paths.forEach((p, k) => {
+      if (!p.length) return;
+      ctx.fillStyle = cols[k]; ctx.beginPath();
+      for (let j = 0; j < p.length; j += 3) { ctx.moveTo(p[j] + p[j + 2], p[j + 1]); ctx.arc(p[j], p[j + 1], p[j + 2], 0, TAU); }
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  // ---------- mounds ----------
+  // a cone of dug-out soil with a crater rim and a dark entrance, loose grains around it, and a few
+  // ants milling at the door. Empty mounds look crumbled and grey.
+  function drawMound(ctx, c, R, time, z) {
+    const alive = c.alive, rr = seeded(c.id * 97 + 13), D = COLONY_DEFS[c.team];
+    ctx.save();
+    // shadow on the lawn
+    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(c.nx + R * 0.18, c.ny + R * 0.22, R * 1.05, R * 0.9, 0, 0, TAU); ctx.fill();
+    // loose grains thrown out around it
+    const grains = alive ? 34 : 18;
+    for (let i = 0; i < grains; i++) {
+      const an = rr() * TAU, d = R * (0.85 + rr() * 0.6), gs = 0.15 + rr() * 0.25;
+      ctx.fillStyle = alive ? (i % 3 ? '#8a6040' : '#a57850') : (i % 3 ? '#76695c' : '#8a7c6c');
+      ctx.beginPath(); ctx.arc(c.nx + Math.cos(an) * d, c.ny + Math.sin(an) * d, gs, 0, TAU); ctx.fill();
+    }
+    // the cone, lit from the top left
+    const mg = ctx.createRadialGradient(c.nx - R * 0.35, c.ny - R * 0.4, R * 0.1, c.nx, c.ny, R);
+    if (alive) { mg.addColorStop(0, '#c08a58'); mg.addColorStop(0.6, '#93633d'); mg.addColorStop(1, '#6a4428'); }
+    else { mg.addColorStop(0, '#9a8d7e'); mg.addColorStop(0.6, '#7a6e62'); mg.addColorStop(1, '#5c5248'); }
+    ctx.fillStyle = mg; ctx.beginPath();
+    // a slightly lumpy outline
+    for (let i = 0; i <= 20; i++) { const an = i / 20 * TAU, d = R * (0.92 + Math.sin(an * 5 + c.id) * 0.05 + (alive ? 0 : Math.sin(an * 3) * 0.08)); const x = c.nx + Math.cos(an) * d, y = c.ny + Math.sin(an) * d; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.fill();
+    // soil texture
+    for (let i = 0; i < 26; i++) { const an = rr() * TAU, d = Math.sqrt(rr()) * R * 0.85; ctx.fillStyle = rr() < 0.5 ? 'rgba(60,35,20,0.25)' : 'rgba(230,190,140,0.18)'; ctx.beginPath(); ctx.arc(c.nx + Math.cos(an) * d, c.ny + Math.sin(an) * d, 0.12 + rr() * 0.18, 0, TAU); ctx.fill(); }
+    // the crater rim and the dark hole in its middle
+    const cr = Math.max(0.9, R * 0.32);
+    ctx.strokeStyle = alive ? 'rgba(235,195,140,0.55)' : 'rgba(200,190,175,0.35)'; ctx.lineWidth = Math.max(0.2, R * 0.08);
+    if (!alive) ctx.setLineDash([0.6, 0.5]);
+    ctx.beginPath(); ctx.arc(c.nx - 0.1, c.ny - 0.1, cr, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = alive ? '#4a2e1a' : '#4a4038'; ctx.beginPath(); ctx.arc(c.nx, c.ny, cr * 0.8, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#140c07'; ctx.beginPath(); ctx.arc(c.nx + 0.05, c.ny + 0.05, Math.max(0.55, cr * 0.45), 0, TAU); ctx.fill();
+    // a few ants milling about the door, in the owner's colours
+    if (alive && (c.team === ME || seenNow(c.nx, c.ny) || spectating())) {
+      const n = Math.min(5, 2 + (c.rooms >> 2));
+      for (let i = 0; i < n; i++) {
+        const an = time / (1400 + i * 230) * (i % 2 ? 1 : -1) + i * 2.1, d = cr * 1.25 + Math.sin(time / 500 + i) * R * 0.12;
+        const x = c.nx + Math.cos(an) * d, y = c.ny + Math.sin(an) * d;
+        drawAnt(ctx, x, y, an + (i % 2 ? Math.PI / 2 : -Math.PI / 2), 1.3, D.head, D.body);
+      }
+    }
+    ctx.restore();
+  }
+
   // ---------- dust puffs and the fallen ----------
   const puffs = [], corpses = [];
   function puff(x, y) {
@@ -3132,7 +3205,10 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       }
       phCtx.putImageData(phImg, 0, 0);
     }
-    ctx.drawImage(phCan, 0, 0, GW, GH);
+    // far out the trails are a soft glow; close in they turn into droplets of scent
+    const dropA = clamp((z - 7) / 3, 0, 1);
+    if (dropA < 1) { ctx.globalAlpha = 1 - dropA; ctx.drawImage(phCan, 0, 0, GW, GH); ctx.globalAlpha = 1; }
+    if (dropA > 0) drawScentDrops(ctx, s, dropA, cam.x - CW / 2 / z - 1, cam.y - CH / 2 / z - 1, cam.x + CW / 2 / z + 1, cam.y + CH / 2 / z + 1);
 
     const vx0 = cam.x - CW / 2 / z - 8, vx1 = cam.x + CW / 2 / z + 8, vy0 = cam.y - CH / 2 / z - 8, vy1 = cam.y + CH / 2 / z + 8;
     const vis = (x, y) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
@@ -3142,10 +3218,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     for (const c of s.colonies) {
       if (!moundKnown(c)) continue;
       const R = 2.6 + c.rooms * 0.35;
-      const mg = ctx.createRadialGradient(c.nx - R * 0.25, c.ny - R * 0.3, 0, c.nx, c.ny, R);
-      mg.addColorStop(0, c.alive ? '#b07d50' : '#8a7a6a'); mg.addColorStop(0.7, c.alive ? '#7d5636' : '#665a4e'); mg.addColorStop(1, 'rgba(90,62,38,0)');
-      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(c.nx, c.ny, R, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#1a110c'; ctx.beginPath(); ctx.arc(c.nx, c.ny, 0.7, 0, TAU); ctx.fill();
+      drawMound(ctx, c, R, time, z);
       ctx.lineWidth = Math.max(0.25, 1.4 / z);
       if (c.alive) {
         ctx.strokeStyle = COLONY_DEFS[c.team].head; ctx.globalAlpha = 0.8;
