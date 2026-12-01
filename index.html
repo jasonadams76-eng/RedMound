@@ -311,6 +311,17 @@ h1 { font-size: 21px; white-space: nowrap; }
 @media (max-width: 420px) { .seg button { padding: 6px 8px; font-size: 12px; } h1 { font-size: 18px; } }
 .iconbtn.wide { width: auto; padding: 0 10px; font: 600 13px var(--font-body); }
 .panelsbtn { display: none; }
+/* ---------- raid view: inside the mound your raiders are storming ---------- */
+.raidwin { position: absolute; top: 10px; right: 10px; z-index: 4; width: min(340px, 46%); background: rgba(36,25,19,0.96); border: 2px solid var(--clay); border-radius: 10px; box-shadow: 0 8px 26px rgba(0,0,0,0.6); display: flex; flex-direction: column; overflow: hidden; }
+.raidwin[hidden] { display: none; }
+.raidhead { display: flex; align-items: center; gap: 8px; padding: 6px 8px 4px 10px; }
+.raidhead b { flex: 1; font: 800 13px var(--font-display); text-transform: uppercase; letter-spacing: 0.06em; color: #ffc29a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.raidx { background: none; border: 0; color: var(--dust); font-size: 15px; cursor: pointer; padding: 2px 4px; }
+.raidbox { position: relative; height: 190px; }
+#raidCv { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.raidmsg { margin: 0; padding: 5px 10px 7px; font: 600 12px var(--font-data); color: var(--amber); min-height: 1.4em; }
+.raidmsg.win { color: #9fe870; }
+.zoomctl .raidview { border-color: #ff4a36; color: #fff; background: rgba(179,38,30,0.9); }
 /* ---------- phones held sideways: thin bar, full-screen map, panels in a drawer ---------- */
 @media (max-height: 500px) and (orientation: landscape) {
   .app { padding: 4px max(6px, env(safe-area-inset-right, 0px)) 4px max(6px, env(safe-area-inset-left, 0px)); grid-template-rows: auto minmax(0, 1fr); gap: 4px; }
@@ -351,6 +362,10 @@ h1 { font-size: 21px; white-space: nowrap; }
   .fstatus { left: 110px; right: auto; bottom: 6px; transform: none; font-size: 10.5px; max-width: calc(100% - 230px); white-space: normal; padding: 3px 8px; }
   .selbadge { top: auto; bottom: 6px; left: 110px; font-size: 10.5px; padding: 3px 8px; z-index: 3; }
   #mini { right: 6px; bottom: 6px; }
+  .raidwin { top: 6px; right: 6px; width: min(250px, 40%); }
+  .raidbox { height: 118px; }
+  .raidhead b { font-size: 11px; }
+  .raidmsg { font-size: 10.5px; padding: 3px 8px 5px; }
   .stage.alarm::after { box-shadow: inset 0 0 0 3px rgba(255,50,35,0.95), inset 0 0 30px 6px rgba(255,50,35,0.5); }
   /* popups fit the short screen and scroll if they must */
   .popup, .overlay, .help, #rt { padding: 6px; }
@@ -541,6 +556,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       <button type="button" id="zall">Whole yard</button>
       <button type="button" id="zraid" class="raidbtn">All raiders</button>
       <button type="button" id="zpatrol" class="raidbtn" title="Selected raiders ring the nearest of your mounds and guard it (P)">Patrol</button>
+      <button type="button" id="zraidview" class="raidbtn raidview" hidden title="Show the inside of the mound your raiders are storming">Raid</button>
     </div>
     <div class="offermenu" id="offerMenu" hidden role="dialog" aria-labelledby="ofTitle">
       <b id="ofTitle"></b>
@@ -558,6 +574,11 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     <div class="selbadge" id="selbadge" hidden></div>
     <p class="fstatus" id="fstatus" aria-live="polite">Foragers are heading out.</p>
     <canvas id="mini" aria-label="Map of the whole yard. Click to move the view there."></canvas>
+    <div class="raidwin" id="raidWin" hidden role="region" aria-label="Inside the mound you are raiding">
+      <div class="raidhead"><b id="raidTitle"></b><button type="button" class="raidx" id="raidClose" aria-label="Close the raid view">✕</button></div>
+      <div class="raidbox"><canvas id="raidCv" title="Tap to go to this mound"></canvas></div>
+      <p class="raidmsg" id="raidMsg"></p>
+    </div>
     <div class="help" id="help" hidden>
       <div class="helpbox">
         <h2>How to play</h2>
@@ -565,6 +586,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         <p>Four fire ant colonies share one yard. Wipe out every rival colony to win. The yard stays dark until your ants explore it.</p>
         <p>Foragers lay an amber scent trail home from food. <b>Defenders</b> (pale ring) never leave their own mound. <b>Raiders</b> from all your mounds fight as one army, scout the dark yard and go where you send them.</p>
         <p>Spiders, beetles and centipedes guard big prizes. Foragers flee them, but soldiers can bring them down. A red X marks where one killed your ants.</p>
+        <p><b>Storming a mound:</b> once your raiders break in, a raid window shows the chambers. Fight room by room; the queen keeps fleeing to her best-guarded room and can only be hurt once every other room has fallen.</p>
         <p>Wipe out a mound, hold it with raiders for a day, and a young queen moves in as your outpost.</p>
         <p>Right-click a wild creature to <b>attack</b> it or <b>offer it food</b>: about half the time it joins your raiders. <b>Patrol</b> (P) rings your selected raiders around the nearest of your mounds to guard your workers.</p>
         <p><b>Multiplayer:</b> from the main menu, one player hosts and shares the room code, and friends join with it. Each player runs a colony and the computer can run the rest. The host controls pause and speed. If someone drops out, the computer takes over their colony until they rejoin with the same code.</p>
@@ -1397,26 +1419,110 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   }
 
   // soldiers storming an enemy mound fight the garrison, then the brood and stores, then the queen
+  // ---------- sieges: storming a mound chamber by chamber ----------
+  // When attackers get inside, the ants in the tunnels spread across the chambers. Attackers fight
+  // room by room from the entrance toward the queen, who keeps moving to the best-guarded room still
+  // held. She can only be hurt once every other room has fallen.
+  const CH_NAME = { queen: 'royal chamber', brood: 'brood chamber', food: 'food store', rest: 'resting chamber' };
+  const CH_WEIGHT = { queen: 1.4, brood: 1.5, food: 1, rest: 1.2 };
+  function startSiege(s, M, by) {
+    const n = M.chambers.length, w = M.chambers.map(c => (CH_WEIGHT[c.kind] || 1) * (0.7 + rnd() * 0.6));
+    const sum = w.reduce((t, v) => t + v, 0), pool = Math.max(M.insideN, 0);
+    const guards = w.map(v => Math.floor(pool * v / sum));
+    let left = pool - guards.reduce((t, v) => t + v, 0);
+    for (let i = 0; left > 0; i = (i + 1) % n, left--) guards[i]++;
+    const sg = { by, held: M.chambers.map(() => true), guards, queenAt: 0, front: 0, last: s.tick, moved: s.tick, msg: '', msgT: s.tick, start: s.tick };
+    sg.queenAt = bestRoom(sg, -1);
+    sg.front = siegeFront(M, sg);
+    M.siege = sg;
+    tell(by, () => `Your raiders broke into ${moundLabel(M)}. Fight through the chambers to reach the queen.`, 'alert');
+    tell(M.team, () => `Enemy ants are inside ${moundLabel(M)}! The queen is retreating to her best-guarded chamber.`, 'bad');
+  }
+  // the most heavily guarded room still held, other than `skip`
+  function bestRoom(sg, skip) {
+    let best = -1, bg = -1;
+    sg.held.forEach((h, i) => { if (h && i !== skip && sg.guards[i] > bg) { bg = sg.guards[i]; best = i; } });
+    return best;
+  }
+  // the next room the attackers must take: the first one still held on the tunnel from the entrance to the queen
+  function siegeFront(M, sg) {
+    const path = [];
+    for (let i = sg.queenAt, k = 0; i >= 0 && k < 40; i = M.chambers[i] ? M.chambers[i].parent : -1, k++) path.unshift(i);
+    for (const i of path) if (sg.held[i]) return i;
+    return sg.queenAt;
+  }
+  function siegeSay(s, sg, msg) { sg.msg = msg; sg.msgT = s.tick; }
+  function takeRoom(s, M, sg, f, by) {
+    sg.held[f] = false; sg.guards[f] = 0;
+    const ch = M.chambers[f], TM = s.teams[M.team], K = s.teams[by];
+    // eggs and larvae kept in this room are destroyed; food kept here is carried off
+    const broodRooms = M.chambers.map((c, i) => i).filter(i => M.chambers[i].kind === 'brood');
+    const hasBrood = broodRooms.length ? ch.kind === 'brood' : f === 0;
+    if (hasBrood && M.brood.length) {
+      const heldBrood = (broodRooms.length ? broodRooms : [0]).filter(i => sg.held[i]).length + 1;
+      const n = Math.ceil(M.brood.length / heldBrood);
+      M.brood.splice(0, n);
+    }
+    if (ch.kind === 'food' && TM.food > 0) {
+      const foodRooms = M.chambers.filter((c, i) => c.kind === 'food' && sg.held[i]).length + 1;
+      const take = TM.food / foodRooms;
+      TM.food -= take; K.food = Math.min(storage(K), K.food + take * 0.5);
+    }
+    siegeSay(s, sg, `Took the ${CH_NAME[ch.kind] || 'chamber'}`);
+  }
   function assault(s, a, M) {
     M.underAttack = M.assaulted = s.tick;
     M.atkNow = (M.atkNow || 0) + 1;
     const TM = s.teams[M.team];
-    TM.knows |= 1 << a.c;
-    // the ants in the tunnels fight back as one pool, split across everyone storming the mound
-    a.hp -= (0.02 + 0.0025 * Math.min(M.insideN, 80)) / Math.max(1, M.atkPrev || 1);
+    TM.knows |= 1 << (a.c ?? a.t);
+    if (!M.siege || M.siege.by !== a.t) startSiege(s, M, a.t);
+    const sg = M.siege;
+    // a chamber dug during the siege joins it, held by the defenders
+    while (sg.held.length < M.chambers.length) { sg.held.push(true); sg.guards.push(0); }
+    sg.last = s.tick;
+    // ants that come home during the siege join the queen's guard
+    if (s.tick % 30 === 0) {
+      const onDuty = sg.guards.reduce((t, g, i) => t + (sg.held[i] ? g : 0), 0);
+      if (M.insideN > onDuty && sg.held[sg.queenAt]) sg.guards[sg.queenAt] += M.insideN - onDuty;
+    }
+    // the queen keeps moving to the best-guarded room she still holds
+    if (s.tick - sg.moved > 60) {
+      const b = bestRoom(sg, sg.front === sg.queenAt ? sg.queenAt : -1);
+      if (b >= 0 && b !== sg.queenAt && sg.guards[b] > sg.guards[sg.queenAt] + 1) {
+        sg.queenAt = b; sg.moved = s.tick;
+        siegeSay(s, sg, `The queen moved to the ${CH_NAME[M.chambers[b].kind] || 'chamber'}`);
+      }
+    }
+    sg.front = siegeFront(M, sg);
+    const f = sg.front;
+    // the guards in the room being fought over fight back, split across everyone storming it
+    a.hp -= (0.02 + 0.0025 * Math.min(sg.guards[f], 80)) / Math.max(1, M.atkPrev || 1);
     a.hitBy = M.team;
     const dmg = antDmg(a);
-    if (M.insideN > 0) {
+    if (sg.guards[f] > 0) {
       if (rnd() < dmg / 6) {
+        sg.guards[f]--;
         const i = M.ants.findIndex(x => x.inside);
-        if (i >= 0) { M.ants[i].gone = true; M.ants.splice(i, 1); M.insideN--; s.teams[a.t].kills++; }
+        if (i >= 0) { M.ants[i].gone = true; M.ants.splice(i, 1); M.insideN--; }
+        s.teams[a.t].kills++;
       }
-    } else if (M.brood.length && rnd() < dmg / 2) {
-      M.brood.pop();
+    } else if (f !== sg.queenAt) {
+      takeRoom(s, M, sg, f, a.t);
+      sg.front = siegeFront(M, sg);
     } else {
-      TM.food = Math.max(0, TM.food - dmg * 0.5);
-      M.queenHp -= dmg * 0.4 * Math.min(1, 0.2 + s.tick / DAY / 50);   // the queen is deep in her chamber, and young mounds are hard to crack
-      M.killer = a.t;
+      // the attackers have reached the queen: she flees if any other room still holds out
+      const b = bestRoom(sg, f);
+      if (b >= 0) {
+        takeRoom(s, M, sg, f, a.t);
+        sg.queenAt = b; sg.moved = s.tick; sg.front = siegeFront(M, sg);
+        siegeSay(s, sg, `The queen fled to the ${CH_NAME[M.chambers[b].kind] || 'chamber'}!`);
+      } else {
+        // cornered
+        if (!sg.cornered) { sg.cornered = true; siegeSay(s, sg, 'The queen is cornered!'); }
+        TM.food = Math.max(0, TM.food - dmg * 0.5);
+        M.queenHp -= dmg * 0.4 * Math.min(1, 0.2 + s.tick / DAY / 50);   // young mounds are hard to crack
+        M.killer = a.t;
+      }
     }
     fight(a.t); fight(M.team);
   }
@@ -1867,6 +1973,11 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const N = c.ants.length;
 
     if (c.alive) {
+      // attackers who pulled out: after a while the defenders retake every chamber
+      if (c.siege && s.tick - c.siege.last > 600) {
+        tell(c.siege.by, () => `The defenders retook the chambers of ${moundLabel(c)}.`);
+        c.siege = null;
+      }
       if (s.tick % TRAIN_EVERY === (c.id * 37) % TRAIN_EVERY) trainStep(c, s, cnt);
       if (s.tick % 30 === c.id) {
         // a full nest sends its diggers to the nearest mound of ours that still has room
@@ -1985,6 +2096,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   function eliminateMound(c, s) {
     const old = s.teams[c.team], K = c.killer >= 0 && c.killer !== c.team ? s.teams[c.killer] : null;
     const owner = c.team;
+    c.siege = null;
     c.alive = false; c.queenHp = 0; c.brood = []; c.qWarn = false; c.claim = null; c.threat = 0;
     const rest = s.colonies.filter(o => o.alive && o.team === old.id);
     if (rest.length) {
@@ -2078,7 +2190,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     c.ants = [];
     c.team = T.id; c.alive = true; c.queenHp = 100; c.killer = -1; c.qWarn = false;
     c.rooms = Math.max(1, Math.ceil(c.rooms / 2)); c.chambers = c.chambers.slice(0, c.rooms);
-    c.dig = 0; c.brood = []; c.underAttack = c.assaulted = -9999; c.claim = null; c.threat = 0;
+    c.dig = 0; c.brood = []; c.underAttack = c.assaulted = -9999; c.claim = null; c.threat = 0; c.siege = null;
     c.w = isHum(T.id) ? { ...OUTPOST_WEIGHTS } : { ...T.weights }; c.made = zeroRoles(); c.retrain = null; c.digSent = false;
     if (T.digFull && c.rooms < MAXROOMS) T.digFull = false;
     tabsKey = '';
@@ -3173,6 +3285,139 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       ctx.stroke();
     }
   }
+
+  // ---------- raid view ----------
+  // While your raiders storm an enemy mound, a window shows its chambers: rooms you've taken in your
+  // colour, the room being fought over flashing, the guards left in each room, and the queen running
+  // to wherever she's best guarded.
+  const raidCv = document.getElementById('raidCv'), rctx = raidCv.getContext('2d');
+  const RAID = { id: -1, start: -1, closed: '', done: 0, doneId: -1, qx: null, qy: null };
+  const broodCount = M => (M.brood && M.brood.length) || M.broodN || 0;
+  function raidTarget() {
+    let best = null;
+    for (const M of S.colonies) {
+      const sg = M.siege;
+      if (!M.alive || !sg || sg.by !== ME || S.tick - sg.last > 90) continue;
+      if (!best || (M.atkPrev || 0) > (best.atkPrev || 0)) best = M;
+    }
+    return best;
+  }
+  function updateRaid(time) {
+    const win = $('raidWin'), btn = $('zraidview');
+    const M = S && !S.over ? raidTarget() : null;
+    const now = performance.now();
+    // the mound we were watching just fell: say so for a moment
+    if (!M && RAID.id >= 0 && !win.hidden) {
+      const was = S.colonies[RAID.id];
+      if (was && (!was.alive || was.team === ME)) { RAID.done = now; RAID.doneId = RAID.id; }
+      RAID.id = -1;
+    }
+    if (RAID.done && now - RAID.done < 2600) {
+      win.hidden = false; btn.hidden = true;
+      $('raidMsg').textContent = 'Mound taken! The queen is dead.'; $('raidMsg').className = 'raidmsg win';
+      drawRaid(S.colonies[RAID.doneId], time, true);
+      return;
+    }
+    RAID.done = 0;
+    if (!M) { win.hidden = true; btn.hidden = true; RAID.id = -1; return; }
+    const key = M.id + ':' + M.siege.start;
+    if (RAID.id !== M.id) { RAID.id = M.id; RAID.qx = null; }
+    const closed = RAID.closed === key;
+    win.hidden = closed; btn.hidden = !closed;
+    if (closed) return;
+    win.style.borderColor = COLONY_DEFS[ME].head;
+    const d = COLONY_DEFS[M.team];
+    $('raidTitle').textContent = `Inside the ${d.name}'s ${isHome(M) ? 'mound' : 'outpost'}`;
+    const sg = M.siege, n = sg.held.length, taken = sg.held.filter(h => !h).length;
+    let msg;
+    if (sg.cornered) msg = `Queen cornered: ${Math.ceil(Math.max(0, M.queenHp))}%`;
+    else if (sg.msg && S.tick - sg.msgT < 150) msg = `${sg.msg} · chamber ${taken + 1} of ${n}`;
+    else msg = `Chamber ${taken + 1} of ${n} · ${sg.guards[sg.front] || 0} guard${sg.guards[sg.front] === 1 ? '' : 's'} left`;
+    $('raidMsg').textContent = msg; $('raidMsg').className = 'raidmsg';
+    drawRaid(M, time, false);
+  }
+  function drawRaid(M, time, won) {
+    if (!M) return;
+    const box = raidCv.parentElement, W = box.clientWidth, H = box.clientHeight;
+    if (W < 20 || H < 20) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (raidCv.width !== Math.round(W * dpr) || raidCv.height !== Math.round(H * dpr)) { raidCv.width = Math.round(W * dpr); raidCv.height = Math.round(H * dpr); }
+    const g = rctx; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const ch = M.chambers, sg = M.siege, D = COLONY_DEFS[M.team], ME_D = COLONY_DEFS[ME];
+    if (!ch || !ch.length) return;
+    // fit the nest's chambers to the window (they're laid out like the Nest panel, 320 by 220)
+    const NB = 320, NHB = 220;
+    let bx0 = 0.5 * NB, bx1 = bx0, by0 = 0.2 * NHB, by1 = by0;
+    for (const c of ch) { bx0 = Math.min(bx0, (c.x - c.rx) * NB); bx1 = Math.max(bx1, (c.x + c.rx) * NB); by1 = Math.max(by1, (c.y + c.ry) * NHB + 6); }
+    // stretch to fill the window: wide nests get squeezed a little rather than drawn tiny
+    const kx = Math.min(3, (W - 20) / Math.max(1, bx1 - bx0)), ky = Math.min(3, (H - 26) / Math.max(1, by1 - by0)), k = Math.min(kx, ky);
+    const ox = (W - (bx1 + bx0) * kx) / 2, oy = 20 - by0 * ky;
+    const X = c => ox + c.x * NB * kx, Yc = c => oy + c.y * NHB * ky, RX = c => c.rx * NB * kx, RY = c => c.ry * NHB * ky;
+    const sy = oy + 0.2 * NHB * ky, ex = ox + 0.5 * NB * kx, as = clamp(Math.max(kx, ky) * 0.9, 1.3, 2.4);
+    // soil and sky
+    g.fillStyle = '#2b3438'; g.fillRect(0, 0, W, sy);
+    const lay = g.createLinearGradient(0, sy, 0, H); lay.addColorStop(0, '#6b4a2f'); lay.addColorStop(1, '#3b281a');
+    g.fillStyle = lay; g.fillRect(0, sy, W, H - sy);
+    const held = i => !won && sg && sg.held[i];
+    // the mound and tunnels
+    g.fillStyle = '#7d5636'; g.beginPath(); g.ellipse(ex, sy + 1, 26 * k, 9 * k, 0, Math.PI, TAU); g.fill();
+    g.strokeStyle = '#1d130d'; g.lineCap = 'round'; g.lineWidth = 3 * as;
+    g.beginPath(); g.moveTo(ex, sy - 2); g.lineTo(X(ch[0]), Yc(ch[0])); g.stroke();
+    for (const c of ch) { if (c.parent < 0 || !ch[c.parent]) continue; const p = ch[c.parent]; g.beginPath(); g.moveTo(X(p), Yc(p)); g.quadraticCurveTo((X(p) + X(c)) / 2 + 6, (Yc(p) + Yc(c)) / 2, X(c), Yc(c)); g.stroke(); }
+    const flash = 0.5 + 0.5 * Math.sin(time / 120);
+    const front = sg ? sg.front : -1;
+    ch.forEach((c, i) => {
+      const rx = RX(c), ry = RY(c);
+      g.fillStyle = '#1d130d'; g.beginPath(); g.ellipse(X(c), Yc(c), rx, ry, 0, 0, TAU); g.fill();
+      if (!held(i)) { g.globalAlpha = 0.35; g.fillStyle = ME_D.head; g.beginPath(); g.ellipse(X(c), Yc(c), rx, ry, 0, 0, TAU); g.fill(); g.globalAlpha = 1; }
+      if (i === front && !won) { g.strokeStyle = `rgba(255,70,50,${0.4 + 0.6 * flash})`; g.lineWidth = 2; g.beginPath(); g.ellipse(X(c), Yc(c), rx + 2, ry + 2, 0, 0, TAU); g.stroke(); }
+    });
+    // brood still held, in the brood rooms
+    const broodRooms = ch.map((c, i) => i).filter(i => ch[i].kind === 'brood');
+    const bRooms = (broodRooms.length ? broodRooms : [0]).filter(held);
+    const nb = Math.min(broodCount(M), 60);
+    for (let k = 0; k < nb && bRooms.length; k++) {
+      const c = ch[bRooms[k % bRooms.length]], rr = seeded(c.seed + k * 13.7), an = rr() * TAU, dd = Math.sqrt(rr()) * 0.7;
+      g.fillStyle = '#eddcb4'; g.beginPath(); g.ellipse(X(c) + Math.cos(an) * RX(c) * dd, Yc(c) + Math.sin(an) * RY(c) * dd, 1.4 * as, 0.9 * as, an, 0, TAU); g.fill();
+    }
+    // guards in each room they still hold, with a count
+    g.font = '600 9px "IBM Plex Mono", ui-monospace, monospace'; g.textAlign = 'center';
+    if (sg && !won) ch.forEach((c, i) => {
+      if (!sg.held[i]) return;
+      const n = sg.guards[i] || 0, show = Math.min(n, 8);
+      for (let k = 0; k < show; k++) {
+        const rr = seeded(c.seed + k * 3.3), an = rr() * TAU + time / (2200 + k * 41), dd = 0.35 + rr() * 0.5;
+        drawAnt(g, X(c) + Math.cos(an) * RX(c) * dd, Yc(c) + Math.sin(an) * RY(c) * dd, an + Math.PI / 2, 4.5 * as, D.head, D.body);
+      }
+      if (n) { g.fillStyle = 'rgba(20,13,9,0.8)'; g.fillRect(X(c) - 9, Yc(c) - RY(c) - 12, 18, 10); g.fillStyle = '#f0e5d3'; g.fillText(n, X(c), Yc(c) - RY(c) - 4); }
+    });
+    // your raiders: pouring in at the front, and holding the rooms already taken
+    const atk = Math.min(Math.max(M.atkPrev || 0, won ? 4 : 1), 14);
+    if (front >= 0 || won) {
+      const fc = ch[won ? (sg ? sg.queenAt : 0) : front];
+      for (let k = 0; k < atk; k++) {
+        const rr = seeded(k * 7.7 + 3), an = rr() * TAU + Math.sin(time / 90 + k) * 0.4, dd = 0.2 + rr() * 0.55;
+        drawAnt(g, X(fc) + Math.cos(an) * RX(fc) * dd, Yc(fc) + Math.sin(an) * RY(fc) * dd, an + Math.sin(time / 70 + k), 5.5 * as, ME_D.head, ME_D.body);
+      }
+    }
+    ch.forEach((c, i) => { if (!held(i) && i !== front) for (let k = 0; k < 2; k++) { const an = seeded(c.seed + k)() * TAU; drawAnt(g, X(c) + Math.cos(an) * RX(c) * 0.4, Yc(c) + Math.sin(an) * RY(c) * 0.4, an, 4.5 * as, ME_D.head, ME_D.body); } });
+    // the queen, running to her new room when she moves
+    if (sg && M.queenHp > 0 && !won) {
+      const q = ch[sg.queenAt] || ch[0], tx = X(q), ty = Yc(q);
+      if (RAID.qx === null) { RAID.qx = tx; RAID.qy = ty; }
+      RAID.qx += (tx - RAID.qx) * 0.06; RAID.qy += (ty - RAID.qy) * 0.06;
+      g.fillStyle = `rgba(255,214,90,${0.18 + 0.12 * Math.sin(time / 200)})`; g.beginPath(); g.arc(RAID.qx, RAID.qy, 9 * as, 0, TAU); g.fill();
+      drawAnt(g, RAID.qx + Math.sin(time / 300) * 1, RAID.qy, 0, 11 * as, D.major, D.body);
+      // her health
+      const hw = 30, hp = clamp(M.queenHp / 100, 0, 1), qy = RAID.qy + 6 * as;
+      g.fillStyle = 'rgba(20,13,9,0.85)'; g.fillRect(RAID.qx - hw / 2 - 1, qy, hw + 2, 6);
+      g.fillStyle = hp > 0.5 ? '#9fe870' : hp > 0.25 ? '#e8b23a' : '#ff4a36'; g.fillRect(RAID.qx - hw / 2, qy + 1, hw * hp, 4);
+      g.fillStyle = '#ffd65a'; g.fillText('queen', RAID.qx, RAID.qy - 6 * as);
+    }
+  }
+  document.getElementById('raidClose').addEventListener('click', ev => { ev.stopPropagation(); const M = S.colonies[RAID.id]; if (M && M.siege) RAID.closed = M.id + ':' + M.siege.start; document.getElementById('raidWin').hidden = true; });
+  document.getElementById('zraidview').addEventListener('click', () => { RAID.closed = ''; });
+  raidCv.addEventListener('click', () => { const M = S.colonies[RAID.id >= 0 ? RAID.id : RAID.doneId]; if (M) goTo2(M.nx, M.ny); });
 
   // ---------- sound ----------
   // Everything is synthesized with Web Audio, so there are no sound files to ship.
@@ -4525,11 +4770,12 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       t: 'snap', tk: s.tick, rain: s.rain, over: s.over, sp: speed, human: s.human, names: s.names, uid: s.uid,
       teams: s.teams.map(o => ({ alive: o.alive, food: o.food, knows: o.knows, kills: o.kills, lost: o.lost, peak: o.peak, digFull: !!o.digFull, target: o.target, alarm: o.id === t ? o.alarm : null, empty: !!o.empty })),
       cols: s.colonies.map(c => {
-        const own = c.team === t && c.alive;
+        const own = c.team === t && c.alive, mySiege = c.siege && c.siege.by === t;
         return {
+          sg: mySiege ? c.siege : null, atk: c.atkPrev || 0, nb: mySiege ? c.brood.length : 0,
           team: c.team, alive: c.alive, queenHp: c.queenHp, dig: c.dig, rooms: c.rooms, insideN: c.insideN, defenders: c.defenders, raiders: c.raiders,
           underAttack: c.underAttack, assaulted: c.assaulted, threat: c.threat, claim: c.claim, w: own ? c.w : null, retrain: own ? c.retrain : null,
-          br: own ? c.brood.map(b => b.t | 0) : null, ch: own ? c.chambers : null
+          br: own ? c.brood.map(b => b.t | 0) : null, ch: own || mySiege ? c.chambers : null
         };
       }),
       ab: buf, orders,
@@ -4654,6 +4900,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       c.retrain = o.retrain;
       c.brood = o.br ? o.br.map(t => ({ t })) : [];
       if (o.ch) c.chambers = o.ch;
+      c.siege = o.sg || null; c.atkPrev = o.atk || 0; c.broodN = o.nb || 0;
     });
     // orders, shared between the ants that carry them so the map draws one line per group
     const ords = (d.orders || []).map(o => { let x = NET.orders.get(o.uid); if (!x) { x = {}; NET.orders.set(o.uid, x); } return Object.assign(x, o); });
@@ -4922,6 +5169,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       drawField(time, frame); drawNest(time);
       if (fights[ME]) { Snd.play('fight', Math.min(1, fights[ME] / 25)); fights[ME] = 0; }
       if (frame % 3 === 0) drawMini(time);
+      if (frame % 2 === 0) { try { updateRaid(time); } catch (e) { console.error(e); } }
       if (frame % 5 === 0) updateAlerts(time);
       if (frame % 10 === 0) updateHud();
       frame++;
