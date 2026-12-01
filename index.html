@@ -795,10 +795,10 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 
   // each entry is both a colony (team) and the mound slot it starts in
   const COLONY_DEFS = [
-    { name: 'Red colony', short: 'Red', x: 270, y: 95, head: '#c9562c', major: '#b8441f', body: '#5a2a16', dot: '#ff6a3d', ai: 'opportunist' },
-    { name: 'Black colony', short: 'Black', x: 548, y: 122, head: '#4a4d5e', major: '#383b4a', body: '#15161e', dot: '#101018', ai: 'raider' },
-    { name: 'Gold colony', short: 'Gold', x: 132, y: 328, head: '#d4a93c', major: '#c09228', body: '#6b5216', dot: '#ffd23f', ai: 'grower' },
-    { name: 'Blue colony', short: 'Blue', x: 505, y: 330, head: '#7aa6cf', major: '#5f8db8', body: '#24405c', dot: '#8fd0ff', ai: 'opportunist' }
+    { name: 'Red colony', short: 'Red', x: 270, y: 95, head: '#e8502c', major: '#c93a1c', body: '#c03a1e', leg: '#4a160a', dot: '#ff6a3d', ai: 'opportunist' },
+    { name: 'Black colony', short: 'Black', x: 548, y: 122, head: '#454a5c', major: '#33374a', body: '#262a36', leg: '#0b0c10', dot: '#101018', ai: 'raider' },
+    { name: 'Gold colony', short: 'Gold', x: 132, y: 328, head: '#f5c835', major: '#dcaa1e', body: '#d8a420', leg: '#5a420c', dot: '#ffd23f', ai: 'grower' },
+    { name: 'Blue colony', short: 'Blue', x: 505, y: 330, head: '#3e94f0', major: '#2a74d0', body: '#2c6fd0', leg: '#0e2a52', dot: '#8fd0ff', ai: 'opportunist' }
   ];
   // possible mound sites; each match picks 4 that are well apart
   const START_SPOTS = [
@@ -2790,7 +2790,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const head = hurt ? '#fff2dc' : a.major ? d.major : d.head, body = hurt ? '#ffe0c0' : d.body;
     if (L * z >= 6) {
       const c = Math.cos(ang), s = Math.sin(ang), step = a._odo * 3.2;
-      ctx.strokeStyle = d.body; ctx.lineWidth = Math.max(0.05, L * 0.055); ctx.lineCap = 'round';
+      ctx.strokeStyle = d.leg || d.body; ctx.lineWidth = Math.max(0.05, L * 0.055); ctx.lineCap = 'round';
       ctx.beginPath();
       // legs: three a side from the thorax; front, middle and back of opposite sides move together
       for (let i = 0; i < 3; i++) for (const sd of [-1, 1]) {
@@ -2817,7 +2817,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       ctx.fillStyle = head; ctx.beginPath(); ctx.arc(hx, hy, 0.21 * L, 0, TAU); ctx.fill();
       if (L * z >= 6) {
         const open = hurt || (S.tick - (a.biteT ?? -99) < 8) ? 0.5 + 0.3 * Math.sin(time / 40) : 0.25;
-        ctx.strokeStyle = d.body; ctx.lineWidth = Math.max(0.05, L * 0.07); ctx.beginPath();
+        ctx.strokeStyle = d.leg || d.body; ctx.lineWidth = Math.max(0.05, L * 0.07); ctx.beginPath();
         for (const sd of [-1, 1]) {
           const bx = hx + c * 0.15 * L - s * sd * 0.08 * L, by = hy + s * 0.15 * L + c * sd * 0.08 * L, an = ang + sd * open;
           ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + Math.cos(an) * 0.2 * L, by + Math.sin(an) * 0.2 * L, bx + Math.cos(ang - sd * 0.4) * 0.28 * L + Math.cos(an) * 0.05 * L, by + Math.sin(ang - sd * 0.4) * 0.28 * L + Math.sin(an) * 0.05 * L);
@@ -2942,7 +2942,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         for (let j = 0; j < 3; j++) { const bx = k.x + c * (0.05 - j * 0.08) * L, by = k.y + s * (0.05 - j * 0.08) * L; ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx - s * 0.3 * L, by + c * 0.3 * L, bx + c * 0.1 * L - s * 0.15 * L, by + s * 0.1 * L + c * 0.15 * L); }
         ctx.stroke();
       }
-      drawAnt(ctx, k.x, k.y, k.a, L, '#3a2a1e', '#22170f');
+      drawAnt(ctx, k.x, k.y, k.a, L, d.leg || '#3a2a1e', d.leg || '#22170f');
+      ctx.globalAlpha *= 0.45; drawAnt(ctx, k.x, k.y, k.a, L, d.head, d.body);
       ctx.globalAlpha = 1;
     }
   }
@@ -2953,6 +2954,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const c = Math.cos(ang), s = Math.sin(ang);
     ctx.fillStyle = body;
     ctx.beginPath(); ctx.ellipse(x - c * 0.42 * L, y - s * 0.42 * L, 0.34 * L, 0.25 * L, ang, 0, TAU); ctx.fill();
+    if (L >= 1.2) { ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.ellipse(x - c * 0.47 * L - s * 0.06 * L, y - s * 0.47 * L + c * 0.06 * L, 0.17 * L, 0.1 * L, ang, 0, TAU); ctx.fill(); }
     ctx.fillStyle = head;
     ctx.beginPath(); ctx.ellipse(x, y, 0.2 * L, 0.13 * L, ang, 0, TAU); ctx.fill();
     ctx.beginPath(); ctx.arc(x + c * 0.34 * L, y + s * 0.34 * L, 0.16 * L, 0, TAU); ctx.fill();
@@ -5169,7 +5171,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         g.moveTo(bx, by); g.lineTo(bx - s2 * side * 3.4 + c * (i * 1.2 + sw), by + c * side * 3 + s2 * (i * 1.2 + sw));
       }
       g.stroke();
-      drawAnt(g, m.x, m.y, m.a, L, up ? '#d4612e' : '#c4532a', up ? '#7a3318' : '#6a2c14');
+      drawAnt(g, m.x, m.y, m.a, L, up ? '#e8502c' : '#d24526', up ? '#c03a1e' : '#a8331a');
     }
     menuEvents(g, mClock, dt, time);
   }
@@ -5214,7 +5216,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       else if (ph < 0.5) { const k = (ph - 0.35) / 0.15; x = QC[0] + (NC[0] - QC[0]) * k; y = QC[1] + (NC[1] - QC[1]) * k + wob * Math.sin(k * Math.PI); a = Math.atan2(NC[1] - QC[1], NC[0] - QC[0]); carry = '#f6efdc'; }
       else if (ph < 0.85) [x, y, a] = tend(NC, 20);
       else { const k = (ph - 0.85) / 0.15; x = NC[0] + (QC[0] - NC[0]) * k; y = NC[1] + (QC[1] - NC[1]) * k; a = Math.atan2(QC[1] - NC[1], QC[0] - NC[0]); }
-      menuAnt(g, x, y, a, 11, '#c4532a', '#6a2c14', time / 60 + i, carry);
+      menuAnt(g, x, y, a, 11, '#d24526', '#a8331a', time / 60 + i, carry);
     }
     // the queen: big, slowly breathing, feelers moving
     const br = 1 + Math.sin(t * 1.3) * 0.04, qx = QC[0] + 6, qy = QC[1] + 1, qa = 0.15 + Math.sin(t * 0.2) * 0.12;
@@ -5327,7 +5329,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         const [x, y, an] = place(a, i, list.length, mine);
         if (mine && age < 2.5) return;   // still inside the mound
         if (!mine && age > retreat) return;
-        menuAnt(g, x, y, an + (fighting ? Math.sin(t * 12 + i) * 0.4 : 0), 13, mine ? '#d4612e' : D.head, mine ? '#7a3318' : D.body, time / 50 + i);
+        menuAnt(g, x, y, an + (fighting ? Math.sin(t * 12 + i) * 0.4 : 0), 13, mine ? '#e8502c' : D.head, mine ? '#c03a1e' : D.body, time / 50 + i);
         if (fighting && rnd() < 0.04) mPuffs.push({ x, y, r: 5 + rnd() * 4, t });
       });
     }
