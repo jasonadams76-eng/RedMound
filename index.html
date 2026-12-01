@@ -1560,6 +1560,31 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     }
     fight(a.t); fight(M.team);
   }
+  // a siege that attackers are still pressing right now
+  const sieged = M => M.alive && M.siege && M.siege.by !== M.team && S.tick - M.siege.last < 90;
+  // the mound of its own team this raider should go inside to help defend, if any
+  function reinforceMound(s, a, c) {
+    const o = a.order;
+    if (o) {
+      if (o.k !== 'home' && o.k !== 'colony') return null;
+      const M = s.colonies[o.id];
+      return M.team === a.t && sieged(M) ? M : null;
+    }
+    // computer colonies' raiders run home to help on their own; yours wait for your orders
+    return !isHum(a.t) && c.team === a.t && sieged(c) ? c : null;
+  }
+  // a raider slips into a mound under siege and joins the guards in the chamber being fought over
+  function reinforce(s, a, c, M) {
+    const sg = M.siege;
+    while (sg.held.length < M.chambers.length) { sg.held.push(true); sg.guards.push(0); }
+    const w = a.major ? 2 : 1;
+    sg.guards[sg.front] += w;
+    a.guard = { room: sg.front, w };
+    if (!sg.helpT || s.tick - sg.helpT > 300) tell(a.t, () => `Raiders are going into ${moundLabel(M)} to help the defenders.`, 'alert');
+    sg.helpT = s.tick;
+    a.order = null; delete a.to; a.inside = true; a.reinforce = true; a.state = 'search';
+    if (M !== c) a.moveTo = M.id;
+  }
 
   // ---------- alliances ----------
   const pairKey = (a, b) => Math.min(a, b) * 4 + Math.max(a, b);
@@ -1778,6 +1803,14 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const fighter = isFighter(a);
     const T = s.teams[a.t];
 
+    // raiders sent to help a mound under siege push past the attackers at the door and go inside
+    const inM = a.role === 'raid' ? reinforceMound(s, a, c) : null;
+    if (inM) {
+      const d2 = (a.x - inM.nx) ** 2 + (a.y - inM.ny) ** 2;
+      if (d2 < 2.2) { reinforce(s, a, c, inM); return; }
+      if (d2 < 16) { goTo(a, inM.id, 0.5); move(a, spd); return; }
+    }
+
     // fight any enemy ant within reach; soldiers also look farther for one
     const foe = nearestAnt(a.x, a.y, fighter ? 14 : 1.6, a.t);
     if (foe && foe.d2 < 1.7) {
@@ -1881,7 +1914,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       const t = resolveTarget(s, T.target, a.t);
       const defending = c.alive && s.tick - c.underAttack < 300;
       if (foe) steerTo(a, foe.o.x, foe.o.y, 0.4);
-      else if (defending && dn2 > 25) goTo(a, c.id, 0.35);
+      else if (defending && (dn2 > 25 || inM)) goTo(a, c.id, 0.35);
       else if (t && t.type === 'colony') {
         const M = t.M;
         if ((a.x - M.nx) ** 2 + (a.y - M.ny) ** 2 < 6) { assault(s, a, M); return; }
@@ -2232,6 +2265,14 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         continue;
       }
       if (a.inside) {
+        // raiders who went in to help come back out once the attackers are gone
+        if (a.reinforce && !(c.siege && s.tick - c.siege.last < 120)) {
+          const sg = c.siege, gd = a.guard;
+          if (sg && gd && sg.held[gd.room]) sg.guards[gd.room] = Math.max(0, sg.guards[gd.room] - gd.w);
+          a.reinforce = false; a.guard = null; a.inside = false; a.state = 'search';
+          a.x = c.nx + (rnd() - 0.5); a.y = c.ny + (rnd() - 0.5); a.a = rnd() * TAU;
+          continue;
+        }
         if (a.shelter && !s.rain) { a.shelter = false; a.inside = false; a.x = c.nx; a.y = c.ny; a.a = rnd() * TAU; }
         continue;
       }
@@ -2260,7 +2301,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       // survivors flee to the colony's nearest other mound
       const M = rest.reduce((a, b) => (homeAt(c.id, b.nx, b.ny) < homeAt(c.id, a.nx, a.ny) ? b : a));
       for (const a of c.ants) {
-        a.c = M.id; a.order = null; delete a.moveTo;
+        a.c = M.id; a.order = null; delete a.moveTo; a.reinforce = false; a.guard = null;
         if (a.inside) { a.inside = false; a.x = c.nx; a.y = c.ny; a.state = isFighter(a) || a.role === 'forage' ? 'search' : 'enter'; }
         M.ants.push(a);
       }
