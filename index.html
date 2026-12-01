@@ -5122,6 +5122,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (menuAntsC.width !== Math.round(w * dpr) || menuAntsC.height !== Math.round(h * dpr)) { menuAntsC.width = Math.round(w * dpr); menuAntsC.height = Math.round(h * dpr); }
     const k = w / 1024, g = mag;
     const dt = Math.min(0.1, (time - (mLast || time)) / 1000); mLast = time;
+    mClock += dt;
     g.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
     g.clearRect(0, 0, 1024, 576);
     // faint tunnels joining the chambers
@@ -5132,8 +5133,10 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       g.strokeStyle = 'rgba(28,14,7,0.55)'; g.lineWidth = 7;
       g.beginPath(); g.moveTo(MN[a][0], MN[a][1]); g.lineTo(MN[b][0], MN[b][1]); g.stroke();
     }
+    drawRoyalChamber(g, mClock, time);
     for (const m of mAnts) {
-      if (m.wait > 0) {
+      if (mFreeze && m.y < 312) { /* a creature is close: surface ants hold still */ }
+      else if (m.wait > 0) {
         m.wait -= dt;
         if (isRoom(m.at)) {   // mill about inside a chamber
           m.a += (rnd() - 0.5) * 0.5;
@@ -5168,6 +5171,167 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       g.stroke();
       drawAnt(g, m.x, m.y, m.a, L, up ? '#d4612e' : '#c4532a', up ? '#7a3318' : '#6a2c14');
     }
+    menuEvents(g, mClock, dt, time);
+  }
+
+  // ---- the menu picture's royal chamber: the queen, her nurses and the brood ----
+  let mClock = 0, mFreeze = false;
+  const QC = [235, 497], NC = [115, 456];   // the queen's chamber, and the nursery beside it
+  // a little ant with stepping legs, in picture pixels
+  function menuAnt(g, x, y, a, L, head, body, step, carry) {
+    const c = Math.cos(a), s2 = Math.sin(a);
+    g.strokeStyle = body; g.lineWidth = Math.max(0.6, L * 0.07); g.lineCap = 'round';
+    g.beginPath();
+    for (let i = -1; i <= 1; i++) for (const side of [-1, 1]) {
+      const sw = Math.sin(step + ((i + 1 + (side > 0 ? 1 : 0)) % 2) * Math.PI) * L * 0.12;
+      const bx = x + c * i * L * 0.16, by = y + s2 * i * L * 0.16;
+      g.moveTo(bx, by); g.lineTo(bx - s2 * side * L * 0.4 + c * (i * L * 0.14 + sw), by + c * side * L * 0.36 + s2 * (i * L * 0.14 + sw));
+    }
+    for (const side of [-1, 1]) { g.moveTo(x + c * L * 0.4, y + s2 * L * 0.4); g.lineTo(x + c * L * 0.7 - s2 * side * L * 0.22, y + s2 * L * 0.7 + c * side * L * 0.22); }
+    g.stroke();
+    drawAnt(g, x, y, a, L, head, body);
+    if (carry) { g.fillStyle = carry; g.beginPath(); g.ellipse(x + c * L * 0.62, y + s2 * L * 0.62, L * 0.13, L * 0.09, a, 0, TAU); g.fill(); }
+  }
+  function drawBrood(g, cx, cy, seed, n) {
+    const rr = seeded(seed);
+    for (let i = 0; i < n; i++) {
+      const an = rr() * TAU, d = Math.sqrt(rr()), x = cx + Math.cos(an) * d * 28, y = cy + 4 + Math.sin(an) * d * 9, kind = rr(); g.save(); g.translate(x, y); g.scale(1.5, 1.5); g.translate(-x, -y);
+      if (kind < 0.45) { g.fillStyle = '#f6efdc'; g.beginPath(); g.ellipse(x, y, 1.6, 1.2, an, 0, TAU); g.fill(); }
+      else if (kind < 0.8) { g.fillStyle = '#eddcb4'; g.beginPath(); g.ellipse(x, y, 3, 2, an, 0, TAU); g.fill(); g.strokeStyle = 'rgba(160,130,90,0.5)'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(x - 1, y - 1.8); g.lineTo(x - 1, y + 1.8); g.moveTo(x + 1, y - 1.8); g.lineTo(x + 1, y + 1.8); g.stroke(); }
+      else { g.fillStyle = '#d8bd8c'; g.beginPath(); g.ellipse(x, y, 3.4, 1.7, an, 0, TAU); g.fill(); }
+      g.restore();
+    }
+  }
+  function drawRoyalChamber(g, t, time) {
+    drawBrood(g, NC[0], NC[1], 11, 26);
+    drawBrood(g, QC[0] - 14, QC[1], 23, 14);
+    // nurses: tend the queen, carry an egg next door, tend the nursery, come back
+    for (let i = 0; i < 5; i++) {
+      const ph = (t / (16 + i * 2.3) + i * 0.21) % 1;
+      let x, y, a, carry = null, wob = Math.sin(t * 2 + i * 2) * 6;
+      const tend = (c, r) => { const an = t * (0.25 + i * 0.05) * (i % 2 ? 1 : -1) + i * 1.3; return [c[0] + Math.cos(an) * r, c[1] + 3 + Math.sin(an) * r * 0.35, an + (i % 2 ? Math.PI / 2 : -Math.PI / 2)]; };
+      if (ph < 0.35) [x, y, a] = tend(QC, 22);
+      else if (ph < 0.5) { const k = (ph - 0.35) / 0.15; x = QC[0] + (NC[0] - QC[0]) * k; y = QC[1] + (NC[1] - QC[1]) * k + wob * Math.sin(k * Math.PI); a = Math.atan2(NC[1] - QC[1], NC[0] - QC[0]); carry = '#f6efdc'; }
+      else if (ph < 0.85) [x, y, a] = tend(NC, 20);
+      else { const k = (ph - 0.85) / 0.15; x = NC[0] + (QC[0] - NC[0]) * k; y = NC[1] + (QC[1] - NC[1]) * k; a = Math.atan2(QC[1] - NC[1], QC[0] - NC[0]); }
+      menuAnt(g, x, y, a, 11, '#c4532a', '#6a2c14', time / 60 + i, carry);
+    }
+    // the queen: big, slowly breathing, feelers moving
+    const br = 1 + Math.sin(t * 1.3) * 0.04, qx = QC[0] + 6, qy = QC[1] + 1, qa = 0.15 + Math.sin(t * 0.2) * 0.12;
+    g.save(); g.translate(qx, qy); g.rotate(qa);
+    g.fillStyle = '#4a2213'; g.beginPath(); g.ellipse(-19, 0, 16 * br, 11 * br, 0, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(255,200,150,0.18)'; g.lineWidth = 0.7;
+    for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(-19, 0, (16 - i * 3.5) * br, 11 * br, 0, Math.PI * 0.35, Math.PI * 0.65); g.stroke(); }
+    g.restore();
+    menuAnt(g, qx, qy, qa, 38, '#b8441f', '#4a2213', 0);
+    g.strokeStyle = '#4a2213'; g.lineWidth = 0.9; g.beginPath();
+    for (const sd of [-1, 1]) { const c = Math.cos(qa), s2 = Math.sin(qa), fx = qx + c * 16, fy = qy + s2 * 16, an = qa + sd * (0.5 + Math.sin(t * 2 + sd) * 0.15); g.moveTo(fx, fy); g.quadraticCurveTo(fx + Math.cos(an) * 10, fy + Math.sin(an) * 10, fx + Math.cos(an - sd * 0.4) * 19, fy + Math.sin(an - sd * 0.4) * 19); }
+    g.stroke();
+  }
+
+  // ---- now and then, something happens up on the lawn ----
+  // pass: a creature crosses the lawn behind the mound. peek: one comes close, stops, turns and leaves.
+  // raid: a column of rival ants marches on the mound, the reds pour out, and they fight on the slope.
+  const MEV = { next: 12 + rnd() * 15, ev: null };
+  let mEvScale = 1;    // tests can shorten the gaps
+  const mPuffs = [];
+  function startMenuEvent(t) {
+    const r = rnd(), from = rnd() < 0.5 ? -1 : 1, kinds = ['spider', 'beetle', 'centipede'], type = kinds[(rnd() * 3) | 0];
+    if (r < 0.38) MEV.ev = { kind: 'pass', type, from, t0: t, y: 238 + rnd() * 22, sc: (type === 'centipede' ? 3.6 : 5.5) + rnd() * 0.8, k: { type, id: 9000 + ((rnd() * 1000) | 0), hp: 1, maxHp: 1 } };
+    else if (r < 0.7) MEV.ev = { kind: 'peek', type, from, t0: t, k: { type, id: 9000 + ((rnd() * 1000) | 0), hp: 1, maxHp: 1 } };
+    else {
+      const team = 1 + ((rnd() * 3) | 0), n = 6 + ((rnd() * 3) | 0);
+      MEV.ev = { kind: 'raid', from, t0: t, team, foes: Array.from({ length: n }, (_, i) => ({ i, dead: -1 })), reds: Array.from({ length: n }, (_, i) => ({ i, dead: -1 })) };
+    }
+  }
+  function menuEvents(g, t, dt, time) {
+    mFreeze = false;
+    if (!MEV.ev) { if (t > MEV.next) startMenuEvent(t); }
+    const e = MEV.ev;
+    if (e) {
+      const age = t - e.t0;
+      if (e.kind === 'pass') {
+        // far away behind the mound, so small; right to left or left to right
+        const sc = e.sc, sp = e.type === 'centipede' ? 40 : e.type === 'beetle' ? 28 : 48;
+        const X = e.from < 0 ? -80 + age * sp : 1104 - age * sp, Y = e.y + Math.sin(age * 0.8) * 4;
+        e.k.a = e.from < 0 ? 0 + Math.sin(age * 0.8) * 0.15 : Math.PI + Math.sin(age * 0.8) * 0.15;
+        drawMenuCreature(g, e.k, X, Y, sc, time);
+        if (X < -120 || X > 1144) end(t);
+      } else if (e.kind === 'peek') {
+        // in from the side onto the grass beside the mound, a pause, a U-turn, and away
+        const sc = e.type === 'centipede' ? 6.5 : e.type === 'beetle' ? 11 : 10, sp = e.type === 'beetle' ? 34 : 52, stopX = e.from < 0 ? 170 : 854, y0 = 286;
+        if (!e.p) e.p = { x: e.from < 0 ? -90 : 1114, y: y0, a: e.from < 0 ? 0 : Math.PI, phase: 'in', pt: 0 };
+        const P = e.p;
+        if (P.phase === 'in') { P.x += Math.cos(P.a) * sp * dt; if ((e.from < 0 && P.x >= stopX) || (e.from > 0 && P.x <= stopX)) { P.phase = 'look'; P.pt = age; } }
+        else if (P.phase === 'look') { mFreeze = true; if (age - P.pt > 2.2) { P.phase = 'turn'; P.pt = age; P.a0 = P.a; } }
+        else if (P.phase === 'turn') {
+          mFreeze = true;
+          const k = Math.min(1, (age - P.pt) / 2.2);
+          P.a = P.a0 + Math.PI * k * (e.from < 0 ? -1 : 1);   // swing round, up the lawn and back
+          P.x += Math.cos(P.a) * sp * 0.6 * dt; P.y += Math.sin(P.a) * sp * 0.6 * dt;
+          if (k >= 1) P.phase = 'out';
+        } else { P.x += Math.cos(P.a) * sp * dt; P.y += Math.sin(P.a) * sp * 0.2 * dt; if (P.x < -140 || P.x > 1164) end(t); }
+        e.k.a = P.a;
+        drawMenuCreature(g, e.k, P.x, P.y, sc, time);
+        if (mFreeze) { g.strokeStyle = `rgba(255,214,90,${0.5 + 0.5 * Math.sin(time / 120)})`; g.lineWidth = 2; g.beginPath(); g.arc(e.from < 0 ? GLX : GRX, 296, 14 + Math.sin(time / 120) * 3, 0, TAU); g.stroke(); }
+      } else menuRaid(g, e, age, t, time);
+    }
+    // dust from the fighting
+    for (let i = mPuffs.length - 1; i >= 0; i--) {
+      const q = mPuffs[i], a = (t - q.t) / 0.7;
+      if (a >= 1 || a < 0) { mPuffs.splice(i, 1); continue; }
+      g.fillStyle = `rgba(200,170,125,${0.5 * (1 - a)})`; g.beginPath(); g.arc(q.x, q.y - a * 6, q.r * (0.6 + a * 1.5), 0, TAU); g.fill();
+    }
+    function end(t) { MEV.ev = null; MEV.next = t + (20 + rnd() * 25) * mEvScale; }
+    if (e && e.done) end(t);
+  }
+  const GLX = MN.GL[0], GRX = MN.GR[0];
+  function drawMenuCreature(g, k, X, Y, sc, time) {
+    g.save(); g.scale(sc, sc);
+    k.x = X / sc; k.y = Y / sc;
+    drawCreature(g, k, time);
+    g.restore();
+  }
+  // where the fight happens: on the slope between the lawn and the entrance
+  function menuRaid(g, e, age, t, time) {
+    const side = e.from, D = COLONY_DEFS[e.team];
+    const path = side < 0 ? [[-40, 302], MN.GL, MN.G1, MN.SL2] : [[1064, 302], MN.GR, MN.G2, MN.SR2];
+    const meet = side < 0 ? [(MN.SL2[0] + MN.SL1[0]) / 2, (MN.SL2[1] + MN.SL1[1]) / 2 + 2] : [(MN.SR2[0] + MN.SR1[0]) / 2, (MN.SR2[1] + MN.SR1[1]) / 2 + 2];
+    const along = (pts, k) => { // a point k (0..1) of the way along a path
+      let L = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; }
+      let d = clamp(k, 0, 1) * L;
+      for (let i = 0; i < seg.length; i++) { if (d <= seg[i]) { const f = d / seg[i]; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f, Math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0])]; } d -= seg[i]; }
+      const n = pts.length - 1; return [pts[n][0], pts[n][1], Math.atan2(pts[n][1] - pts[n - 1][1], pts[n][0] - pts[n - 1][0])];
+    };
+    const march = 5, fightEnd = march + 7, retreat = fightEnd + 4;
+    const fighting = age > march && age < fightEnd;
+    // casualties fall during the fight
+    if (fighting) for (const list of [e.foes, e.reds]) for (const a of list) if (a.dead < 0 && rnd() < dtFall(list)) a.dead = t;
+    function dtFall(list) { return list.filter(a => a.dead >= 0).length < Math.ceil(list.length * 0.45) ? 0.004 : 0; }
+    const drawDead = (x, y, a, head, body, since) => { const f = 1 - Math.min(1, (t - since) / 4); if (f <= 0) return; g.globalAlpha = f * 0.85; drawAnt(g, x, y, a + 1.2, 12, '#3a2a1e', '#22170f'); g.globalAlpha = 1; };
+    const place = (a, i, n, mine) => {
+      const jit = Math.sin(t * 7 + i * 3) * 4, spread = (i - (n - 1) / 2) * 7;
+      if (!mine) {
+        if (age <= march) { const [x, y, an] = along(path, age / march - i * 0.05); return [x, y + spread * 0.3, an]; }
+        if (age < fightEnd) return [meet[0] - side * (10 - jit) + Math.cos(i * 2.1) * 10, meet[1] + spread * 0.5 + Math.sin(t * 5 + i) * 2, side < 0 ? 0 : Math.PI];
+        const k = (age - fightEnd) / (retreat - fightEnd); const [x, y, an] = along(path, 1 - k - i * 0.03); return [x, y + spread * 0.3, an + Math.PI];
+      }
+      const ent = MN.E;
+      if (age <= march) { const k = clamp((age - march + 2.5) / 2.5, 0, 1); return [ent[0] + (meet[0] - ent[0]) * k * 0.8, ent[1] + (meet[1] - ent[1]) * k * 0.8 + spread * 0.2, Math.atan2(meet[1] - ent[1], meet[0] - ent[0])]; }
+      if (age < fightEnd) return [meet[0] + side * (10 - jit) + Math.cos(i * 1.7) * 10, meet[1] + spread * 0.5 + Math.cos(t * 5 + i) * 2, side < 0 ? Math.PI : 0];
+      const k = Math.min(1, (age - fightEnd) / 2.5); return [meet[0] + (ent[0] - meet[0]) * k, meet[1] + (ent[1] - meet[1]) * k, Math.atan2(ent[1] - meet[1], ent[0] - meet[0])];
+    };
+    for (const [list, mine] of [[e.foes, false], [e.reds, true]]) {
+      list.forEach((a, i) => {
+        if (a.dead >= 0) { if (!a.dx) { const p = place(a, i, list.length, mine); a.dx = p[0]; a.dy = p[1]; a.da = p[2]; } drawDead(a.dx, a.dy, a.da, null, null, a.dead); return; }
+        const [x, y, an] = place(a, i, list.length, mine);
+        if (mine && age < 2.5) return;   // still inside the mound
+        if (!mine && age > retreat) return;
+        menuAnt(g, x, y, an + (fighting ? Math.sin(t * 12 + i) * 0.4 : 0), 13, mine ? '#d4612e' : D.head, mine ? '#7a3318' : D.body, time / 50 + i);
+        if (fighting && rnd() < 0.04) mPuffs.push({ x, y, r: 5 + rnd() * 4, t });
+      });
+    }
+    if (age > retreat + 1.5) e.done = true;
   }
   function showScreen(mode) {
     scrMode = mode; menuOpen = mode !== 'game';
