@@ -445,6 +445,10 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 .offermenu .ofbtn:disabled { background: var(--loam-3); }
 .ofx { position: absolute; top: 6px; right: 6px; background: none; border: 0; color: var(--dust); cursor: pointer; font-size: 14px; }
 #speed button:disabled { opacity: 0.45; cursor: not-allowed; }
+.askpop { z-index: 85; }
+.colonies .dip { margin-top: 2px; align-self: flex-start; font: 600 10px var(--font-body); color: var(--bone); background: transparent; border: 1px solid var(--loam-3); border-radius: 5px; padding: 1px 6px; cursor: pointer; white-space: nowrap; }
+.colonies .dip.on { color: #9fe870; border-color: #4f7a35; }
+.colonies .dip:disabled { opacity: 0.6; cursor: default; }
 .mbtn.multi { background: linear-gradient(#5d7a3a, #34481f); border-color: #8fb35e; }
 .mpbox { width: min(480px, 100%); max-height: calc(100dvh - 32px); overflow: auto; }
 .mpbox #mpStart { display: flex; flex-direction: column; gap: 10px; }
@@ -586,6 +590,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         <p>Four fire ant colonies share one yard. Wipe out every rival colony to win. The yard stays dark until your ants explore it.</p>
         <p>Foragers lay an amber scent trail home from food. <b>Defenders</b> (pale ring) never leave their own mound. <b>Raiders</b> from all your mounds fight as one army, scout the dark yard and go where you send them.</p>
         <p>Spiders, beetles and centipedes guard big prizes. Foragers flee them, but soldiers can bring them down. A red X marks where one killed your ants.</p>
+        <p><b>Alliances:</b> use <b>Offer alliance</b> on a colony in the Colonies panel. Allies' ants don't fight each other. Ordering an attack on an ally asks first, because it breaks the alliance. If only allies are left, everyone votes on sharing the victory.</p>
         <p><b>Storming a mound:</b> once your raiders break in, a raid window shows the chambers. Fight room by room; the queen keeps fleeing to her best-guarded room and can only be hurt once every other room has fallen.</p>
         <p>Wipe out a mound, hold it with raiders for a day, and a young queen moves in as your outpost.</p>
         <p>Right-click a wild creature to <b>attack</b> it or <b>offer it food</b>: about half the time it joins your raiders. <b>Patrol</b> (P) rings your selected raiders around the nearest of your mounds to guard your workers.</p>
@@ -736,6 +741,14 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     </div>
     <p class="note" id="mpMsg" aria-live="polite"></p>
     <button type="button" class="btn ghost" id="mpBack">Leave</button>
+  </div>
+</div>
+
+<div class="popup askpop" id="askPop" hidden role="alertdialog" aria-modal="true" aria-labelledby="askTitle">
+  <div class="popbox">
+    <h2 id="askTitle"></h2>
+    <p id="askText"></p>
+    <div class="row"><button type="button" class="btn" id="askYes">Yes</button><button type="button" class="btn ghost" id="askNo">No</button></div>
   </div>
 </div>
 
@@ -947,7 +960,9 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       human: human.slice(), empty: empty.slice(), multi: false,
       teams: [0, 1, 2, 3].map(i => newTeam(i, human[i])), colonies: [0, 1, 2, 3].map(i => newMound(i, human[i])),
       foods: [], creatures: [], log: [], hist: [], rain: 0, marks: [], news: [], warns: [null, null, null, null],
-      nextFood: 0, nextCreature: DAY * 3 * DIFFS[diffKey].creature | 0, over: null
+      nextFood: 0, nextCreature: DAY * 3 * DIFFS[diffKey].creature | 0, over: null,
+      // alliances: ally[t] has a bit for each colony t is allied with
+      ally: [0, 0, 0, 0], allySince: {}, pend: [], refused: {}, grudge: {}, vote: null, voteKey: ''
     };
     for (let i = 0; i < 4; i++) if (empty[i]) {
       const c = s.colonies[i], T = s.teams[i];
@@ -1320,14 +1335,17 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     }
   }
   // nearest surface ant within r that is not on team `notT` (pass -1 for any team)
+  // two different colonies that have an alliance
+  const allied = (a, b) => a !== b && a >= 0 && b >= 0 && !!(S && S.ally && (S.ally[a] >> b) & 1);
   function nearestAnt(x, y, r, notT) {
     let best = null, bd = r * r;
+    const friends = notT >= 0 && S && S.ally ? S.ally[notT] : 0;   // allies of notT are left alone too
     const bx0 = clamp(((x - r) / HC) | 0, 0, HW - 1), bx1 = clamp(((x + r) / HC) | 0, 0, HW - 1);
     const by0 = clamp(((y - r) / HC) | 0, 0, HH - 1), by1 = clamp(((y + r) / HC) | 0, 0, HH - 1);
     for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) {
       for (let i = hHead[by * HW + bx]; i !== -1; i = hNext[i]) {
         const o = hList[i];
-        if (o.t === notT || o.hp <= 0 || o.inside) continue;
+        if (o.t === notT || (friends >> o.t) & 1 || o.hp <= 0 || o.inside) continue;
         const d = (o.x - x) ** 2 + (o.y - y) ** 2;
         if (d < bd) { bd = d; best = o; }
       }
@@ -1335,12 +1353,13 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     return best ? { o: best, d2: bd } : null;
   }
   function forEachEnemyNear(x, y, r, notT, fn) {
+    const friends = notT >= 0 && S && S.ally ? S.ally[notT] : 0;
     const bx0 = clamp(((x - r) / HC) | 0, 0, HW - 1), bx1 = clamp(((x + r) / HC) | 0, 0, HW - 1);
     const by0 = clamp(((y - r) / HC) | 0, 0, HH - 1), by1 = clamp(((y + r) / HC) | 0, 0, HH - 1);
     for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) {
       for (let i = hHead[by * HW + bx]; i !== -1; i = hNext[i]) {
         const o = hList[i];
-        if (o.t === notT || o.hp <= 0 || o.inside) continue;
+        if (o.t === notT || (friends >> o.t) & 1 || o.hp <= 0 || o.inside) continue;
         if ((o.x - x) ** 2 + (o.y - y) ** 2 < r * r) fn(o);
       }
     }
@@ -1412,7 +1431,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 
   function resolveTarget(s, t, team) {
     if (!t) return null;
-    if (t.type === 'colony') { const M = s.colonies[t.id]; return M.alive && M.team !== team ? { type: 'colony', M } : null; }
+    if (t.type === 'colony') { const M = s.colonies[t.id]; return M.alive && M.team !== team && !allied(M.team, team) ? { type: 'colony', M } : null; }
     if (t.type === 'claim') { const M = s.colonies[t.id]; return !M.alive ? { type: 'claim', M } : null; }
     const k = s.creatures.find(k => k.id === t.id);
     return k ? { type: 'creature', k } : null;
@@ -1475,6 +1494,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     M.atkNow = (M.atkNow || 0) + 1;
     const TM = s.teams[M.team];
     TM.knows |= 1 << (a.c ?? a.t);
+    s.grudge[M.team * 4 + a.t] = s.tick;   // remembered when they're asked for an alliance
     if (!M.siege || M.siege.by !== a.t) startSiege(s, M, a.t);
     const sg = M.siege;
     // a chamber dug during the siege joins it, held by the defenders
@@ -1528,6 +1548,120 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     fight(a.t); fight(M.team);
   }
 
+  // ---------- alliances ----------
+  const pairKey = (a, b) => Math.min(a, b) * 4 + Math.max(a, b);
+  const sizes = () => teamCounts().map(x => x.n);
+  function makeAlliance(s, a, b) {
+    s.ally[a] |= 1 << b; s.ally[b] |= 1 << a; s.allySince[pairKey(a, b)] = s.tick;
+    // neither marches on the other any more
+    for (const [x, y] of [[a, b], [b, a]]) { const T = s.teams[x]; if (T.target && T.target.type === 'colony' && s.colonies[T.target.id].team === y) T.target = null; }
+    for (const [x, y] of [[a, b], [b, a]]) tell(x, () => `You are now allied with ${teamName(y)}. Your ants won't fight each other.`, 'alert', 'found');
+  }
+  function breakAlliance(s, a, b, how) {
+    if (!allied(a, b)) return;
+    s.ally[a] &= ~(1 << b); s.ally[b] &= ~(1 << a);
+    if (how === 'betray') tell(b, () => `${TeamName(a)} has BETRAYED you! Your alliance is over and their ants will attack.`, 'bad', 'horn');
+    else tell(b, () => `${TeamName(a)} broke your alliance! Your ants will fight theirs again.`, 'bad', 'horn');
+    tToast(b, () => `${TeamName(a)} broke your alliance!`, s.colonies[a].nx, s.colonies[a].ny, 'bad');
+    tell(a, () => `You broke your alliance with ${teamName(b)}.`, 'bad');
+  }
+  function proposeAlliance(s, from, to) {
+    if (from === to || !s.teams[from].alive || !s.teams[to].alive || allied(from, to)) return;
+    if (!knowsTeam(s.teams[from], to)) return;
+    if (s.pend.some(p => p.from === from && p.to === to) || (s.refused[from * 4 + to] ?? -1e9) > s.tick - DAY) return;
+    if (isHum(to)) {
+      s.pend.push({ from, to, until: s.tick + 1800 });
+      ask(to, { kind: 'propose', from });
+    } else s.pend.push({ from, to, at: s.tick + 90 });
+    tell(from, () => `You offered ${teamName(to)} an alliance. Waiting for their answer.`);
+  }
+  function answerAlliance(s, from, to, yes) {
+    const i = s.pend.findIndex(p => p.from === from && p.to === to);
+    if (i < 0) return;
+    s.pend.splice(i, 1);
+    if (yes && s.teams[from].alive && s.teams[to].alive) makeAlliance(s, from, to);
+    else {
+      s.refused[from * 4 + to] = s.tick;
+      tell(from, () => `${TeamName(to)} turned down your alliance.`, 'bad');
+      tell(to, () => `You turned down the alliance with ${teamName(from)}.`);
+    }
+  }
+  // would computer colony `ai` ally with `from`?
+  function aiWantsAlliance(s, ai, from) {
+    if ((s.grudge[ai * 4 + from] ?? -1e9) > s.tick - DAY * 2 || (s.grudge[from * 4 + ai] ?? -1e9) > s.tick - DAY * 2) return false;   // fought lately
+    const T = s.teams[ai];
+    if (T.target && T.target.type === 'colony' && s.colonies[T.target.id].team === from) return false;   // marching on you right now
+    const n = sizes(), alive = s.teams.filter(o => o.alive).map(o => o.id);
+    let p = 0.35;
+    if (alive.some(o => o !== ai && o !== from && n[o] > Math.max(n[ai], n[from]))) p += 0.35;   // a bigger common threat
+    if (n[from] < n[ai] * 0.6) p -= 0.2;                                                         // you'd be dead weight
+    if (alive.every(o => o === ai || n[ai] >= n[o])) p -= 0.5;                                   // they're top dog
+    return rnd() < p;
+  }
+  function allianceStep(s) {
+    for (let i = s.pend.length - 1; i >= 0; i--) {
+      const p = s.pend[i];
+      if (!s.teams[p.from].alive || !s.teams[p.to].alive || allied(p.from, p.to)) { s.pend.splice(i, 1); continue; }
+      if (p.at !== undefined && s.tick >= p.at) answerAlliance(s, p.from, p.to, aiWantsAlliance(s, p.to, p.from));
+      else if (p.until !== undefined && s.tick >= p.until) {
+        s.pend.splice(i, 1); s.refused[p.from * 4 + p.to] = s.tick - DAY * 0.5;
+        tell(p.from, () => `${TeamName(p.to)} didn't answer your alliance offer.`);
+      }
+    }
+    // a computer colony that has grown much stronger than its ally may turn on it
+    const n = sizes();
+    for (const T of s.teams) {
+      if (!T.alive || isHum(T.id)) continue;
+      for (let u = 0; u < 4; u++) {
+        if (!allied(T.id, u) || s.tick - (s.allySince[pairKey(T.id, u)] || 0) < DAY * 2) continue;
+        if (n[T.id] > n[u] * 1.8 && rnd() < 0.02) breakAlliance(s, T.id, u, 'betray');
+      }
+    }
+    // only allies left: they vote on sharing the victory
+    const alive = s.teams.filter(o => o.alive).map(o => o.id);
+    if (alive.length >= 2 && !s.vote && alive.every(a => alive.every(b => a === b || allied(a, b)))) startVote(s, alive);
+  }
+  function startVote(s, members) {
+    s.vote = { members, votes: {} };
+    const n = sizes();
+    tellAll('Only allies are left. Every colony is voting on whether to share the victory.', 'alert');
+    for (const m of members) {
+      if (isHum(m)) ask(m, { kind: 'vote', with: members.filter(x => x !== m) });
+      else s.vote.votes[m] = !(n[m] > members.filter(x => x !== m).reduce((t, x) => t + n[x], 0) * 1.5);   // a giant goes for the win
+    }
+    checkVote(s);
+  }
+  function castVote(s, t, yes) {
+    if (!s.vote || !s.vote.members.includes(t) || s.vote.votes[t] !== undefined) return;
+    s.vote.votes[t] = !!yes;
+    checkVote(s);
+  }
+  function checkVote(s) {
+    const v = s.vote;
+    if (!v) return;
+    const no = v.members.filter(m => v.votes[m] === false);
+    if (no.length) {
+      for (const a of v.members) for (const b of v.members) if (a !== b) s.ally[a] &= ~(1 << b);
+      s.vote = null;
+      tellAll(() => `${no.map(m => TeamName(m)).join(' and ')} refused to share the victory. Every alliance is over: fight to the end!`, 'bad', 'horn');
+      return;
+    }
+    if (!v.members.every(m => v.votes[m] === true)) return;
+    s.over = 'won'; s.vote = null;
+    const day = Math.floor(s.tick / DAY) + 1, names = v.members.map(m => `the ${COLONY_DEFS[m].name}`).join(' and ');
+    const line = `${names[0].toUpperCase() + names.slice(1)} share the yard on day ${day}.`;
+    for (const h of humans()) {
+      if (v.members.includes(h)) { tell(h, 'The allies share the victory!', 'alert', 'win'); endScreen(h, 'Shared victory', line, false); }
+      else endScreen(h, 'The allies win', line, false);
+    }
+  }
+  // a question for a player: on this screen now, or sent with the next update
+  function ask(t, q) {
+    if (!isHum(t)) return;
+    if (t === ME) showAsk(q);
+    else { const o = outFor(t); if (o) o.ask.push(q); }
+  }
+
   // where a raider with a player order is headed; null once the order is done
   function orderGoal(s, a) {
     const o = a.order;
@@ -1535,7 +1669,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (o.k === 'creature') { const k = s.creatures.find(k => k.id === o.id); return k ? { x: k.x, y: k.y, hunt: k } : null; }
     const M = s.colonies[o.id];
     if (o.k === 'colony') {
-      if (M.alive && M.team !== a.t) return { x: M.nx, y: M.ny, assault: M, mound: M.id };
+      if (M.alive && M.team !== a.t && !allied(M.team, a.t)) return { x: M.nx, y: M.ny, assault: M, mound: M.id };
       return { x: M.nx, y: M.ny, hold: true, mound: M.id };   // empty, or ours now: hold it
     }
     if (o.k === 'home') return { x: M.nx, y: M.ny, hold: true, mound: M.id };
@@ -1560,7 +1694,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const f = nearestAnt(a.x, a.y, look, a.t);
     if (f && (f.o.x - M.nx) ** 2 + (f.o.y - M.ny) ** 2 < lim) { best = f.o; bd = f.d2; }
     for (const k of s.creatures) {
-      if (k.ally && k.t === a.t) continue;
+      if (k.ally && (k.t === a.t || allied(k.t, a.t))) continue;
       if (a.t === k.calmT && k.calm > s.tick) continue;
       const d = dist2(a, k);
       if (d < bd && (k.x - M.nx) ** 2 + (k.y - M.ny) ** 2 < lim) { bd = d; best = k; }
@@ -1643,7 +1777,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     let cr = null, cd = fighter ? 400 : 30;
     for (const k of s.creatures) {
       // your own recruited creatures are friends, and a creature you're offering food to is left in peace
-      if ((k.ally && k.t === a.t) || (a.t === k.calmT && k.calm > s.tick)) continue;
+      if ((k.ally && (k.t === a.t || allied(k.t, a.t))) || (a.t === k.calmT && k.calm > s.tick)) continue;
       const d = dist2(a, k); if (d < cd) { cd = d; cr = k; }
     }
     if (cr && fighter) {
@@ -1882,7 +2016,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const bite = nearestAnt(k.x, k.y, D.reach + D.size * 0.5, T);
     let foeK = null;
     // wild creatures (unless its own colony is offering them food) and other players' creatures are fair game
-    for (const o of s.creatures) if (o !== k && !(o.ally && o.t === T) && !(o.calmT === T && o.calm > s.tick) && dist2(k, o) < (D.reach + D.size * 0.5 + CREATURES[o.type].size * 0.5) ** 2) { foeK = o; break; }
+    for (const o of s.creatures) if (o !== k && !(o.ally && (o.t === T || allied(o.t, T))) && !(o.calmT === T && o.calm > s.tick) && dist2(k, o) < (D.reach + D.size * 0.5 + CREATURES[o.type].size * 0.5) ** 2) { foeK = o; break; }
     if (bite) {
       const o = bite.o;
       o.hp -= isFighter(o) ? D.dmg * 0.15 : D.dmg; o.hitBy = T; fight(T); fight(o.t);
@@ -1940,8 +2074,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     // move a young queen into an empty mound we know about
     const empty = s.colonies.find(c => !c.alive && (T.knows & (1 << c.id)) && !(c.claim && c.claim.team !== T.id && c.claim.prog > 0.2));
     if (empty && mine.length < 2 && raid >= 8 && T.food >= CLAIM_COST && rnd() < 0.5) { T.target = { type: 'claim', id: empty.id }; return; }
-    const rivals = s.colonies.filter(o => o.alive && o.team !== T.id && (T.knows & (1 << o.id)));
-    const cr = s.creatures.find(k => explored(T.id, k.x, k.y) && mine.some(c => homeAt(c.id, k.x, k.y) < 220));
+    const rivals = s.colonies.filter(o => o.alive && o.team !== T.id && !allied(o.team, T.id) && (T.knows & (1 << o.id)));
+    const cr = s.creatures.find(k => !(k.ally && (k.t === T.id || allied(k.t, T.id))) && explored(T.id, k.x, k.y) && mine.some(c => homeAt(c.id, k.x, k.y) < 220));
     if (cr && raid >= (cr.type === 'centipede' ? 25 : 8) && rnd() < 0.5) { T.target = { type: 'creature', id: cr.id }; return; }
     if (!rivals.length) return;
     const strength = o => o.ants.length + o.insideN + o.queenHp * 0.3;
@@ -2180,7 +2314,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       let who = -1, mixed = false;
       forEachEnemyNear(c.nx, c.ny, 8, -1, o => {
         if (!isFighter(o) || o.c === c.id || !s.teams[o.t].alive) return;
-        if (who < 0) who = o.t; else if (o.t !== who) mixed = true;
+        if (who < 0) who = o.t; else if (o.t !== who && !allied(o.t, who)) mixed = true;
       });
       if (who < 0 || mixed) { if (c.claim) { c.claim.prog -= 10 / DAY; if (c.claim.prog <= 0) c.claim = null; } continue; }
       if (!c.claim || c.claim.team !== who) {
@@ -2234,7 +2368,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   // ---------- the whole yard's turn ----------
   function step() {
     const s = S;
-    if (s.over) return;
+    if (s.over || s.vote) return;   // the match waits while allies vote
     s.tick++;
     const day = s.tick / DAY;
     buildHash(s);
@@ -2282,6 +2416,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (s.over) return;
     updateCreatures(s);
     if (s.tick % 60 === 11) patrolUpkeep(s);
+    if (s.tick % 30 === 17) allianceStep(s);
     if (s.tick % 10 === 0) claimStep(s);
     if (s.tick % 8 === 0) explore(s);
 
@@ -3404,9 +3539,9 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     for (const c of s.colonies) {
       if (!moundKnown(c)) continue;
       const d = COLONY_DEFS[c.team];
-      let t = !c.alive ? 'Empty mound' : c.team === ME ? (isHome(c) ? 'Your mound' : 'Your outpost') : d.name + (isHome(c) ? '' : ' outpost');
+      let t = !c.alive ? 'Empty mound' : c.team === ME ? (isHome(c) ? 'Your mound' : 'Your outpost') : d.name + (isHome(c) ? '' : ' outpost') + (allied(c.team, ME) ? ' · Ally' : '');
       if (!c.alive && c.claim) t += ` · ${Math.round(c.claim.prog * 100)}%`;
-      tag(t, c.nx, c.ny - (z < 2.8 ? 14 / z : 7), c.alive && c.team === ME ? '#f08a63' : '#f0e5d3');
+      tag(t, c.nx, c.ny - (z < 2.8 ? 14 / z : 7), c.alive && c.team === ME ? '#f08a63' : c.alive && allied(c.team, ME) ? '#9fe870' : '#f0e5d3');
     }
     for (const m of marks) if (m.n > 1) tag(`×${m.n}`, m.x + 6 / z + 3, m.y - 6 / z - 3, '#fff', 'rgba(200,30,20,0.9)');
 
@@ -3972,6 +4107,14 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   }
   // ants, defenders and raiders per colony. A player on another screen only gets ants they can see,
   // so the host sends these totals along with each update.
+  // the alliance control on a colony's row: offer, waiting, turned down, or allied (click to break)
+  function dipButton(T) {
+    if (!S.ally || T.id === ME || !T.alive || !S.teams[ME].alive || S.over || spectating() || !knowsTeam(S.teams[ME], T.id)) return '';
+    if (allied(T.id, ME)) return `<button type="button" class="dip on" data-dip="break" data-t="${T.id}" title="Allied. Click to break the alliance">Allied ✓</button>`;
+    if (S.pend.some(p => p.from === ME && p.to === T.id)) return '<button type="button" class="dip" disabled>Asked…</button>';
+    if ((S.refused[ME * 4 + T.id] ?? -1e9) > S.tick - DAY) return '<button type="button" class="dip" disabled title="They said no. You can ask again in a day.">Said no</button>';
+    return `<button type="button" class="dip" data-dip="propose" data-t="${T.id}" title="Offer an alliance: your ants would stop fighting each other">Offer alliance</button>`;
+  }
   function teamCounts() {
     if (NET.role === 'guest' && S.counts) return S.counts;
     const out = [0, 1, 2, 3].map(() => ({ n: 0, def: 0, raid: 0 }));
@@ -3986,7 +4129,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     let majors = 0, N = 0;
     for (const c of s.colonies) for (const a of c.ants) { if (a.t !== ME) continue; cnt[a.role]++; N++; if (a.major) majors++; }
     $('day').textContent = Math.floor(s.tick / DAY) + 1;
-    $('weather').textContent = NET.role === 'guest' && S.hostSpeed === 0 && !s.over ? 'Paused by host' : spectating() ? 'Watching' : s.rain ? 'Raining' : (mine.some(moundUnderAttack) ? 'Under attack' : 'Clear');
+    tidyAsk();
+    $('weather').textContent = s.vote ? 'Allies voting' : NET.role === 'guest' && S.hostSpeed === 0 && !s.over ? 'Paused by host' : spectating() ? 'Watching' : s.rain ? 'Raining' : (mine.some(moundUnderAttack) ? 'Under attack' : 'Clear');
     $('sWorkers').textContent = N;
     $('sMajors').innerHTML = `${majors} <small>${N ? Math.round(majors / N * 100) : 0}%</small>`;
     $('sFood').innerHTML = `${P.food.toFixed(0)} <small>/ ${storage(P)}</small>`;
@@ -4038,7 +4182,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       const q = ms.length ? Math.max(...ms.map(c => c.queenHp)) : 0;
       return `<li class="${T.alive ? '' : 'out'}${T.id === ME ? ' you' : ''}">
         <span class="sw" style="background:${d.head};border-color:${d.body}"></span>
-        <span class="cn"><b>${T.id === ME ? 'You' : d.short}</b><small>${esc(who)}</small></span>
+        <span class="cn"><b>${T.id === ME ? 'You' : d.short}</b><small>${esc(who)}</small>${dipButton(T)}</span>
         <span class="cs" title="${n} ants, ${def} defenders, ${raid} raiders. ${status}">${n} ants · ${def}d · ${raid}r<small>${status}</small></span>
         <span class="cq" title="Healthiest queen ${Math.ceil(q)}%"><i style="width:${q}%"></i></span>
       </li>`;
@@ -4160,6 +4304,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (rtOpen) closeRetrain();
     S = newState(opt.human, opt.empty);
     S.multi = !!opt.multi; S.names = opt.names || null;
+    askQ.length = 0; $('askPop').hidden = true;
     sel.clear(); spotted.clear(); corpses.length = 0; puffs.length = 0; deathQ.length = 0; nestSel = ME; tabsKey = ''; closeOffer();
     $('toasts').innerHTML = '';
     logDirty = true;
@@ -4187,13 +4332,20 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     }
     return { x, y };
   }
-  function issueOrder(w) {
+  function issueOrder(w, force) {
     const list = selRaiders();
     if (!list.length) { hintText = coarse ? 'Turn on Select and drag a box around raiders first.' : 'Select raiders first: drag a box around them, or press A for all of them.'; hintUntil = performance.now() + 2500; updateHud(); return; }
     const k = S.creatures.find(k => !ownK(k) && creatureVisible(k) && (k.x - w.x) ** 2 + (k.y - w.y) ** 2 < (CREATURES[k.type].size + 6) ** 2);
     // a wild creature: ask whether to attack it or offer it food
     if (k && !k.ally && !k.offered && !list.every(a => a.ally)) { openOffer(k, list); return; }
     const M = S.colonies.find(c => moundKnown(c) && (c.nx - w.x) ** 2 + (c.ny - w.y) ** 2 < 12 * 12);
+    // attacking an ally's mound or creature breaks the alliance: make sure that's what they want
+    const foeTeam = k && k.ally ? k.t : M && M.alive && M.team !== ME ? M.team : -1;
+    if (!force && foeTeam >= 0 && allied(foeTeam, ME)) {
+      const name = COLONY_DEFS[foeTeam].name;
+      confirmAsk(`Attack the ${name}?`, `This breaks your alliance with the ${name}, and your ants will fight theirs again.`, 'Attack', () => { act({ k: 'break', with: foeTeam }); issueOrder(w, true); });
+      return;
+    }
     let o, msg, col = 'rgba(143,208,255,0.95)';
     if (k) { o = { k: 'creature', id: k.id }; msg = `${troops(list)} going after the ${k.ally ? COLONY_DEFS[k.t].short + ' ' : ''}${CREATURES[k.type].name}.`; col = '#ff5a3c'; }
     else if (M && M.alive && M.team === ME) { o = { k: 'home', id: M.id }; msg = `${list.length} raiders are heading to ${moundLabel(M)}.`; }
@@ -4316,6 +4468,39 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (NET.role === 'guest') paintBuf.push([Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10]);
   }
 
+  // ---------- questions for this player (alliance offers, the victory vote, are-you-sure) ----------
+  const askQ = [];
+  function showAsk(q) { askQ.push(q); if (askQ.length === 1) renderAsk(); }
+  function renderAsk() {
+    const q = askQ[0], pop = $('askPop');
+    if (!q) { pop.hidden = true; return; }
+    let title, text, yes = 'Yes', no = 'No';
+    if (q.kind === 'propose') { title = `The ${COLONY_DEFS[q.from].name} offers an alliance`; text = 'Your ants and theirs would stop fighting each other. Either side can break it later.'; yes = 'Accept'; no = 'Decline'; }
+    else if (q.kind === 'vote') { title = 'Only allies are left'; text = `Share the victory with ${q.with.map(m => 'the ' + COLONY_DEFS[m].name).join(' and ')}? If anyone says no, every alliance ends and you fight to the end.`; yes = 'Share the victory'; no = 'Fight to the end'; }
+    else { title = q.title; text = q.text; yes = q.yes || 'Yes'; no = q.no || 'No'; }
+    $('askTitle').textContent = title; $('askText').textContent = text;
+    $('askYes').textContent = yes; $('askNo').textContent = no;
+    pop.hidden = false;
+    Snd.play('found');
+  }
+  function answerAsk(yes) {
+    const q = askQ.shift();
+    if (q) {
+      if (q.kind === 'propose') act({ k: 'answer', from: q.from, yes });
+      else if (q.kind === 'vote') act({ k: 'vote', yes });
+      else if (yes && q.onYes) q.onYes();
+    }
+    renderAsk();
+  }
+  $('askYes').addEventListener('click', () => answerAsk(true));
+  $('askNo').addEventListener('click', () => answerAsk(false));
+  // an offer that ran out or was withdrawn closes by itself
+  function tidyAsk() {
+    const q = askQ[0];
+    if (q && q.kind === 'propose' && S && !S.pend.some(p => p.from === q.from && p.to === ME)) { askQ.shift(); renderAsk(); }
+  }
+  function confirmAsk(title, text, yes, onYes) { showAsk({ kind: 'confirm', title, text, yes, no: 'Cancel', onYes }); }
+
   // ---------- commands ----------
   // Everything a player does to the match goes through act(). On this screen (single player or host)
   // it happens at once; a guest sends it to the host, which runs the match for everyone.
@@ -4373,7 +4558,11 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       const from = zeroRoles(), to = zeroRoles();
       for (const r of ROLES) { from[r] = Math.max(0, num(c.plan.from && c.plan.from[r]) | 0); to[r] = Math.max(0, num(c.plan.to && c.plan.to[r]) | 0); }
       M.retrain = ROLES.some(r => from[r]) ? { from, to } : null;
-    } else if (c.k === 'paint' && Array.isArray(c.p)) {
+    } else if (c.k === 'propose') proposeAlliance(S, t, c.to | 0);
+    else if (c.k === 'answer') answerAlliance(S, c.from | 0, t, !!c.yes);
+    else if (c.k === 'break') breakAlliance(S, t, c.with | 0, 'break');
+    else if (c.k === 'vote') castVote(S, t, !!c.yes);
+    else if (c.k === 'paint' && Array.isArray(c.p)) {
       for (const p of c.p.slice(0, 400)) if (Array.isArray(p)) paintAt(t, num(p[0]), num(p[1]));
     }
   }
@@ -4553,6 +4742,13 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     act({ k: 'retrain', m: M.id, plan: n ? { from, to } : null });
     if (n) { log(`${n} ant${n === 1 ? ' is' : 's are'} retraining at ${moundLabel(M)}.`); Snd.play('order'); }
     closeRetrain(); updateHud();
+  });
+  $('colonies').addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-dip]');
+    if (!b) return;
+    const t = +b.dataset.t, name = COLONY_DEFS[t].name;
+    if (b.dataset.dip === 'propose') { act({ k: 'propose', to: t }); Snd.play('order'); updateHud(); }
+    else confirmAsk(`Break the alliance with the ${name}?`, 'Your ants and theirs will fight each other again.', 'Break it', () => { act({ k: 'break', with: t }); updateHud(); });
   });
   $('bnGo').addEventListener('click', () => { const b = $('banner'); goTo2(+b.dataset.x, +b.dataset.y); });
   let miniDrag = false;
@@ -4935,7 +5131,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const peerId = code => 'redmound-' + code.toLowerCase();
   function outFor(t) { return NET.role === 'host' ? NET.out[t] : null; }
-  const newOut = () => ({ log: [], sfx: [], toast: [], ov: null });
+  const newOut = () => ({ log: [], sfx: [], toast: [], ov: null, ask: [] });
   function loadPeer() {
     return new Promise((res, rej) => {
       if (window.Peer) return res();
@@ -5112,6 +5308,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const counts = teamCounts();
     const msg = {
       t: 'snap', tk: s.tick, rain: s.rain, over: s.over, sp: speed, human: s.human, names: s.names, uid: s.uid,
+      ally: s.ally, pend: s.pend, refused: s.refused, vote: s.vote,
       teams: s.teams.map(o => ({ alive: o.alive, food: o.food, knows: o.knows, kills: o.kills, lost: o.lost, peak: o.peak, digFull: !!o.digFull, target: o.target, alarm: o.id === t ? o.alarm : null, empty: !!o.empty })),
       cols: s.colonies.map(c => {
         const own = c.team === t && c.alive, mySiege = c.siege && c.siege.by === t;
@@ -5133,7 +5330,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     NET.dTick[t] = s.tick;
     fights[t] = 0;
     const o = NET.out[t];
-    if (o) { msg.ev = { log: o.log, sfx: [...new Set(o.sfx)], toast: o.toast, ov: o.ov }; NET.out[t] = newOut(); }
+    if (o) { msg.ev = { log: o.log, sfx: [...new Set(o.sfx)], toast: o.toast, ov: o.ov, ask: o.ask }; NET.out[t] = newOut(); }
     if (withPh) {
       // scent trails of this player's mounds, only the cells that have any scent
       msg.ph = [];
@@ -5238,6 +5435,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const now = performance.now();
     NET.snapGap = clamp(now - NET.snapAt, 60, 300); NET.snapAt = now;
     S.tick = d.tk; S.rain = d.rain; S.over = d.over; S.hostSpeed = d.sp; S.human = d.human; S.names = d.names; S.uid = d.uid;
+    S.ally = d.ally || [0, 0, 0, 0]; S.pend = d.pend || []; S.refused = d.refused || {}; S.vote = d.vote || null;
     d.teams.forEach((o, i) => Object.assign(S.teams[i], o));
     d.cols.forEach((o, i) => {
       const c = S.colonies[i];
@@ -5311,6 +5509,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       for (const n of d.ev.sfx || []) Snd.play(n);
       for (const t of d.ev.toast || []) toast(t[0], t[1], t[2], t[3]);
       if (d.ev.ov) endScreen(ME, d.ev.ov.title, d.ev.ov.text, d.ev.ov.watch);
+      for (const q of d.ev.ask || []) showAsk(q);
     }
   }
   // between updates, slide everything from where it was toward where the host says it is now
@@ -5484,6 +5683,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       // saves from before multiplayer: you are Red, everyone else is the computer
       S.human = S.human || [true, false, false, false]; S.empty = S.empty || [false, false, false, false];
       S.warns = S.warns || [S.warn || null, null, null, null]; S.multi = false; ME = VIEW = 0;
+      S.ally = S.ally || [0, 0, 0, 0]; S.allySince = S.allySince || {}; S.pend = S.pend || []; S.refused = S.refused || {}; S.grudge = S.grudge || {}; S.voteKey = S.voteKey || '';
       let maxId = 0;
       for (const c of S.colonies) for (const a of c.ants) maxId = Math.max(maxId, a.id || 0);
       nextAid = maxId + 1;
