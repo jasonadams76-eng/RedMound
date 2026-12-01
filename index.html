@@ -901,7 +901,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   // ("your colony" means VIEW's colony). In single player both are 0 (Red).
   let ME = 0, VIEW = 0;
   // multiplayer connection state. role: null (single player), 'host' (runs the match) or 'guest'
-  const NET = { role: null, peer: null, conn: null, conns: new Map(), code: '', slots: null, mySlot: 0, out: [null, null, null, null], inMatch: false, snapAt: 0, snapGap: 100, lastSend: 0, lastPh: 0, lastPaint: 0, antMap: new Map(), kMap: new Map(), orders: new Map() };
+  const NET = { role: null, peer: null, conn: null, conns: new Map(), code: '', slots: null, mySlot: 0, out: [null, null, null, null], inMatch: false, snapAt: 0, snapGap: 100, lastSend: 0, lastPh: 0, lastPaint: 0, antMap: new Map(), kMap: new Map(), orders: new Map(), deaths: [], dTick: [0, 0, 0, 0] };
   const isHum = t => (S && S.human ? !!S.human[t] : t === 0);
   const humans = () => [0, 1, 2, 3].filter(isHum);
   let speed = 1, tool = 'command';
@@ -1495,6 +1495,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     }
     sg.front = siegeFront(M, sg);
     const f = sg.front;
+    a.biteT = s.tick;
     // the guards in the room being fought over fight back, split across everyone storming it
     a.hp -= (0.02 + 0.0025 * Math.min(sg.guards[f], 80)) / Math.max(1, M.atkPrev || 1);
     a.hitBy = M.team;
@@ -1633,7 +1634,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     // fight any enemy ant within reach; soldiers also look farther for one
     const foe = nearestAnt(a.x, a.y, fighter ? 14 : 1.6, a.t);
     if (foe && foe.d2 < 1.7) {
-      foe.o.hp -= antDmg(a); foe.o.hitBy = a.t;
+      foe.o.hp -= antDmg(a); foe.o.hitBy = a.t; a.biteT = s.tick;
       fight(a.t); fight(foe.o.t);
       steerTo(a, foe.o.x, foe.o.y, 0.5);
       return;
@@ -1648,7 +1649,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (cr && fighter) {
       const reach = CREATURES[cr.type].size + 1.2;
       if (cd < reach * reach) {
-        cr.hp -= antDmg(a); cr.hitBy = a.t;
+        cr.hp -= antDmg(a); cr.hitBy = a.t; a.biteT = s.tick;
         fight(a.t); if (cr.ally) fight(cr.t);
         steerTo(a, cr.x, cr.y, 0.5);
         return;
@@ -2068,7 +2069,11 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     for (let i = c.ants.length - 1; i >= 0; i--) {
       const a = c.ants[i];
       a.age++;
+      // note when it gets hurt, so the screen can flash it
+      if (a.hp < (a._hp ?? a.hp)) a.hurtT = s.tick;
+      a._hp = a.hp;
       if (a.age > a.life || a.hp <= 0 || (starving && rnd() < 0.00015)) {
+        if (a.hp <= 0 && !a.inside) deathQ.push({ x: a.x, y: a.y, a: a.a, t: a.t, major: a.major, tick: s.tick });
         if (a.hp <= 0 && typeof a.hitBy === 'number' && a.hitBy >= 0 && a.hitBy !== a.t) {
           const K = s.teams[a.hitBy];
           K.kills++; K.food = Math.min(storage(K), K.food + 0.5);
@@ -2620,6 +2625,107 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     clampCam(); sizeMini();
   }
 
+  // ---------- ants up close ----------
+  // Zoomed in, an ant gets six legs stepping in a tripod gait (only while it moves), two feelers, and
+  // for soldiers a bigger head with jaws. It flashes when hit. Zoomed out it stays a simple shape.
+  const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+  function drawAntLive(ctx, a, L, d, z, time) {
+    // smooth the heading and measure how far it has walked, for the legs
+    if (a._px === undefined) { a._px = a.x; a._py = a.y; a._ra = a.a; a._odo = Math.random() * 10; }
+    const moved = Math.hypot(a.x - a._px, a.y - a._py);
+    if (moved < 3) a._odo += moved;
+    a._px = a.x; a._py = a.y;
+    a._ra += angDiff(a.a, a._ra) * 0.35;
+    const ang = a._ra, hurt = S.tick - (a.hurtT ?? -99) < 6;
+    const head = hurt ? '#fff2dc' : a.major ? d.major : d.head, body = hurt ? '#ffe0c0' : d.body;
+    if (L * z >= 6) {
+      const c = Math.cos(ang), s = Math.sin(ang), step = a._odo * 3.2;
+      ctx.strokeStyle = d.body; ctx.lineWidth = Math.max(0.05, L * 0.055); ctx.lineCap = 'round';
+      ctx.beginPath();
+      // legs: three a side from the thorax; front, middle and back of opposite sides move together
+      for (let i = 0; i < 3; i++) for (const sd of [-1, 1]) {
+        const grp = (i + (sd > 0 ? 1 : 0)) % 2, sw = Math.sin(step + grp * Math.PI) * 0.22 * L;
+        const bx = (0.08 - i * 0.08) * L, kx = bx + (0.15 - i * 0.18) * L + sw * 0.5, fx = bx + (0.32 - i * 0.36) * L + sw;
+        const ky = sd * 0.32 * L, fy = sd * 0.5 * L;
+        const P = (x, y) => [a.x + c * x - s * y, a.y + s * x + c * y];
+        const [p0x, p0y] = P(bx, sd * 0.06 * L), [p1x, p1y] = P(kx, ky), [p2x, p2y] = P(fx, fy);
+        ctx.moveTo(p0x, p0y); ctx.lineTo(p1x, p1y); ctx.lineTo(p2x, p2y);
+      }
+      // feelers, flicking a little
+      const fl = Math.sin(time / 180 + a.id) * 0.12;
+      for (const sd of [-1, 1]) {
+        const hx = a.x + c * 0.42 * L, hy = a.y + s * 0.42 * L, an1 = ang + sd * (0.5 + fl * sd), an2 = ang + sd * (0.15 + fl);
+        const mx = hx + Math.cos(an1) * 0.28 * L, my = hy + Math.sin(an1) * 0.28 * L;
+        ctx.moveTo(hx, hy); ctx.lineTo(mx, my); ctx.lineTo(mx + Math.cos(an2) * 0.3 * L, my + Math.sin(an2) * 0.3 * L);
+      }
+      ctx.stroke();
+    }
+    drawAnt(ctx, a.x, a.y, ang, L, head, body);
+    if (a.major) {
+      // a soldier's big head, and jaws that snap while it fights
+      const c = Math.cos(ang), s = Math.sin(ang), hx = a.x + c * 0.36 * L, hy = a.y + s * 0.36 * L;
+      ctx.fillStyle = head; ctx.beginPath(); ctx.arc(hx, hy, 0.21 * L, 0, TAU); ctx.fill();
+      if (L * z >= 6) {
+        const open = hurt || (S.tick - (a.biteT ?? -99) < 8) ? 0.5 + 0.3 * Math.sin(time / 40) : 0.25;
+        ctx.strokeStyle = d.body; ctx.lineWidth = Math.max(0.05, L * 0.07); ctx.beginPath();
+        for (const sd of [-1, 1]) {
+          const bx = hx + c * 0.15 * L - s * sd * 0.08 * L, by = hy + s * 0.15 * L + c * sd * 0.08 * L, an = ang + sd * open;
+          ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + Math.cos(an) * 0.2 * L, by + Math.sin(an) * 0.2 * L, bx + Math.cos(ang - sd * 0.4) * 0.28 * L + Math.cos(an) * 0.05 * L, by + Math.sin(ang - sd * 0.4) * 0.28 * L + Math.sin(an) * 0.05 * L);
+        }
+        ctx.stroke();
+      }
+    }
+    if (a.carry) {
+      // food held in its jaws
+      ctx.fillStyle = '#f3e3b5';
+      ctx.beginPath(); ctx.arc(a.x + Math.cos(ang) * L * 0.66, a.y + Math.sin(ang) * L * 0.66, 0.32, 0, TAU); ctx.fill();
+    }
+    if (hurt && L * z >= 4 && Math.random() < 0.08) puff(a.x, a.y);
+  }
+
+  // ---------- dust puffs and the fallen ----------
+  const puffs = [], corpses = [];
+  function puff(x, y) {
+    if (puffs.length > 140) return;
+    puffs.push({ x: x + (Math.random() - 0.5) * 1.5, y: y + (Math.random() - 0.5) * 1.5, t: performance.now(), r: 0.6 + Math.random() * 0.8 });
+  }
+  function drawPuffs(ctx) {
+    const now = performance.now();
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const p = puffs[i], age = (now - p.t) / 550;
+      if (age >= 1) { puffs.splice(i, 1); continue; }
+      ctx.fillStyle = `rgba(196,170,128,${0.45 * (1 - age)})`;
+      ctx.beginPath(); ctx.arc(p.x, p.y - age * 0.8, p.r * (0.6 + age * 1.4), 0, TAU); ctx.fill();
+    }
+  }
+  // an ant killed in a fight: lie curled up for a few seconds, then fade
+  const CORPSE_MS = 5000;
+  function addCorpse(x, y, a, t, major) {
+    if (corpses.length > 300) corpses.shift();
+    corpses.push({ x, y, a, t, major, at: performance.now() });
+    for (let i = 0; i < 3; i++) puff(x, y);
+  }
+  function drawCorpses(ctx, z, vis) {
+    const now = performance.now();
+    for (let i = corpses.length - 1; i >= 0; i--) {
+      const k = corpses[i], age = (now - k.at) / CORPSE_MS;
+      if (age >= 1) { corpses.splice(i, 1); continue; }
+      if (!vis(k.x, k.y) || (k.t !== ME && !seenNow(k.x, k.y))) continue;
+      const d = COLONY_DEFS[k.t], L = (k.major ? 2.1 : 1.6) * 0.9, c = Math.cos(k.a), s = Math.sin(k.a);
+      ctx.globalAlpha = Math.min(1, (1 - age) * 2) * 0.85;
+      // on its side: legs curled in
+      if (L * z >= 6) {
+        ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = Math.max(0.05, L * 0.05); ctx.beginPath();
+        for (let j = 0; j < 3; j++) { const bx = k.x + c * (0.05 - j * 0.08) * L, by = k.y + s * (0.05 - j * 0.08) * L; ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx - s * 0.3 * L, by + c * 0.3 * L, bx + c * 0.1 * L - s * 0.15 * L, by + s * 0.1 * L + c * 0.15 * L); }
+        ctx.stroke();
+      }
+      drawAnt(ctx, k.x, k.y, k.a, L, '#3a2a1e', '#22170f');
+      ctx.globalAlpha = 1;
+    }
+  }
+  // the simulation reports each ant killed in a fight here (deathQ), and the screen picks them up
+  const deathQ = [];
+
   function drawAnt(ctx, x, y, ang, L, head, body) {
     const c = Math.cos(ang), s = Math.sin(ang);
     ctx.fillStyle = body;
@@ -3074,6 +3180,15 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       ctx.beginPath(); ctx.arc(f.x, f.y, 2 + age * 8, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
     }
 
+    // the fallen, curled up on the ground until they fade
+    while (deathQ.length) {
+      const d0 = deathQ.shift();
+      addCorpse(d0.x, d0.y, d0.a, d0.t, d0.major);
+      // the host also tells online players about deaths they can see
+      if (NET.role === 'host' && NET.inMatch) { NET.deaths.push(d0); if (NET.deaths.length > 400) NET.deaths.splice(0, 100); }
+    }
+    drawCorpses(ctx, z, vis);
+
     // ants
     for (const c of s.colonies) {
       for (const a of c.ants) {
@@ -3095,13 +3210,10 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
             ctx.beginPath(); ctx.arc(a.ps.x, a.ps.y, 1.2, 0, TAU); ctx.stroke();
           }
         }
-        drawAnt(ctx, a.x, a.y, a.a, L, a.major ? d.major : d.head, d.body);
-        if (a.carry) {
-          ctx.fillStyle = '#f3e3b5';
-          ctx.beginPath(); ctx.arc(a.x + Math.cos(a.a) * L * 0.62, a.y + Math.sin(a.a) * L * 0.62, 0.32, 0, TAU); ctx.fill();
-        }
+        drawAntLive(ctx, a, L, d, z, time);
       }
     }
+    drawPuffs(ctx);
     for (const k of s.creatures) {
       if (!vis(k.x, k.y) || !creatureVisible(k)) continue;
       if (k.ally) {
@@ -3926,7 +4038,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (rtOpen) closeRetrain();
     S = newState(opt.human, opt.empty);
     S.multi = !!opt.multi; S.names = opt.names || null;
-    sel.clear(); spotted.clear(); nestSel = ME; tabsKey = ''; closeOffer();
+    sel.clear(); spotted.clear(); corpses.length = 0; puffs.length = 0; deathQ.length = 0; nestSel = ME; tabsKey = ''; closeOffer();
     $('toasts').innerHTML = '';
     logDirty = true;
     const nCol = S.teams.filter(T => !T.empty).length;
@@ -4846,7 +4958,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     restart({ me: NET.mySlot, human, empty, multi: true, names });
     NET.out = [0, 1, 2, 3].map(i => (human[i] && i !== NET.mySlot ? newOut() : null));
     for (const [pid, g] of NET.conns) { const i = slotOf(pid); if (i >= 0) hostSend(g.conn, startMsg(i, false)); }
-    NET.lastSend = 0;
+    NET.lastSend = 0; NET.deaths = []; NET.dTick = [0, 0, 0, 0];
     closeMulti(); matchLive = true; setSpeed(1); syncNetUi(); showScreen('game');
   }
 
@@ -4869,7 +4981,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       dv.setUint32(o, a.id >>> 0);
       dv.setUint16(o + 4, clamp(Math.round(a.x * 50), 0, 65535)); dv.setUint16(o + 6, clamp(Math.round(a.y * 50), 0, 65535));
       dv.setUint8(o + 8, ((((a.a % TAU) + TAU) % TAU) / TAU * 256) & 255);
-      dv.setUint8(o + 9, (ROLE_IX[a.role] ?? 2) | (a.major ? 8 : 0) | (a.carry ? 16 : 0) | (a.inside ? 32 : 0) | (a.state === 'return' ? 64 : 0));
+      dv.setUint8(o + 9, (ROLE_IX[a.role] ?? 2) | (a.major ? 8 : 0) | (a.carry ? 16 : 0) | (a.inside ? 32 : 0) | (a.state === 'return' ? 64 : 0) | (s.tick - (a.hurtT ?? -99) < 6 ? 128 : 0));
       dv.setUint8(o + 10, a.t | (a.c << 2));
       dv.setUint8(o + 11, a.t === t ? orderIx(a.order) : 255);
       dv.setUint8(o + 12, a.t === t ? (a.slot || 0) & 255 : 0);
@@ -4892,8 +5004,11 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       ks: s.creatures.map(k => ({ id: k.id, type: k.type, x: k.x, y: k.y, a: k.a, hp: k.hp, maxHp: k.maxHp, ally: !!k.ally, kt: k.ally ? k.t : -1, calm: k.calm || 0, calmT: k.calmT ?? -1, offered: !!k.offered, lastKill: k.lastKill, prizeId: k.prizeId, o: k.ally && k.t === t ? orderIx(k.order) : 255, slot: k.slot || 0 })),
       foods: s.foods.map(f => ({ id: f.id, x: f.x, y: f.y, amount: f.amount, kind: f.kind, where: f.where, seed: f.seed, found: f.found, guarded: f.guarded })),
       marks: s.marks.filter(m => m.tm === t), warn: s.warns[t], counts, hist: s.tick % 60 === 0 || withPh ? s.hist : null,
-      fh: fights[t]
+      fh: fights[t],
+      // ants killed since this player's last update, where they could see it
+      dd: NET.deaths.filter(d0 => d0.tick > NET.dTick[t] && (d0.t === t || watching || seenT[fogIdx(d0.x, d0.y)])).map(d0 => [d0.x, d0.y, d0.a, d0.t, d0.major ? 1 : 0])
     };
+    NET.dTick[t] = s.tick;
     fights[t] = 0;
     const o = NET.out[t];
     if (o) { msg.ev = { log: o.log, sfx: [...new Set(o.sfx)], toast: o.toast, ov: o.ov }; NET.out[t] = newOut(); }
@@ -5030,6 +5145,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       const wasInside = a.inside; a.inside = !!(f & 32);
       if (wasInside && !a.inside) { a.fx = x; a.fy = y; }
       a.state = f & 64 ? 'return' : 'search';
+      if (f & 128) a.hurtT = S.tick;
       const tc = dv.getUint8(o + 10); a.t = tc & 3; a.c = tc >> 2;
       const oi = dv.getUint8(o + 11); a.order = oi === 255 ? null : ords[oi] || null;
       a.slot = dv.getUint8(o + 12);
@@ -5057,6 +5173,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (d.hist) S.hist = d.hist;
     S.counts = d.counts;
     fights[ME] += d.fh || 0;
+    for (const x of d.dd || []) addCorpse(x[0], x[1], x[2], x[3], !!x[4]);
     if (d.ph) for (const p of d.ph) {
       const P = ph[p.id], idx = new Uint32Array(p.i), val = new Uint8Array(p.v);
       // keep strokes painted here in the last moment, the host just hasn't sent them back yet
