@@ -2124,8 +2124,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const label = () => { c.alive = true; c.team = owner; const l = moundLabel(c); c.alive = false; return l[0].toUpperCase() + l.slice(1); };
     for (const h of humans()) {
       const P = s.teams[h];
-      if (owner === h) tell(h, () => `${label()} has fallen${K && knowsTeam(P, K.id) ? ` to ${teamName(K.id)}` : ''}.`, 'bad', 'lose');
-      else if (P.knows & (1 << c.id)) tell(h, () => `${label()} has fallen${K ? ` to ${teamName(K.id)}` : ''}. Its mound stands empty.`, K && K.id === h ? 'alert' : '', K && K.id === h ? 'fanfare' : null);
+      if (owner === h) tell(h, () => `${label()} has fallen${K && knowsTeam(P, K.id) ? ` to ${teamName(K.id)}` : ''}.`, 'bad', 'lost');
+      else if (P.knows & (1 << c.id)) tell(h, () => `${label()} has fallen${K ? ` to ${teamName(K.id)}` : ''}. Its mound stands empty.`, K && K.id === h ? 'alert' : '', K && K.id === h ? 'captured' : null);
     }
     if (!rest.length) eliminateTeam(old, s, K);
   }
@@ -2143,7 +2143,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       // a player's colony is gone
       const place = alive.length + 1;
       const humansLeft = alive.some(o => isHum(o.id));
-      tell(T.id, 'Your last queen has died.', 'bad', 'lose');
+      tell(T.id, 'Your last queen has died.', 'bad');   // the mound-lost sound has just played
       if (!humansLeft) s.over = 'lost';
       const pv = VIEW; VIEW = T.id;
       const text = `Your colony fell on day ${day}${K ? ` to ${teamName(K.id)}` : ''}, finishing in place ${place} of ${s.teams.filter(o => !o.empty).length}. It peaked at ${T.peak} workers.` + (humansLeft && alive.length > 1 ? ' You can keep watching the rest of the match.' : '');
@@ -2154,7 +2154,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       const W = alive[0];
       if (isHum(W.id)) {
         s.over = 'won';
-        tell(W.id, 'Every rival queen is dead. The yard is yours.', 'alert', 'win');
+        tell(W.id, 'Every rival queen is dead. The yard is yours.', 'alert', K && K.id === W.id ? null : 'win');   // the capture fanfare has just played
         let n = 0; for (const c of s.colonies) if (c.team === W.id) n += c.ants.length;
         endScreen(W.id, 'The yard is yours', `You wiped out every rival colony by day ${day}, with ${n} workers left and ${W.kills} enemy ants killed.`, false);
         // everyone who was watching hears who won
@@ -3459,6 +3459,36 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       src.connect(f); f.connect(g); g.connect(master); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
     }
     const notes = (list, type, gain, gap, len) => list.forEach((f, i) => tone(f, i === list.length - 1 ? len * 2.2 : len, type, gain, i * gap));
+    // a horn: two slightly detuned saws through a filter that opens as the note swells.
+    // `mute` closes the filter down for a soft, covered sound.
+    function brass(f, when, dur, gain, mute) {
+      const t = ac.currentTime + when, flt = ac.createBiquadFilter(), g = ac.createGain();
+      flt.type = 'lowpass'; flt.Q.value = 2;
+      const open = mute ? f * 2.2 : f * 6;
+      flt.frequency.setValueAtTime(f * 1.2, t); flt.frequency.exponentialRampToValueAtTime(open, t + 0.07); flt.frequency.exponentialRampToValueAtTime(open * 0.6, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + (mute ? 0.12 : 0.04));
+      g.gain.setValueAtTime(gain * 0.85, t + Math.max(0.06, dur - 0.18)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      for (const d of [-4, 4]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; o.connect(flt); o.start(t); o.stop(t + dur + 0.05); }
+      flt.connect(g); g.connect(master);
+    }
+    function drum(when, gain, from, to, dur) { tone(from, dur, 'sine', gain, when, to); noise(0.05, gain * 0.5, 180, when, 'lowpass', 1); }
+    // the big moments: taking an enemy mound, and losing one of yours
+    function captured() {
+      // a snare roll building up...
+      for (let i = 0; i < 12; i++) noise(0.05, 0.03 + i * 0.008, 1800, i * 0.05, 'bandpass', 1.5);
+      // ...then "da-da-da-DAAA" on the horns
+      [[392, 0.62, 0.15], [392, 0.8, 0.15], [392, 0.98, 0.15]].forEach(([f, w, d]) => brass(f, w, d, 0.13));
+      brass(523, 1.16, 1.4, 0.15); brass(659, 1.16, 1.4, 0.1); brass(784, 1.16, 1.4, 0.09); brass(262, 1.16, 1.45, 0.08);
+      drum(1.16, 0.32, 110, 60, 0.6);
+      noise(1.5, 0.09, 6000, 1.16, 'highpass', 0.7);     // cymbal
+    }
+    function lost() {
+      drum(0, 0.3, 80, 42, 0.9);
+      // a slow muted horn falling in C minor, ending on a long low note
+      brass(392, 0.05, 0.6, 0.11, true); brass(311, 0.68, 0.6, 0.11, true); brass(294, 1.3, 0.5, 0.1, true); brass(262, 1.85, 1.5, 0.11, true);
+      brass(131, 1.85, 1.6, 0.06, true);
+      drum(1.85, 0.16, 70, 40, 1.1);
+    }
     const SOUNDS = {
       siren: () => { tone(440, 0.55, 'sawtooth', 0.11, 0, 900); tone(445, 0.55, 'square', 0.05, 0, 905); tone(440, 0.55, 'sawtooth', 0.11, 0.62, 900); tone(445, 0.55, 'square', 0.05, 0.62, 905); },
       horn: () => { tone(147, 1.1, 'sawtooth', 0.12); tone(196, 1.1, 'sawtooth', 0.09, 0.05); tone(98, 1.2, 'triangle', 0.15); },
@@ -3475,9 +3505,10 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       fanfare: () => notes([523, 659, 784, 1047], 'triangle', 0.17, 0.11, 0.16),
       queenIn: () => notes([392, 523, 659, 784, 1047], 'triangle', 0.15, 0.1, 0.15),
       win: () => { notes([523, 659, 784, 1047, 1319], 'triangle', 0.17, 0.13, 0.2); notes([262, 330, 392, 523], 'sine', 0.1, 0.16, 0.25); },
-      lose: () => notes([392, 330, 262, 196], 'sawtooth', 0.08, 0.28, 0.3)
+      lose: () => notes([392, 330, 262, 196], 'sawtooth', 0.08, 0.28, 0.3),
+      captured, lost
     };
-    const GAP = { fight: 85, food: 380, siren: 2600, dig: 300, death: 260, horn: 1500, queen: 1500, select: 60 };
+    const GAP = { captured: 2500, lost: 2500, fight: 85, food: 380, siren: 2600, dig: 300, death: 260, horn: 1500, queen: 1500, select: 60 };
     function play(name, v) {
       if (!ac || muted || ac.state !== 'running') return;
       const now = performance.now();
