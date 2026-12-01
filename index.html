@@ -310,6 +310,67 @@ h1 { font-size: 21px; white-space: nowrap; }
 }
 @media (max-width: 420px) { .seg button { padding: 6px 8px; font-size: 12px; } h1 { font-size: 18px; } }
 .iconbtn.wide { width: auto; padding: 0 10px; font: 600 13px var(--font-body); }
+.panelsbtn { display: none; }
+/* ---------- phones held sideways: thin bar, full-screen map, panels in a drawer ---------- */
+@media (max-height: 500px) and (orientation: landscape) {
+  .app { padding: 4px max(6px, env(safe-area-inset-right, 0px)) 4px max(6px, env(safe-area-inset-left, 0px)); grid-template-rows: auto minmax(0, 1fr); gap: 4px; }
+  .bar { flex-wrap: nowrap; gap: 5px; overflow-x: auto; scrollbar-width: none; }
+  .bar::-webkit-scrollbar { display: none; }
+  .bar h1, #diffTag, .sound input, .clock .lbl, .bar .grow, #tools .long { display: none; }
+  .bar > * { flex: none; }
+  .mark { width: 22px; height: 22px; }
+  .clock { gap: 5px; }
+  .clock .num { font-size: 17px; }
+  .clock .weather { min-width: 0; font-size: 10.5px; }
+  .seg button { padding: 6px 7px; font-size: 11.5px; }
+  .iconbtn { height: 30px; width: 32px; font-size: 14px; }
+  .iconbtn.wide { padding: 0 8px; font-size: 12px; }
+  .panelsbtn { display: inline-block; }
+  .panelsbtn[aria-expanded="true"] { background: var(--clay); color: #fff; border-color: var(--clay); }
+  .panelsbtn.alarm { background: #b3261e; color: #fff; border-color: #ff6a5a; animation: bannerPulse 0.8s ease-in-out infinite alternate; }
+  /* the panels slide in over the right of the map */
+  .striptabs, .strip { position: fixed; right: max(6px, env(safe-area-inset-right, 0px)); width: min(42vw, 380px); z-index: 30; }
+  .striptabs { top: 42px; display: flex; box-shadow: 0 6px 20px rgba(0,0,0,0.5); }
+  .striptabs button { flex: 1; padding: 6px 2px; font-size: 11px; }
+  .strip { top: 74px; bottom: 6px; display: block; height: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.6); }
+  .app:not(.drawer) .striptabs, .app:not(.drawer) .strip { display: none; }
+  .strip .card { display: none; height: 100%; overflow: auto; }
+  .strip[data-active="colonies"] .card[data-p="colonies"], .strip[data-active="colony"] .card[data-p="colony"],
+  .strip[data-active="work"] .card[data-p="work"], .strip[data-active="nest"] .card[data-p="nest"],
+  .strip[data-active="log"] .card[data-p="log"] { display: flex; }
+  /* map buttons in a narrow column on the left */
+  .zoomctl { flex-direction: column; flex-wrap: nowrap; align-items: stretch; width: 98px; top: 6px; left: 6px; gap: 3px; }
+  .zoomctl button { white-space: nowrap; }
+  .zoomctl button { height: 27px; min-width: 30px; padding: 0 7px; font-size: 11px; }
+  .alerts { top: 6px; left: 110px; right: 6px; gap: 5px; }
+  .banner { padding: 6px 10px; gap: 10px; }
+  .banner b { font-size: 14px; }
+  .banner span { font-size: 11.5px; }
+  .banner .btn { padding: 6px 10px; font-size: 12px; }
+  .toast { font-size: 11.5px; padding: 4px 6px 4px 8px; max-width: 340px; }
+  .fstatus { left: 110px; right: auto; bottom: 6px; transform: none; font-size: 10.5px; max-width: calc(100% - 230px); white-space: normal; padding: 3px 8px; }
+  .selbadge { top: auto; bottom: 6px; left: 110px; font-size: 10.5px; padding: 3px 8px; z-index: 3; }
+  #mini { right: 6px; bottom: 6px; }
+  .stage.alarm::after { box-shadow: inset 0 0 0 3px rgba(255,50,35,0.95), inset 0 0 30px 6px rgba(255,50,35,0.5); }
+  /* popups fit the short screen and scroll if they must */
+  .popup, .overlay, .help, #rt { padding: 6px; }
+  .help { position: fixed; z-index: 45; }
+  .popbox, .overlay .box, .helpbox, .rtbox { padding: 10px 14px; gap: 7px; max-height: calc(100dvh - 12px); overflow: auto; }
+  .popbox h2, .overlay h2, .helpbox h2 { font-size: 17px; }
+  .popbox p, .helpbox p, .overlay p { font-size: 12.5px; }
+  .diffs { gap: 5px; }
+  .diffbtn { padding: 6px 10px; }
+  .diffbtn b { font-size: 14px; }
+  .mpslots li { padding: 4px 8px; }
+  .mpcode b { font-size: 18px; }
+  .btn { padding: 7px 12px; font-size: 13px; }
+  .rtrow button { height: 28px; }
+  .offermenu { width: 210px; padding: 8px 10px; gap: 6px; }
+  /* main menu: bigger buttons to tap */
+  .menuPanel { left: 36%; width: 28%; top: 57%; height: 40%; gap: 1cqw; }
+  .mbtn { font-size: 2.2cqw; height: 4.6cqw; }
+  .msnd { font-size: 2.2cqw; }
+}
 /* ---------- splash, menu, tutorial ---------- */
 .screens { position: fixed; inset: 0; z-index: 50; background: #140d09; display: grid; place-items: center; overflow: hidden; }
 #scrBg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -451,12 +512,13 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       <span class="lbl">Day</span><span class="num" id="day">1</span><span class="weather" id="weather">Clear</span><span class="difftag" id="diffTag" title="Difficulty"></span>
     </div>
     <div class="seg" role="group" aria-label="Click tool" id="tools">
-      <button type="button" data-tool="command" aria-pressed="true">Command raiders</button>
-      <button type="button" data-tool="trail" aria-pressed="false">Paint trail</button>
+      <button type="button" data-tool="command" aria-pressed="true">Command<span class="long"> raiders</span></button>
+      <button type="button" data-tool="trail" aria-pressed="false">Paint<span class="long"> trail</span></button>
     </div>
     <div class="seg"><button type="button" id="selToggle" aria-pressed="false" hidden>Select</button></div>
     <span class="grow"></span>
     <button type="button" id="menuBtn" class="iconbtn wide">Menu</button>
+    <button type="button" id="panelsBtn" class="iconbtn wide panelsbtn" aria-expanded="false" aria-controls="strip">Panels</button>
     <button type="button" id="helpBtn" class="iconbtn" aria-expanded="false" aria-controls="help" aria-label="How to play">?</button>
     <div class="sound">
       <button type="button" id="mute" class="iconbtn" aria-pressed="false" aria-label="Mute">🔊</button>
@@ -2388,7 +2450,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   }
 
   function sizeMini() {
-    MW = CW < 520 ? 120 : 170; MH = Math.round(MW * GH / GW);
+    MW = CH < 380 ? 110 : CW < 520 ? 120 : 170; MH = Math.round(MW * GH / GW);
     mini.width = Math.round(MW * DPR); mini.height = Math.round(MH * DPR);
     mini.style.width = MW + 'px'; mini.style.height = MH + 'px';
     miniBase.width = mini.width; miniBase.height = mini.height;
@@ -3268,6 +3330,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       } else bn.hidden = true;
     }
     wasAttacked = new Set(under.map(c => c.id));
+    $('panelsBtn').classList.toggle('alarm', !!under.length && !s.over);
     Snd.setRain(!!s.rain && !s.over);
   }
 
@@ -3745,6 +3808,13 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   $('helpBtn').addEventListener('click', () => showHelp($('help').hidden));
   $('helpClose').addEventListener('click', () => showHelp(false));
   $('help').addEventListener('click', ev => { if (ev.target.id === 'help') showHelp(false); });
+  // phones held sideways keep the panels in a drawer that slides over the map
+  $('panelsBtn').addEventListener('click', () => {
+    const app = document.querySelector('.app'), open = !app.classList.contains('drawer');
+    app.classList.toggle('drawer', open);
+    $('panelsBtn').setAttribute('aria-expanded', String(open));
+    if (open) { updateHud(); requestAnimationFrame(sizeNest); }
+  });
   document.querySelectorAll('#stripTabs button').forEach(b => b.addEventListener('click', () => {
     $('strip').dataset.active = b.dataset.p;
     document.querySelectorAll('#stripTabs button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
