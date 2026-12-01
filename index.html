@@ -449,6 +449,17 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 .colonies .dip { margin-top: 2px; align-self: flex-start; font: 600 10px var(--font-body); color: var(--bone); background: transparent; border: 1px solid var(--loam-3); border-radius: 5px; padding: 1px 6px; cursor: pointer; white-space: nowrap; }
 .colonies .dip.on { color: #9fe870; border-color: #4f7a35; }
 .colonies .dip:disabled { opacity: 0.6; cursor: default; }
+.newbie { position: absolute; left: 50%; bottom: calc(100% + 1.2cqw); transform: translateX(-50%); display: flex; align-items: center; gap: 0.4cqw; white-space: nowrap; z-index: 2;
+  background: linear-gradient(#ffd65a, #e8a33a); border-radius: 0.8cqw; box-shadow: 0 0.4cqw 1.6cqw rgba(0,0,0,0.6); animation: newbieBob 1.6s ease-in-out infinite; }
+.newbie[hidden] { display: none; }
+.newbie::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -0.8cqw; border: 0.8cqw solid transparent; border-top-color: #e8a33a; }
+.newbiego { font: 700 1.45cqw var(--font-body); color: #2a1a0c; background: none; border: 0; padding: 0.7cqw 0.4cqw 0.7cqw 1.2cqw; cursor: pointer; }
+.newbiex { font: 700 1.2cqw var(--font-body); color: #5a3a14; background: none; border: 0; padding: 0.5cqw 0.9cqw 0.5cqw 0.3cqw; cursor: pointer; }
+@keyframes newbieBob { 50% { transform: translateX(-50%) translateY(-0.4cqw); } }
+.mbtn.how.glow { animation: howGlow 1.4s ease-in-out infinite; }
+@keyframes howGlow { 50% { box-shadow: 0 0 1.6cqw 0.4cqw rgba(255,214,90,0.75), inset 0 0.2cqw 0 rgba(255,255,255,0.25); } }
+@media (prefers-reduced-motion: reduce) { .newbie, .mbtn.how.glow { animation: none; } }
+@media (max-aspect-ratio: 1 / 1) { .newbie { bottom: calc(100% + 10px); border-radius: 8px; } .newbiego { font-size: 14px; padding: 8px 4px 8px 12px; } .newbiex { font-size: 13px; padding: 6px 10px 6px 4px; } .newbie::after { border-width: 8px; margin-left: -8px; } }
 .mbtn.multi { background: linear-gradient(#5d7a3a, #34481f); border-color: #8fb35e; }
 .mpbox { width: min(480px, 100%); max-height: calc(100dvh - 32px); overflow: auto; }
 .mpbox #mpStart { display: flex; flex-direction: column; gap: 10px; }
@@ -595,6 +606,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         <p>Wipe out a mound, hold it with raiders for a day, and a young queen moves in as your outpost.</p>
         <p>Right-click a wild creature to <b>attack</b> it or <b>offer it food</b>: about half the time it joins your raiders. <b>Patrol</b> (P) rings your selected raiders around the nearest of your mounds to guard your workers.</p>
         <p><b>Multiplayer:</b> from the main menu, one player hosts and shares the room code, and friends join with it. Each player runs a colony and the computer can run the rest. The host controls pause and speed. If someone drops out, the computer takes over their colony until they rejoin with the same code.</p>
+        <p><b>Zoom</b> with the scroll wheel, a pinch, or + and −. On a phone, turn it sideways; tap <b>Panels</b> for your colonies, workforce, nest and log.</p>
         <p class="keys">Space pause · 1 2 3 speed · + − zoom · arrows pan · A all raiders · P patrol · R release · Esc clear</p>
         <button type="button" class="btn" id="helpClose">Got it</button>
       </div>
@@ -683,6 +695,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     <div class="art">
       <div class="pic"><img src="menu.jpg" alt="Red Mound. A fire ant mound cut away to show its chambers."><canvas id="menuAnts" aria-hidden="true"></canvas></div>
       <div class="menuPanel">
+        <div class="newbie" id="mNewbie" hidden><button type="button" class="newbiego" id="mNewbieGo">New here? Start with <b>How to Play</b> ➜</button><button type="button" class="newbiex" id="mNewbieX" aria-label="Hide this tip">✕</button></div>
         <button type="button" class="mbtn resume" id="mResume" hidden>Resume</button>
         <button type="button" class="mbtn new" id="mNew">New Game</button>
         <button type="button" class="mbtn multi" id="mMulti">Multiplayer</button>
@@ -4881,15 +4894,19 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 
   // tutorial pages: a little picture plus a few lines
   const TUT = [
-    { t: 'Take over the yard', x: 'Four fire ant colonies start in random spots around a backyard. <b>You win by wiping out every rival colony.</b> Kill a colony\'s last queen and it is gone for good. Lose all of your queens and the game is over.' },
-    { t: 'Scout the dark', x: 'The yard starts dark. <b>It only opens up where your ants walk.</b> Rival mounds stay hidden until your scouts find them, and the rivals can\'t see you either. About a third of your raiders wander off to scout on their own.' },
-    { t: 'Food keeps you alive', x: '<b>Foragers</b> roam for food and lay an amber scent trail home, and other foragers follow it. Food is shared by every mound you own. If the stores run empty, your ants and queens starve. Use <b>Paint trail</b> to point foragers somewhere.' },
+    { t: 'Take over the yard', x: 'Four fire ant colonies start in random spots around a backyard. Pick <b>Easy, Normal or Hard</b> when you start. <b>You win by wiping out every rival colony</b>, or by sharing the victory with your allies. Kill a colony\'s last queen and it is gone for good. Lose all of your queens and the game is over.' },
+    { t: 'Scout the dark', x: 'The yard starts dark. <b>It only opens up where your ants walk.</b> Rival mounds stay hidden until your scouts find them. About a third of your raiders wander off to scout on their own. <b>Zoom</b> with the scroll wheel, a two-finger pinch, or the <b>+ and −</b> buttons. Zoom right in to watch your ants up close.' },
+    { t: 'Food keeps you alive', x: '<b>Foragers</b> roam for food and lay an amber scent trail home, and other foragers follow it. <b>Food looks like what it is</b>: a dead cricket, a scatter of seeds, a fallen peach. It shrinks as your ants carry it off. Food is shared by every mound you own, and if the stores run empty your ants starve. Use <b>Paint trail</b> to point foragers somewhere.' },
     { t: 'Set the workforce', x: 'Each mound has its own sliders, and they add up to 100%. They decide <b>what each new ant becomes when it hatches</b>: <b>foragers</b> find food, <b>diggers</b> add chambers, <b>nurses</b> raise eggs faster, and <b>defenders</b> and <b>raiders</b> fight. Use <b>Retrain</b> to switch ants you already have to new jobs.' },
-    { t: 'Defenders and raiders', x: '<b>Defenders</b> (pale ring) never leave their own mound. <b>Raiders</b> (orange dot) are your army. They hunt creatures, answer alarms, scout, and go wherever you send them. Raiders from all your mounds fight together.' },
-    { t: 'Command your raiders', x: '<b>Drag a box</b> to select raiders, or press <b>A</b> or the All raiders button. Then <b>right-click</b> open ground to hold it, a rival mound to attack it, a creature to hunt it, or your own mound to guard it. Press <b>Patrol</b> (or <b>P</b>) and they spread out in a ring around the nearest of your mounds to protect your workers. Press <b>R</b> to let them act on their own again. On touch screens, turn on <b>Select</b> and tap to send.' },
-    { t: 'Beware the creatures', x: 'Wolf spiders, ground beetles and centipedes guard big prizes. Foragers run from them, but raiders can bring them down. Or send raiders with <b>an offer of food</b>: about half the time the creature joins your army as a raider. When one kills your ants, <b>a red X flashes</b> where it happened and an alert tells you where.' },
-    { t: 'Raids and defense', x: 'A mound fights back with every ant inside it, so <b>send a big army, not a trickle</b>. Right-clicking a rival mound tells you how many ants guard it. When you are attacked, <b>a red banner and siren</b> warn you and the game drops to normal speed.' },
-    { t: 'Capture outposts', x: 'When a mound falls it stands empty. <b>Hold it with raiders for a day</b> and, for 60 food, a young queen moves in as your outpost. It raises its own ants and defenders, and it is a backup queen if your home mound falls.' }
+    { t: 'Defenders and raiders', x: '<b>Defenders</b> (pale ring) never leave their own mound. <b>Raiders</b> (orange dot) are your army. They hunt creatures, answer alarms, scout, and go wherever you send them. Raiders from all your mounds fight together. Big-headed <b>soldiers</b> hit hardest.' },
+    { t: 'Command your raiders', x: '<b>Drag a box</b> to select raiders, or press <b>A</b> or the All raiders button. Then <b>right-click</b> open ground to hold it, a rival mound to attack it, a creature to hunt it, or your own mound to guard it. Press <b>Patrol</b> (or <b>P</b>) and they spread out in a ring around the nearest of your mounds. Press <b>R</b> to let them act on their own again.' },
+    { t: 'Beware the creatures', x: 'Wolf spiders, ground beetles and centipedes guard big prizes. Foragers run from them, but raiders can bring them down. Or right-click one and <b>offer it food</b>: about half the time the creature joins your army as a raider. When one kills your ants, <b>a red X flashes</b> where it happened.' },
+    { t: 'Storming a mound', x: 'Once your raiders break into a rival mound, a <b>raid window</b> shows its chambers. They fight <b>room by room</b> from the entrance. The queen keeps running to her <b>best-guarded room</b>, and she can only be hurt once every other room has fallen. Taking a brood room destroys its eggs, and taking a food room carries off its stores. Pull out, and the defenders take the rooms back.' },
+    { t: 'Raids and defense', x: '<b>Send a big army, not a trickle</b>: right-clicking a rival mound tells you how many ants guard it. Your own queen gets the same protection, so enemies must fight through your whole nest. When you are attacked, <b>a red banner and siren</b> warn you, and the log tells you when enemies get inside.' },
+    { t: 'Capture outposts', x: 'When a mound falls it stands empty. <b>Hold it with raiders for a day</b> and, for 60 food, a young queen moves in as your outpost. It raises its own ants and defenders, and it is a backup queen if your home mound falls. You hear a fanfare when you take a mound, and a sad horn when you lose one.' },
+    { t: 'Alliances', x: 'In the Colonies panel, <b>Offer alliance</b> to a colony you have found. Allies\' ants don\'t fight each other. <b>Attacking an ally asks you first</b>, because it breaks the alliance. Watch out: a computer ally may <b>betray</b> you once it grows much stronger. If only allies are left, everyone <b>votes</b>: all yes is a shared victory, and any no means you fight to the end.' },
+    { t: 'Play with friends', x: 'Choose <b>Multiplayer</b> on the main menu. One player <b>hosts</b> and shares the room code, and friends <b>join</b> with it. Everyone <b>picks a colour</b>, and the host sets the rest to Computer or Empty. The host controls pause and speed. If someone drops out, the computer runs their colony until they rejoin with the same code.' },
+    { t: 'Playing on a phone', x: '<b>Turn your phone sideways</b> for a full-screen map. Drag to move around and <b>pinch to zoom</b>. Turn on <b>Select</b> to box your raiders, then <b>tap</b> where to send them. The <b>Panels</b> button slides out your colonies, workforce, nest and log, and it glows red when you are under attack.' }
   ];
   const tutArt = $('tutArt'), tctx = tutArt.getContext('2d');
   function drawTut(time) {
@@ -4912,6 +4929,18 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const X = (x, y, r, a) => { g.strokeStyle = `rgba(255,40,30,${a})`; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - r, y - r); g.lineTo(x + r, y + r); g.moveTo(x + r, y - r); g.lineTo(x - r, y + r); g.stroke(); g.lineCap = 'butt'; };
     const label = (t, x, y, col) => { g.font = '600 12px "IBM Plex Mono", monospace'; const w = g.measureText(t).width + 10; g.fillStyle = 'rgba(20,13,9,0.8)'; g.fillRect(x - w / 2, y - 9, w, 18); g.fillStyle = col || '#f0e5d3'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y + 0.5); };
     const fl = 0.5 + 0.5 * Math.sin(time / 120), T = time / 1000;
+    // an ant with walking legs, for the pictures
+    const walker = (x, y, a, t, L, ph) => {
+      const d = COLONY_DEFS[t || 0], c = Math.cos(a), sn = Math.sin(a), st = (ph ?? T * 9);
+      g.strokeStyle = d.body; g.lineWidth = Math.max(1, L * 0.06); g.lineCap = 'round'; g.beginPath();
+      for (let i = 0; i < 3; i++) for (const sd of [-1, 1]) {
+        const sw = Math.sin(st + ((i + (sd > 0 ? 1 : 0)) % 2) * Math.PI) * 0.22 * L, bx = (0.08 - i * 0.08) * L, fx = bx + (0.32 - i * 0.36) * L + sw;
+        g.moveTo(x + c * bx, y + sn * bx); g.lineTo(x + c * fx - sn * sd * 0.5 * L, y + sn * fx + c * sd * 0.5 * L);
+      }
+      for (const sd of [-1, 1]) { g.moveTo(x + c * 0.42 * L, y + sn * 0.42 * L); g.lineTo(x + c * 0.75 * L - sn * sd * 0.25 * L, y + sn * 0.75 * L + c * sd * 0.25 * L); }
+      g.stroke();
+      drawAnt(g, x, y, a, L, d.head, d.body);
+    };
     switch (tutPage) {
       case 0: {
         const P = [[90, 70, 0], [390, 60, 1], [110, 180, 2], [380, 180, 3]];
@@ -4932,10 +4961,12 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       }
       case 2: {
         mound(80, 130, COLONY_DEFS[0].head);
-        g.fillStyle = '#d9c58f'; g.beginPath(); g.arc(400, 80, 16, 0, TAU); g.fill();
-        g.strokeStyle = 'rgba(240,170,60,0.7)'; g.lineWidth = 7; g.beginPath(); g.moveTo(80, 130); g.quadraticCurveTo(240, 40, 400, 80); g.stroke();
-        for (let i = 0; i < 7; i++) { const k = (T * 0.2 + i / 7) % 1, x = (1 - k) ** 2 * 80 + 2 * (1 - k) * k * 240 + k * k * 400, y = (1 - k) ** 2 * 130 + 2 * (1 - k) * k * 40 + k * k * 80; ant(x, y, Math.atan2(80 - 130 + k * 0, 320) - 0.2 + k * 0.4, 0); }
-        label('Food', 400, 112, '#ffd65a'); label('Scent trail', 240, 92, '#f1c45a');
+        g.strokeStyle = 'rgba(240,170,60,0.55)'; g.lineWidth = 6; g.beginPath(); g.moveTo(80, 130); g.quadraticCurveTo(240, 40, 400, 80); g.stroke();
+        // the real food drawings: a dead cricket and a scatter of seeds
+        g.save(); g.translate(400, 80); g.scale(15, 15); drawFood(g, { x: 0, y: 0, kind: 'cricket', amount: 90, max: 90, seed: 4 }); g.restore();
+        g.save(); g.translate(320, 185); g.scale(13, 13); drawFood(g, { x: 0, y: 0, kind: 'seeds', amount: 70, max: 90, seed: 9 }); g.restore();
+        for (let i = 0; i < 6; i++) { const k = (T * 0.2 + i / 6) % 1, x = (1 - k) ** 2 * 80 + 2 * (1 - k) * k * 240 + k * k * 400, y = (1 - k) ** 2 * 130 + 2 * (1 - k) * k * 40 + k * k * 80; walker(x, y, Math.atan2(-20, 320) + (k - 0.5) * 0.9, 0, 30, T * 9 + i); }
+        label('Dead cricket', 400, 130, '#ffd65a'); label('Seeds', 320, 226, '#ffd65a'); label('Scent trail', 220, 70, '#f1c45a');
         break;
       }
       case 3: {
@@ -4952,8 +4983,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       }
       case 4: {
         mound(130, 125, COLONY_DEFS[0].head);
-        for (let i = 0; i < 5; i++) { const a = T * 0.6 + i * TAU / 5, x = 130 + Math.cos(a) * 58, y = 125 + Math.sin(a) * 58; g.strokeStyle = 'rgba(240,229,211,0.85)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 16, 0, TAU); g.stroke(); ant(x, y, a + Math.PI / 2, 0, 11); }
-        for (let i = 0; i < 4; i++) { const k = (T * 0.2 + i / 4) % 1, x = 230 + k * 220, y = 120 + (i - 1.5) * 32; g.fillStyle = '#ff8a3d'; g.beginPath(); g.arc(x - 26, y, 4.5, 0, TAU); g.fill(); ant(x, y, 0, 0, 11); }
+        for (let i = 0; i < 5; i++) { const a = T * 0.6 + i * TAU / 5, x = 130 + Math.cos(a) * 58, y = 125 + Math.sin(a) * 58; g.strokeStyle = 'rgba(240,229,211,0.85)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 16, 0, TAU); g.stroke(); walker(x, y, a + Math.PI / 2, 0, 28); }
+        for (let i = 0; i < 4; i++) { const k = (T * 0.2 + i / 4) % 1, x = 230 + k * 220, y = 120 + (i - 1.5) * 32; g.fillStyle = '#ff8a3d'; g.beginPath(); g.arc(x - 26, y, 4.5, 0, TAU); g.fill(); walker(x, y, 0, 0, 28, T * 10 + i); }
         label('Defenders', 150, 44); label('Raiders', 380, 44, '#ffc29a');
         break;
       }
@@ -4966,16 +4997,40 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         g.beginPath(); g.arc(tx, ty, 12 + fl * 4, 0, TAU); g.stroke();
         g.fillStyle = '#fff'; g.beginPath(); g.moveTo(tx + 6, ty + 6); g.lineTo(tx + 6, ty + 30); g.lineTo(tx + 12, ty + 24); g.lineTo(tx + 20, ty + 36); g.lineTo(tx + 24, ty + 33); g.lineTo(tx + 17, ty + 22); g.lineTo(tx + 25, ty + 21); g.closePath(); g.fill();
         label('Drag a box', 115, 50, '#d8f7c2'); label('Right-click', tx, 70, '#bfe3ff');
+        g.strokeStyle = 'rgba(143,208,255,0.6)'; g.setLineDash([5, 5]); g.beginPath(); g.arc(tx, ty, 34, 0, TAU); g.stroke(); g.setLineDash([]);
         break;
       }
       case 6: {
-        g.save(); g.translate(150, 120); g.scale(9, 9); drawCreature(g, { type: 'spider', a: Math.sin(T) * 0.3, id: 1, x: 0, y: 0, hp: 30, maxHp: 30 }, time); g.restore();
-        X(330, 100, 16 + fl * 3, 0.4 + 0.6 * fl); X(370, 150, 12, 0.4 + 0.6 * fl);
-        label('×3', 400, 80, '#fff');
-        label('Wolf spider', 150, 40, '#ffd65a');
+        g.save(); g.translate(120, 125); g.scale(13, 13); drawCreature(g, { type: 'spider', a: Math.sin(T) * 0.3, id: 1, x: 0, y: 0, hp: 30, maxHp: 30 }, time); g.restore();
+        // a centipede winding in a circle so its body follows its head
+        const ca = T * 0.5, cx = 330 + Math.cos(ca) * 7, cy = 125 + Math.sin(ca) * 5;
+        g.save(); g.translate(330 - 330 * 7, 125 - 125 * 7); g.scale(7, 7);
+        drawCreature(g, { type: 'centipede', id: 7777, x: cx, y: cy, a: ca + Math.PI / 2, hp: 110, maxHp: 110 }, time); g.restore();
+        label('Wolf spider', 120, 40, '#ffd65a'); label('Centipede', 330, 40, '#ffd65a');
+        label('Offer food: ½ chance it joins you', 240, 220, '#9fe870');
         break;
       }
       case 7: {
+        // a cut-away nest: rooms taken in your colour, the one being fought over flashing, the queen running
+        g.fillStyle = '#2b3438'; g.fillRect(0, 0, W, 40);
+        const lay = g.createLinearGradient(0, 40, 0, H); lay.addColorStop(0, '#6b4a2f'); lay.addColorStop(1, '#3b281a'); g.fillStyle = lay; g.fillRect(0, 40, W, H - 40);
+        const R = [[240, 80], [150, 120], [330, 125], [110, 190], [250, 180], [380, 195]], par = [-1, 0, 0, 1, 1, 2];
+        g.strokeStyle = '#1d130d'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(240, 40); g.lineTo(240, 80);
+        R.forEach(([x, y], i) => { if (par[i] >= 0) { g.moveTo(R[par[i]][0], R[par[i]][1]); g.lineTo(x, y); } }); g.stroke();
+        const stage = Math.floor((T * 0.35) % 6), queenAt = [5, 5, 4, 4, 3, 3][stage];
+        R.forEach(([x, y], i) => {
+          const taken = [0, 2, 1, 5, 4, 3].indexOf(i) < stage;
+          g.fillStyle = '#1d130d'; g.beginPath(); g.ellipse(x, y, 34, 17, 0, 0, TAU); g.fill();
+          if (taken) { g.fillStyle = 'rgba(201,86,44,0.4)'; g.beginPath(); g.ellipse(x, y, 34, 17, 0, 0, TAU); g.fill(); }
+          if (i === [0, 2, 1, 5, 4, 3][stage]) { g.strokeStyle = `rgba(255,70,50,${0.4 + 0.6 * fl})`; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y, 37, 20, 0, 0, TAU); g.stroke(); for (let k = 0; k < 3; k++) walker(x - 18 + k * 9, y + 4 - k * 3, 0.3 * k, 0, 16, T * 12 + k); }
+          else if (!taken) for (let k = 0; k < 2; k++) walker(x - 10 + k * 18, y, k * 2, 2, 14, T * 6 + k);
+        });
+        drawAnt(g, R[queenAt][0], R[queenAt][1] - 2, 0, 34, COLONY_DEFS[2].major, COLONY_DEFS[2].body);
+        label('Queen', R[queenAt][0], R[queenAt][1] - 28, '#ffd65a');
+        label('Room by room to the queen', 240, 20, '#ffc29a');
+        break;
+      }
+      case 8: {
         mound(240, 140, COLONY_DEFS[0].head);
         g.strokeStyle = `rgba(255,60,40,${0.4 + 0.6 * fl})`; g.lineWidth = 4; g.beginPath(); g.arc(240, 140, 30 + fl * 6, 0, TAU); g.stroke();
         for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + T * 0.2, d = 56 + Math.sin(T * 3 + i) * 4; ant(240 + Math.cos(a) * d, 140 + Math.sin(a) * d, a + Math.PI, 1, 10); }
@@ -4983,13 +5038,50 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         g.fillStyle = '#fff'; g.font = '900 17px "Archivo", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('YOUR MOUND IS UNDER ATTACK', 240, 40);
         break;
       }
-      case 8: {
+      case 9: {
         mound(240, 130, 'rgba(240,229,211,0.6)', true);
         const prog = (T * 0.25) % 1;
         g.strokeStyle = COLONY_DEFS[0].dot; g.lineWidth = 5; g.beginPath(); g.arc(240, 130, 30, -Math.PI / 2, -Math.PI / 2 + TAU * prog); g.stroke();
         for (let i = 0; i < 6; i++) { const a = i * TAU / 6, x = 240 + Math.cos(a) * 62, y = 130 + Math.sin(a) * 62; g.fillStyle = '#ff8a3d'; g.beginPath(); g.arc(x + Math.cos(a) * 22, y + Math.sin(a) * 22, 4.5, 0, TAU); g.fill(); ant(x, y, a + Math.PI, 0, 10); }
         if (prog > 0.85) drawAnt(g, 240, 130, 0, 60, '#b8441f', '#4a2213');
         label(`Empty mound · ${Math.round(prog * 100)}%`, 240, 66);
+        break;
+      }
+      case 10: {
+        mound(110, 120, COLONY_DEFS[0].head); mound(370, 120, COLONY_DEFS[3].head);
+        g.strokeStyle = '#9fe870'; g.lineWidth = 3; g.setLineDash([8, 6]); g.beginPath(); g.moveTo(140, 120); g.lineTo(340, 120); g.stroke(); g.setLineDash([]);
+        label('Allied ✓', 240, 100, '#9fe870');
+        // red and blue ants walking past each other without fighting
+        for (let i = 0; i < 4; i++) { const k = (T * 0.18 + i / 4) % 1; walker(150 + k * 180, 148 + (i % 2) * 16, 0, 0, 28, T * 9 + i); walker(330 - k * 180, 170 + (i % 2) * 16, Math.PI, 3, 28, T * 9 + i * 2); }
+        g.fillStyle = 'rgba(20,13,9,0.85)'; g.fillRect(150, 196, 180, 34); g.fillStyle = '#f0e5d3'; g.font = '600 12px "Archivo", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('Share the victory?', 240, 207); g.fillStyle = '#9fe870'; g.fillText('Yes', 205, 222); g.fillStyle = '#ff8a6a'; g.fillText('No', 275, 222);
+        break;
+      }
+      case 11: {
+        // a lobby: room code and four colours
+        g.fillStyle = 'rgba(36,25,19,0.92)'; g.fillRect(90, 14, 300, 212);
+        g.font = '700 16px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#e8a33a'; g.fillText('ANT-K7Q2', 240, 36);
+        const who = ['Dad (host)', 'You', 'Computer', 'Open'];
+        for (let i = 0; i < 4; i++) {
+          const y = 70 + i * 40, d = COLONY_DEFS[i];
+          g.fillStyle = i === 1 ? 'rgba(232,163,58,0.18)' : 'rgba(20,13,9,0.6)'; g.fillRect(104, y - 15, 272, 30);
+          g.fillStyle = d.head; g.beginPath(); g.arc(122, y, 7, 0, TAU); g.fill();
+          g.textAlign = 'left'; g.font = '700 13px "Archivo", sans-serif'; g.fillStyle = '#f0e5d3'; g.fillText(d.short, 136, y);
+          g.font = '12px "Archivo", sans-serif'; g.fillStyle = i === 1 ? '#e8a33a' : '#b59f86'; g.fillText(who[i], 196, y);
+          if (i === 3) { g.fillStyle = d.head; g.fillRect(300, y - 11, 66, 22); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 11px "Archivo", sans-serif'; g.fillText('Pick ' + d.short, 333, y); }
+        }
+        break;
+      }
+      case 12: {
+        // a phone held sideways, with a two-finger pinch
+        g.fillStyle = '#111'; g.beginPath(); g.roundRect ? g.roundRect(70, 40, 340, 170, 22) : g.rect(70, 40, 340, 170); g.fill();
+        g.fillStyle = '#4a5a2c'; g.fillRect(92, 54, 296, 142);
+        g.fillStyle = '#241913'; g.fillRect(92, 54, 296, 16);
+        g.fillStyle = '#d9542b'; g.fillRect(330, 56, 50, 12); g.fillStyle = '#fff'; g.font = '700 9px "Archivo", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Panels', 355, 62);
+        mound(200, 130, COLONY_DEFS[0].head);
+        const sp = 18 + 14 * (0.5 + 0.5 * Math.sin(T * 2));
+        for (const sd of [-1, 1]) { g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.arc(300 + sd * sp, 135 - sd * sp * 0.5, 11, 0, TAU); g.fill(); }
+        label('Pinch to zoom', 300, 182, '#f0e5d3'); label('Turn sideways', 240, 26, '#ffd65a');
         break;
       }
     }
@@ -5116,7 +5208,16 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   $('diffPick').addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.stopPropagation(); $('diffPick').hidden = true; } });
   $('mNew').addEventListener('click', openDiffPick);
   $('mResume').addEventListener('click', () => showScreen('game'));
-  $('mTut').addEventListener('click', () => { tutPage = 0; showScreen('tut'); });
+  // new players are pointed at the tutorial until they've opened it once (or closed the tip)
+  let tutSeen = false;
+  try { tutSeen = localStorage.getItem('redmound-tut') === '1'; } catch (e) {}
+  function syncNewbie() { $('mNewbie').hidden = tutSeen; $('mTut').classList.toggle('glow', !tutSeen); }
+  function markTutSeen() { tutSeen = true; try { localStorage.setItem('redmound-tut', '1'); } catch (e) {} syncNewbie(); }
+  syncNewbie();
+  const openTut = () => { markTutSeen(); tutPage = 0; showScreen('tut'); };
+  $('mTut').addEventListener('click', openTut);
+  $('mNewbieGo').addEventListener('click', openTut);
+  $('mNewbieX').addEventListener('click', ev => { ev.stopPropagation(); markTutSeen(); });
   $('tutBack').addEventListener('click', () => showTutPage(tutPage - 1));
   $('tutNext').addEventListener('click', () => { if (tutPage === TUT.length - 1) openDiffPick(); else showTutPage(tutPage + 1); });
   $('tutSkip').addEventListener('click', () => showScreen('menu'));
