@@ -404,19 +404,33 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 .menuTitle span { color: var(--clay); }
 .menuBtns { display: flex; flex-direction: column; gap: 10px; }
 .menuSound { display: flex; align-items: center; gap: 10px; }
-.tut { width: min(640px, 100%); height: 100%; justify-content: center; }
-.tutCard { background: var(--loam-2); border: 1px solid var(--loam-3); border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; width: 100%; max-height: 100%; overflow: auto; text-align: left; box-shadow: 0 10px 40px rgba(0,0,0,0.55); }
+.tut { width: min(640px, 100%); height: 100%; height: 100dvh; justify-content: center; }
+.tutCard { background: var(--loam-2); border: 1px solid var(--loam-3); border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; width: 100%; max-height: 100%; min-height: 0; overflow: hidden; text-align: left; box-shadow: 0 10px 40px rgba(0,0,0,0.55); }
 .tutStep { margin: 0; font: 600 11px var(--font-data); letter-spacing: 0.2em; text-transform: uppercase; color: var(--amber); }
 #tutArt { width: 100%; aspect-ratio: 2 / 1; border-radius: 10px; background: #2c3a1f; max-height: 34vh; object-fit: contain; }
 .tutCard h2 { margin: 0; font-family: var(--font-display); font-stretch: 112%; font-weight: 800; font-size: 24px; }
 .tutCard p#tutText { margin: 0; color: var(--bone); font-size: 15px; line-height: 1.55; min-height: 4.6em; }
 .tutCard p#tutText b { color: var(--amber); }
-.tutNav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+/* the card never grows past the screen: the picture and text scroll, the buttons stay put */
+.tutBody { display: flex; flex-direction: column; gap: 10px; flex: 0 1 auto; min-height: 0; overflow: auto; }
+.tutNav { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .tutNav .btn { align-self: center; min-width: 100px; }
 .dots { display: flex; gap: 6px; }
 .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--loam-3); }
 .dots i.on { background: var(--clay); }
-.tutSkip { align-self: center; background: none; border: 0; color: var(--dust); font: 13px var(--font-body); text-decoration: underline; cursor: pointer; }
+.tutSkip { flex: none; align-self: center; background: none; border: 0; color: var(--dust); font: 13px var(--font-body); text-decoration: underline; cursor: pointer; }
+/* phones held sideways: picture on the left, words on the right, buttons always on screen */
+@media (max-height: 500px) and (orientation: landscape) {
+  .tut { width: min(880px, 100%); padding: 6px max(10px, env(safe-area-inset-right, 0px)) 6px max(10px, env(safe-area-inset-left, 0px)); gap: 6px; }
+  .tutCard { padding: 10px 14px; gap: 6px; }
+  .tutBody { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); grid-template-rows: auto auto 1fr; column-gap: 14px; row-gap: 4px; align-content: start; }
+  .tutBody #tutArt { grid-column: 1; grid-row: 1 / span 3; max-height: none; align-self: start; }
+  .tutBody .tutStep, .tutBody h2, .tutBody #tutText { grid-column: 2; }
+  .tutCard h2 { font-size: 18px; }
+  .tutCard p#tutText { font-size: 13.5px; line-height: 1.45; min-height: 0; }
+  .tutNav .btn { padding: 6px 12px; }
+  .tutSkip { font-size: 12px; }
+}
 
 @media (prefers-reduced-motion: reduce) { .soundhint { animation: none; } }
 /* ---------- difficulty picker and update notice ---------- */
@@ -709,10 +723,12 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   </section>
   <section class="scr tut" id="tut" hidden>
     <div class="tutCard">
-      <p class="tutStep" id="tutStep"></p>
-      <canvas id="tutArt" aria-hidden="true"></canvas>
-      <h2 id="tutTitle"></h2>
-      <p id="tutText"></p>
+      <div class="tutBody">
+        <p class="tutStep" id="tutStep"></p>
+        <canvas id="tutArt" aria-hidden="true"></canvas>
+        <h2 id="tutTitle"></h2>
+        <p id="tutText"></p>
+      </div>
       <div class="tutNav">
         <button type="button" class="btn ghost" id="tutBack">Back</button>
         <span class="dots" id="tutDots"></span>
