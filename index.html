@@ -2010,14 +2010,33 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   }
 
   // ---------- creatures ----------
+  // a red X on the map where one of a player's ants was killed
+  function deathMark(s, t, o) {
+    const m = s.marks.find(m => m.tm === t && (m.x - o.x) ** 2 + (m.y - o.y) ** 2 < 49);
+    if (m) { m.n++; m.t = DAY / 2; m.x = (m.x + o.x) / 2; m.y = (m.y + o.y) / 2; }
+    else s.marks.push({ x: o.x, y: o.y, n: 1, t: DAY / 2, born: s.tick, tm: t });
+  }
+  // another colony's ants killed one of a player's foragers out in the yard: mark the spot and,
+  // a little later, tell that player how many that colony got there. Deaths close to one of the
+  // player's own mounds while it's being attacked are left to the attack banner.
+  function rivalKill(s, a, by) {
+    const t = a.t;
+    if (!isHum(t) || a.role !== 'forage' || isFighter(a)) return;
+    for (const c of s.colonies) {
+      if (!c.alive || c.team !== t || (c.nx - a.x) ** 2 + (c.ny - a.y) ** 2 > 25 * 25) continue;
+      if (s.tick - c.underAttack < 300 || (c.siege && s.tick - c.siege.last < 300)) return;
+    }
+    deathMark(s, t, a);
+    let n = s.news.find(n => n.rival === by && n.tm === t && (n.x - a.x) ** 2 + (n.y - a.y) ** 2 < 40 * 40);
+    if (!n) { n = { rival: by, n: 0, at: s.tick, x: a.x, y: a.y, tm: t }; s.news.push(n); }
+    n.n++; n.x = a.x; n.y = a.y;
+  }
   // a creature killed one of a player's ants: mark the spot and tell that player
   function creatureKill(s, k, o) {
     const t = o.t;
     s.teams[t].lost++;
     k.lastKill = s.tick;
-    let m = s.marks.find(m => m.tm === t && (m.x - o.x) ** 2 + (m.y - o.y) ** 2 < 49);
-    if (m) { m.n++; m.t = DAY / 2; m.x = (m.x + o.x) / 2; m.y = (m.y + o.y) / 2; }
-    else s.marks.push({ x: o.x, y: o.y, n: 1, t: DAY / 2, born: s.tick, tm: t });
+    deathMark(s, t, o);
     let n = s.news.find(n => n.id === k.id && n.tm === t);
     if (!n) { n = { id: k.id, type: k.type, n: 0, at: s.tick, x: o.x, y: o.y, tm: t }; s.news.push(n); }
     n.n++; n.x = o.x; n.y = o.y;
@@ -2275,6 +2294,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         if (a.hp <= 0 && typeof a.hitBy === 'number' && a.hitBy >= 0 && a.hitBy !== a.t) {
           const K = s.teams[a.hitBy];
           K.kills++; K.food = Math.min(storage(K), K.food + 0.5);
+          if (!a.inside) rivalKill(s, a, a.hitBy);
         }
         a.gone = true;
         c.ants.splice(i, 1);
@@ -2492,14 +2512,17 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 
     // red X marks where creatures killed your ants fade after half a day
     for (let i = s.marks.length - 1; i >= 0; i--) if (--s.marks[i].t <= 0) s.marks.splice(i, 1);
-    // tell you about creature kills, a few at a time
+    // tell you about creature and rival-ant kills, a few at a time
     for (let i = s.news.length - 1; i >= 0; i--) {
       const n = s.news[i];
       if (s.tick - n.at < 150) continue;
       s.news.splice(i, 1);
-      const msg = `A ${CREATURES[n.type].name} killed ${n.n === 1 ? 'one of your ants' : `${n.n} of your ants`} ${whereIs(n.x, n.y)}.`;
+      const msg = n.rival !== undefined
+        ? `Ants from the ${COLONY_DEFS[n.rival].name} killed ${n.n === 1 ? 'one of your foragers' : `${n.n} of your foragers`} ${whereIs(n.x, n.y)}.`
+        : `A ${CREATURES[n.type].name} killed ${n.n === 1 ? 'one of your ants' : `${n.n} of your ants`} ${whereIs(n.x, n.y)}.`;
       tell(n.tm || 0, msg, 'bad');
       tToast(n.tm || 0, msg, n.x, n.y, 'bad');
+      if (n.rival !== undefined) sfx(n.tm || 0, 'death');
     }
     for (let h = 0; h < 4; h++) {
       const w = s.warns[h];
