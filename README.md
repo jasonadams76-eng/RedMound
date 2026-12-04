@@ -41,6 +41,7 @@ When you play on the website and a new version is pushed, a popup offers a **Rel
 - **Outposts:** wipe out a mound, hold it with raiders for a day, and a young queen moves in as your outpost.
 - **Workforce:** each mound has its own sliders that add up to 100%. They set what new ants become when they hatch (foragers, diggers, nurses, defenders or raiders). Home and Outpost tabs switch between mounds in the Workforce and Nest panels.
 - **Retrain** lets you set how many ants each mound should have in each job. Ants switch jobs a few at a time, about 12 per game day.
+- **Upgrades** (U, or the button in the Colony panel): spend food to make every ant in a job better, at all of your mounds. Each job has 3 tiers costing 40, 90 and 160 food, and each takes one game day to research, one at a time. Computer colonies upgrade too, and a ★ in the Colonies list shows how many upgrades a colony has.
 - **Diggers** at a fully dug mound move to one of your mounds that still has room. When every nest is full, the Diggers slider locks at 0% and the diggers retrain into other jobs.
 - Alerts and banners warn you when a mound is under attack, with a button to jump there.
 

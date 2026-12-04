@@ -292,6 +292,26 @@ h1 { font-size: 21px; white-space: nowrap; }
 .rtrow button { height: 32px; font: 700 16px var(--font-body); color: var(--bone); background: var(--loam-3); border: 0; border-radius: 6px; cursor: pointer; }
 .rtrow button:disabled { opacity: 0.35; cursor: not-allowed; }
 .rtleft { font: 600 13px var(--font-data); }
+#up { position: fixed; z-index: 60; }
+.upbox { width: min(520px, 100%); max-height: 100%; overflow: auto; }
+.uprows { display: flex; flex-direction: column; gap: 8px; }
+.uprow { display: grid; grid-template-columns: 92px minmax(0, 1fr) 104px; align-items: center; gap: 10px; padding: 8px 10px; background: var(--loam); border: 1px solid var(--loam-3); border-radius: 8px; }
+.uprow .job b { display: block; font-weight: 700; }
+.pips { display: flex; gap: 4px; margin-top: 4px; }
+.pips i { width: 14px; height: 6px; border-radius: 3px; background: var(--loam-3); }
+.pips i.on { background: var(--clay); }
+.pips i.go { background: var(--amber); animation: bannerPulse 0.8s ease-in-out infinite alternate; }
+.uprow .what { min-width: 0; font-size: 12.5px; color: var(--dust); }
+.uprow .what b { color: var(--bone); font-weight: 600; }
+.uprow .btn { align-self: center; justify-self: stretch; padding: 8px 6px; font-size: 12.5px; text-align: center; }
+.upbar { height: 5px; background: var(--loam-3); border-radius: 3px; overflow: hidden; margin-top: 5px; }
+.upbar i { display: block; height: 100%; width: 0; background: var(--amber); }
+.upnote { font: 600 13px var(--font-data); color: var(--amber) !important; }
+.colhead { display: flex; align-items: center; gap: 8px; }
+.colhead h2 { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.colhead .rtbtn { flex: none; }
+.colonies .ups { color: var(--amber); }
+@media (max-width: 480px) { .uprow { grid-template-columns: minmax(0, 1fr) 96px; } .uprow .what { grid-column: 1 / -1; grid-row: 2; } }
 .rtleft.bad { color: var(--amber); }
 @media (max-width: 1150px) {
   .sound input { display: none; }
@@ -621,10 +641,11 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         <p><b>Alliances:</b> use <b>Offer alliance</b> on a colony in the Colonies panel. Allies' ants don't fight each other. Ordering an attack on an ally asks first, because it breaks the alliance. If only allies are left, everyone votes on sharing the victory.</p>
         <p><b>Storming a mound:</b> once your raiders break in, a raid window shows the chambers. Fight room by room; the queen keeps fleeing to her best-guarded room and can only be hurt once every other room has fallen.</p>
         <p>Wipe out a mound, hold it with raiders for a day, and a young queen moves in as your outpost.</p>
+        <p><b>Upgrades</b> (U, or the button in the Colony panel): spend food to make a whole job better, 3 tiers each, one researched at a time. Rivals upgrade too; a ★ in the Colonies list shows how many they have.</p>
         <p>Right-click a wild creature to <b>attack</b> it or <b>offer it food</b>: about half the time it joins your raiders. <b>Patrol</b> (P) rings your selected raiders around the nearest of your mounds to guard your workers.</p>
         <p><b>Multiplayer:</b> from the main menu, one player hosts and shares the room code, and friends join with it. Each player runs a colony and the computer can run the rest. The host controls pause and speed. If someone drops out, the computer takes over their colony until they rejoin with the same code.</p>
         <p><b>Zoom</b> with the scroll wheel, a pinch, or + and −. On a phone, turn it sideways; tap <b>Panels</b> for your colonies, workforce, nest and log.</p>
-        <p class="keys">Space pause · 1 2 3 speed · + − zoom · arrows pan · A all raiders · P patrol · R release · Esc clear</p>
+        <p class="keys">Space pause · 1 2 3 speed · + − zoom · arrows pan · A all raiders · P patrol · R release · U upgrades · Esc clear</p>
         <button type="button" class="btn" id="helpClose">Got it</button>
       </div>
     </div>
@@ -635,6 +656,15 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         <div class="rtrows" id="rtRows"></div>
         <p class="rtleft" id="rtLeft"></p>
         <div class="row"><button type="button" class="btn" id="rtOk">Confirm</button><button type="button" class="btn ghost" id="rtStop" hidden>Stop retraining</button><button type="button" class="btn ghost" id="rtCancel">Cancel</button></div>
+      </div>
+    </div>
+    <div class="overlay" id="up" hidden>
+      <div class="box upbox" role="dialog" aria-labelledby="upTitle">
+        <h2 id="upTitle">Upgrade your ants</h2>
+        <p>Spend food to make every ant in a job better, at all of your mounds. Each upgrade takes one game day to research, one at a time. Bigger upgrades need more chambers to store the food.</p>
+        <p class="upnote" id="upNote"></p>
+        <div class="uprows" id="upRows"></div>
+        <div class="row"><button type="button" class="btn ghost" id="upClose">Close</button></div>
       </div>
     </div>
     <div class="overlay" id="overlay" hidden>
@@ -661,7 +691,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     </section>
 
     <section class="card" data-p="colony">
-      <h2>Your colony</h2>
+      <div class="colhead"><h2>Your colony</h2><button type="button" class="rtbtn" id="upBtn" title="Upgrade your ants (U)">Upgrades</button></div>
       <dl class="stats">
         <div><dt>Workers</dt><dd id="sWorkers">0</dd></div>
         <div><dt>Majors</dt><dd id="sMajors">0</dd></div>
@@ -805,9 +835,38 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const CLAIM_COST = 60;         // food it takes to raise a young queen for a captured mound
   // c is a mound here; a team (colony) can own several mounds
-  const housing = c => 15 + 25 * c.rooms;
+  // ---------- upgrades: each job has 3 tiers, researched one at a time with colony food ----------
+  const UP_COST = [40, 90, 160];
+  const UP_TIME = DAY;           // one game day to research a tier
+  const UPGRADES = {
+    forage: ['Bigger loads', 'Long legs', 'Keen antennae'],
+    dig: ['Strong mandibles', 'Tireless diggers', 'Vaulted chambers'],
+    nurse: ['Warm brood', 'Fertile queen', 'Royal jelly'],
+    defend: ['Thick armor', 'Sharp stings', 'Fortress'],
+    raid: ['Strong jaws', 'Battle armor', 'Forced march']
+  };
+  const UP_TEXT = {
+    forage: ['Foragers carry 3 food instead of 2 (soldiers 4).', 'Foragers walk 15% faster.', 'Foragers spot food from farther away and lay stronger trails.'],
+    dig: ['Diggers dig 30% faster.', 'Diggers dig 60% faster, and rain no longer slows them.', 'Every chamber stores 15 more food and houses 5 more ants.'],
+    nurse: ['Brood grows 20% faster.', 'The queen lays eggs 25% more often.', 'More soldiers hatch: half of new fighters, and more workers.'],
+    defend: ['Defenders have 50% more health.', 'Defenders bite 40% harder.', 'Your mound stings and chamber guards hit 50% harder in a siege.'],
+    raid: ['Raiders bite 30% harder.', 'Raiders have 50% more health.', 'Raiders move 20% faster, and scouts see farther.']
+  };
+  const upOf = (t, r) => { const T = S && S.teams[t]; return T && T.up ? T.up[r] || 0 : 0; };
+  // how much tougher and harder-biting an ant of this job is in colony t
+  const hpMult = (t, r) => ((r === 'defend' && upOf(t, 'defend') >= 1) || (r === 'raid' && upOf(t, 'raid') >= 2) ? 1.5 : 1);
+  const dmgMult = (t, r) => (r === 'defend' && upOf(t, 'defend') >= 2 ? 1.4 : r === 'raid' && upOf(t, 'raid') >= 1 ? 1.3 : 1);
+  const fightPow = (t, r) => Math.sqrt(hpMult(t, r) * dmgMult(t, r));
+  const upTotal = T => (T && T.up ? ROLES.reduce((n, r) => n + (T.up[r] || 0), 0) : 0);
+  // keep an ant's health in step with its job's armor upgrades
+  function fitHp(a) {
+    const m = hpMult(a.t, a.role), was = a.hpm || 1;
+    if (m !== was) { a.hp *= m / was; a.hpm = m; }
+  }
+  const vault = c => (upOf(c.team, 'dig') >= 3 ? 1 : 0);
+  const housing = c => 15 + (25 + 5 * vault(c)) * c.rooms;
   const broodCap = c => 6 + 10 * c.rooms;
-  const moundStore = c => 40 + 35 * c.rooms;
+  const moundStore = c => 40 + (35 + 15 * vault(c)) * c.rooms;
   const storage = T => Math.max(40, S.colonies.reduce((t, c) => t + (c.alive && c.team === T.id ? moundStore(c) : 0), 0));
   const digNeed = c => 40 + 25 * c.rooms;
   const isFighter = a => a.role === 'defend' || a.role === 'raid';
@@ -859,7 +918,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   function explore(s) {
     for (const c of s.colonies) {
       if (c.alive) markCircle(fog[c.team], c.nx, c.ny, 6);
-      for (const a of c.ants) if (!a.inside) markCircle(fog[a.t], a.x, a.y, 3);
+      for (const a of c.ants) if (!a.inside) markCircle(fog[a.t], a.x, a.y, a.role === 'raid' && upOf(a.t, 'raid') >= 3 ? 4 : 3);
     }
     for (const k of s.creatures) if (k.ally) markCircle(fog[k.t], k.x, k.y, 5);
     for (const T of s.teams) {
@@ -883,7 +942,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     grid.fill(0);
     for (const c of s.colonies) {
       if (c.alive && c.team === t) markCircle(grid, c.nx, c.ny, 6);
-      for (const a of c.ants) if (a.t === t && !a.inside) markCircle(grid, a.x, a.y, 3);
+      for (const a of c.ants) if (a.t === t && !a.inside) markCircle(grid, a.x, a.y, a.role === 'raid' && upOf(a.t, 'raid') >= 3 ? 4 : 3);
     }
     for (const k of s.creatures) if (k.ally && k.t === t) markCircle(grid, k.x, k.y, 5);
   }
@@ -968,7 +1027,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const d = COLONY_DEFS[i];
     return {
       id: i, alive: true, food: hum ? 40 + DIFFS[diffKey].bonus : DIFFS[diffKey].food, weights: hum ? { ...PLAYER_WEIGHTS } : { ...AI_WEIGHTS[d.ai] },
-      knows: 1 << i, kills: 0, lost: 0, target: null, alarm: null, peak: 0, milestone: 0
+      knows: 1 << i, kills: 0, lost: 0, target: null, alarm: null, peak: 0, milestone: 0,
+      up: zeroRoles(), res: null      // upgrade tier bought for each job, and the one being researched
     };
   }
   function newMound(i, hum) {
@@ -1258,6 +1318,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     } else if (out && a.state === 'enter') {
       a.state = a.carry ? 'return' : 'search';
     }
+    fitHp(a);
   }
 
   // the job mix a mound is raising right now
@@ -1459,7 +1520,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     T.food = Math.min(storage(T), T.food + a.carry * (isHum(a.t) ? 1 : DF().gather)); a.carry = 0;
     sfx(a.t, 'food');
   }
-  const antDmg = a => (isFighter(a) ? (a.major ? 0.06 : 0.03) : 0.015);
+  const antDmg = a => (isFighter(a) ? (a.major ? 0.06 : 0.03) * dmgMult(a.t, a.role) : 0.015);
 
   function resolveTarget(s, t, team) {
     if (!t) return null;
@@ -1549,7 +1610,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const f = sg.front;
     a.biteT = s.tick;
     // the guards in the room being fought over fight back, split across everyone storming it
-    a.hp -= (0.02 + 0.0025 * Math.min(sg.guards[f], 80)) / Math.max(1, M.atkPrev || 1);
+    a.hp -= (0.02 + 0.0025 * Math.min(sg.guards[f], 80)) / Math.max(1, M.atkPrev || 1) * (upOf(M.team, 'defend') >= 3 ? 1.5 : 1);
     a.hitBy = M.team;
     const dmg = antDmg(a);
     if (sg.guards[f] > 0) {
@@ -1817,7 +1878,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   }
 
   function updateSurface(a, c, s) {
-    const spd = (a.major ? 0.24 : 0.28) * (s.rain ? 0.8 : 1);
+    const spd = (a.major ? 0.24 : 0.28) * (s.rain ? 0.8 : 1) *
+      (a.role === 'forage' && upOf(a.t, 'forage') >= 2 ? 1.15 : a.role === 'raid' && upOf(a.t, 'raid') >= 3 ? 1.2 : 1);
     const dn2 = (a.x - c.nx) ** 2 + (a.y - c.ny) ** 2;
     const fighter = isFighter(a);
     const T = s.teams[a.t];
@@ -1974,21 +2036,21 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (a.state === 'return') {
       goTo(a, c.id, 0.2); a.a += (rnd() - 0.5) * 0.25; move(a, spd);
       const i = (a.y | 0) * GW + (a.x | 0);
-      P[i] = Math.min(1, P[i] + 0.35 * a.trail);
+      P[i] = Math.min(1, P[i] + (upOf(a.t, 'forage') >= 3 ? 0.5 : 0.35) * a.trail);
       a.trail *= 0.998;
       if (dn2 < 2.2) { deposit(c, a); a.state = 'search'; a.a += Math.PI + (rnd() - 0.5); }
       return;
     }
 
     // forager searching
-    let best = null, bd = 81;
+    let best = null, bd = upOf(a.t, 'forage') >= 3 ? 144 : 81;
     for (const f of s.foods) { const d = dist2(a, f); if (d < bd) { bd = d; best = f; } }
     if (best) {
       const r = foodR(best) + 0.5;
       if (bd < r * r) {
         if (!(best.found & (1 << a.t))) tell(a.t, `Scouts found ${FOOD_KINDS[best.kind].name} ${best.where}.`);
         best.found |= 1 << a.t;
-        const take = Math.min(best.amount, a.major ? 3 : 2);
+        const take = Math.min(best.amount, (a.major ? 3 : 2) + (upOf(a.t, 'forage') >= 1 ? 1 : 0));
         best.amount -= take; a.carry = take; a.lost = 0; a.trail = 1; a.state = 'return'; a.a += Math.PI;
         return;
       }
@@ -2147,12 +2209,14 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (!mine.length) return;
     let N = 0, raid = 0;
     for (const c of mine) { N += c.ants.length; raid += c.raiders; }
+    const rawRaid = raid;
+    raid *= fightPow(T.id, 'raid');   // upgraded raiders count for more
     // on Easy rivals act as if the match were younger, on Hard older; they also want bigger or smaller armies
     const D = DF(), day = s.tick / DAY - D.delay, ai = COLONY_DEFS[T.id].ai || 'opportunist', army = n => Math.round(n * D.army);
     if (ai === 'grower') T.weights = N < 120 ? { ...AI_WEIGHTS.grower } : { forage: 50, dig: 10, nurse: 15, defend: 10, raid: 15 };
     if (mine.some(c => s.tick - c.underAttack < 400)) { T.target = null; return; }
     if (T.target) {
-      if (!resolveTarget(s, T.target, T.id) || raid < 4) T.target = null;
+      if (!resolveTarget(s, T.target, T.id) || rawRaid < 4) T.target = null;
       return;
     }
     // move a young queen into an empty mound we know about
@@ -2174,16 +2238,72 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       pick = busy || (strength(weakest()) < N * 0.8 ? weakest() : null);
     }
     // only march on a mound the army can plausibly take
-    if (pick && raid < (pick.defenders + pick.raiders * 0.5 + pick.insideN * 0.5) * D.army * Math.max(0.55, 1.3 - Math.max(0, day) / 50)) pick = null;   // bolder as the match drags on
+    if (pick && raid < (pick.defenders * fightPow(pick.team, 'defend') + pick.raiders * 0.5 * fightPow(pick.team, 'raid') + pick.insideN * 0.5 * (upOf(pick.team, 'defend') >= 3 ? 1.2 : 1)) * D.army * Math.max(0.55, 1.3 - Math.max(0, day) / 50)) pick = null;   // bolder as the match drags on
     if (pick) {
       T.target = { type: 'colony', id: pick.id };
       for (const h of humans()) {
         const P = s.teams[h];
         if (pick.team === h) {
-          s.warns[h] = { id: pick.id, team: T.id, n: raid, t: s.tick };
-          tell(h, () => (knowsTeam(P, T.id) ? `${TeamName(T.id)} is marching ${raid} raiders on ${moundLabel(pick)}!` : `Scouts report an army of rival ants heading for ${moundLabel(pick)}!`), 'bad', 'horn');
+          s.warns[h] = { id: pick.id, team: T.id, n: rawRaid, t: s.tick };
+          tell(h, () => (knowsTeam(P, T.id) ? `${TeamName(T.id)} is marching ${rawRaid} raiders on ${moundLabel(pick)}!` : `Scouts report an army of rival ants heading for ${moundLabel(pick)}!`), 'bad', 'horn');
         } else if (knowsTeam(P, T.id) && (P.knows & (1 << pick.id))) tell(h, () => `${TeamName(T.id)} is attacking ${moundLabel(pick)}.`);
       }
+    }
+  }
+
+  // ---------- upgrades ----------
+  const ROLE_ONE = { forage: 'forager', dig: 'digger', nurse: 'nurse', defend: 'defender', raid: 'raider' };
+  // why colony t can't start researching job r right now, or '' if it can
+  function upgradeBlock(s, t, r) {
+    const T = s.teams[t];
+    if (!T || !T.alive || !ROLES.includes(r)) return 'gone';
+    const lv = T.up[r] || 0;
+    if (lv >= 3) return 'maxed';
+    if (T.res) return 'busy';
+    if (T.food < UP_COST[lv]) return storage(T) < UP_COST[lv] ? 'store' : 'food';
+    return '';
+  }
+  function startUpgrade(s, t, r) {
+    if (upgradeBlock(s, t, r)) return false;
+    const T = s.teams[t], lv = T.up[r] || 0;
+    T.food -= UP_COST[lv];
+    T.res = { r, left: UP_TIME };
+    tell(t, `Your colony started researching ${UPGRADES[r][lv]} for its ${ROLE_ONE[r]}s.`, '', 'order');
+    return true;
+  }
+  function upgradeStep(s, T) {
+    if (!T.res) return;
+    if (--T.res.left > 0) return;
+    const r = T.res.r, lv = T.up[r] || 0;
+    T.res = null;
+    if (lv >= 3) return;
+    T.up[r] = lv + 1;
+    // armor upgrades toughen the ants already in that job
+    for (const c of s.colonies) for (const a of c.ants) if (a.t === T.id) fitHp(a);
+    tell(T.id, `Research done: ${UPGRADES[r][lv]}. ${UP_TEXT[r][lv]}`, 'alert', 'upgrade');
+  }
+  // the order each kind of computer colony wants its upgrades in; each entry is that job's next tier
+  const AI_UP_ORDER = {
+    raider: ['raid', 'defend', 'forage', 'raid', 'nurse', 'defend', 'raid', 'dig', 'forage', 'nurse', 'defend', 'forage', 'dig', 'nurse', 'dig'],
+    grower: ['forage', 'nurse', 'dig', 'forage', 'nurse', 'dig', 'defend', 'forage', 'nurse', 'dig', 'raid', 'defend', 'raid', 'defend', 'raid'],
+    opportunist: ['forage', 'raid', 'nurse', 'defend', 'dig', 'raid', 'forage', 'defend', 'nurse', 'raid', 'dig', 'forage', 'defend', 'nurse', 'dig']
+  };
+  // difficulty: earliest day a computer colony buys, the share of its store it keeps back, and its top tier
+  const AI_UP = { easy: { day: 6, keep: 0.5, max: 2 }, normal: { day: 3, keep: 0.35, max: 3 }, hard: { day: 1, keep: 0.2, max: 3 } };
+  function aiUpgrade(T, s) {
+    if (T.res) return;
+    const U = AI_UP[s.diff] || AI_UP.normal;
+    if (s.tick / DAY < U.day) return;
+    const seen = zeroRoles();
+    for (const r of AI_UP_ORDER[COLONY_DEFS[T.id].ai] || AI_UP_ORDER.opportunist) {
+      const tier = ++seen[r];
+      if ((T.up[r] || 0) >= tier) continue;
+      if (tier > U.max) continue;
+      // a grower with no raiders yet has no use for raider upgrades
+      if (r === 'raid' && !s.colonies.some(c => c.alive && c.team === T.id && c.w.raid > 0) && T.weights.raid === 0) continue;
+      const cost = UP_COST[tier - 1];
+      if (T.food >= cost + storage(T) * U.keep) startUpgrade(s, T.id, r);
+      return;   // save up for the one it wants most
     }
   }
 
@@ -2243,24 +2363,26 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         const hit = [];
         forEachEnemyNear(c.nx, c.ny, 7, c.team, o => hit.push(o));
         if (hit.length) {
-          const sting = (0.01 + 0.0015 * Math.min(inside, 60)) / hit.length;
-          for (const o of hit) { o.hp -= Math.min(sting, 0.05); o.hitBy = c.team; }
+          const fort = upOf(c.team, 'defend') >= 3 ? 1.5 : 1, sting = (0.01 + 0.0015 * Math.min(inside, 60)) * fort / hit.length;
+          for (const o of hit) { o.hp -= Math.min(sting, 0.05 * fort); o.hitBy = c.team; }
           c.underAttack = s.tick;
         }
       }
 
       if (cnt.dig && c.rooms < MAXROOMS) {
-        c.dig += cnt.dig * 0.004 * (s.rain ? 0.5 : 1);
+        const dl = upOf(c.team, 'dig');
+        c.dig += cnt.dig * 0.004 * (dl >= 2 ? 1.6 : dl >= 1 ? 1.3 : 1) * (s.rain && dl < 2 ? 0.5 : 1);
         if (c.dig >= digNeed(c)) {
           c.dig -= digNeed(c); c.rooms++; addChamber(c);
           tell(c.team, c.rooms === MAXROOMS ? `Chamber ${c.rooms} is open${isHome(c) ? '' : ' at your outpost'}. That nest is as big as it gets.` : `Diggers opened chamber ${c.rooms}${isHome(c) ? '' : ' at your outpost'}.`, '', 'dig');
         }
       }
-      if (c.queenHp > 0 && s.tick % 80 === 0 && c.brood.length < broodCap(c) && T.food >= 1 && N + c.brood.length < housing(c)) {
+      if (c.queenHp > 0 && s.tick % (upOf(c.team, 'nurse') >= 2 ? 64 : 80) === 0 && c.brood.length < broodCap(c) && T.food >= 1 && N + c.brood.length < housing(c)) {
         T.food -= 1; c.brood.push({ t: 0 });
       }
       const w = mixFor(c, s);
-      const dev = 0.6 + 0.8 * Math.min(1, cnt.nurse / Math.max(1, c.brood.length / 3));
+      const nl = upOf(c.team, 'nurse');
+      const dev = (0.6 + 0.8 * Math.min(1, cnt.nurse / Math.max(1, c.brood.length / 3))) * (nl >= 1 ? 1.2 : 1);
       for (let i = c.brood.length - 1; i >= 0; i--) {
         const b = c.brood[i];
         b.t += dev;
@@ -2270,7 +2392,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         }
         if (b.t >= DAY * 3.5) {
           c.brood.splice(i, 1);
-          const r = pickRole(c, w, isHum(c.team) ? null : cnt), a = makeAnt(c, rnd() < (r === 'defend' || r === 'raid' ? 0.38 : 0.03));
+          const r = pickRole(c, w, isHum(c.team) ? null : cnt), a = makeAnt(c, rnd() < (r === 'defend' || r === 'raid' ? (nl >= 3 ? 0.5 : 0.38) : (nl >= 3 ? 0.08 : 0.03)));
           c.ants.push(a); setRole(a, r, c); cnt[r]++;
         }
       }
@@ -2502,6 +2624,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     for (const T of s.teams) {
       if (!T.alive) continue;
       if (!isHum(T.id) && s.tick % 300 === T.id * 7) aiThink(T, s);
+      if (!isHum(T.id) && s.tick % 300 === 150 + T.id * 7) aiUpgrade(T, s);
+      upgradeStep(s, T);
       if (T.alarm && --T.alarm.t <= 0) T.alarm = null;
     }
     for (const c of s.colonies) { c.atkPrev = c.atkNow || 0; c.atkNow = 0; }
@@ -4049,6 +4173,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       order: () => { tone(880, 0.05, 'square', 0.05); tone(1320, 0.06, 'square', 0.04, 0.06); },
       select: () => tone(1320, 0.04, 'sine', 0.05),
       fanfare: () => notes([523, 659, 784, 1047], 'triangle', 0.17, 0.11, 0.16),
+      upgrade: () => notes([587, 740, 880, 1175], 'triangle', 0.14, 0.08, 0.14),
       queenIn: () => notes([392, 523, 659, 784, 1047], 'triangle', 0.15, 0.1, 0.15),
       win: () => { notes([523, 659, 784, 1047, 1319], 'triangle', 0.17, 0.13, 0.2); notes([262, 330, 392, 523], 'sine', 0.1, 0.16, 0.25); },
       lose: () => notes([392, 330, 262, 196], 'sawtooth', 0.08, 0.28, 0.3),
@@ -4248,6 +4373,10 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     $('zraid').textContent = `All raiders (${cnt.raid + s.creatures.filter(ownK).length})`;
     $('nestHead').textContent = mine.length > 1 ? 'Your nests' : 'Your nest';
     syncWork(M);
+    const ub = $('upBtn');
+    ub.textContent = P.res ? `Research ${Math.round((1 - P.res.left / UP_TIME) * 100)}%` : `Upgrades${upTotal(P) ? ' ' + upTotal(P) + '/15' : ''}`;
+    ub.classList.toggle('on', !!P.res);
+    if (upOpen) { if (!P.alive || s.over) closeUpgrades(); else syncUpgrades(); }
 
     // one tab per mound you own, in both the Nest and Workforce panels
     const key = mine.map(c => `${c.id}:${c.defenders}:${c.id === M.id}`).join('|');
@@ -4281,7 +4410,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       return `<li class="${T.alive ? '' : 'out'}${T.id === ME ? ' you' : ''}">
         <span class="sw" style="background:${d.head};border-color:${d.body}"></span>
         <span class="cn"><b>${T.id === ME ? 'You' : d.short}</b><small>${esc(who)}</small>${dipButton(T)}</span>
-        <span class="cs" title="${n} ants, ${def} defenders, ${raid} raiders. ${status}">${n} ants · ${def}d · ${raid}r<small>${status}</small></span>
+        <span class="cs" title="${n} ants, ${def} defenders, ${raid} raiders. ${status}">${n} ants · ${def}d · ${raid}r${T.alive && upTotal(T) ? ` <span class="ups" title="${upTotal(T)} of 15 upgrades">★${upTotal(T)}</span>` : ''}<small>${status}</small></span>
         <span class="cq" title="Healthiest queen ${Math.ceil(q)}%"><i style="width:${q}%"></i></span>
       </li>`;
     }).join('');
@@ -4400,6 +4529,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     ph = COLONY_DEFS.map(() => new Float32Array(GW * GH));
     fog = COLONY_DEFS.map(() => new Uint8Array(FW * FH));
     if (rtOpen) closeRetrain();
+    if (upOpen) closeUpgrades();
     S = newState(opt.human, opt.empty);
     S.multi = !!opt.multi; S.names = opt.names || null;
     askQ.length = 0; $('askPop').hidden = true;
@@ -4656,7 +4786,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       const from = zeroRoles(), to = zeroRoles();
       for (const r of ROLES) { from[r] = Math.max(0, num(c.plan.from && c.plan.from[r]) | 0); to[r] = Math.max(0, num(c.plan.to && c.plan.to[r]) | 0); }
       M.retrain = ROLES.some(r => from[r]) ? { from, to } : null;
-    } else if (c.k === 'propose') proposeAlliance(S, t, c.to | 0);
+    } else if (c.k === 'upgrade') startUpgrade(S, t, String(c.r));
+    else if (c.k === 'propose') proposeAlliance(S, t, c.to | 0);
     else if (c.k === 'answer') answerAlliance(S, c.from | 0, t, !!c.yes);
     else if (c.k === 'break') breakAlliance(S, t, c.with | 0, 'break');
     else if (c.k === 'vote') castVote(S, t, !!c.yes);
@@ -4785,6 +4916,43 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   });
 
   // ---------- retrain panel ----------
+  // ---------- upgrades panel ----------
+  let upOpen = false, upKey = '';
+  function openUpgrades() { if (!S || S.over || !S.teams[ME].alive) return; upOpen = true; upKey = ''; $('up').hidden = false; syncUpgrades(); }
+  function closeUpgrades() { upOpen = false; $('up').hidden = true; }
+  function syncUpgrades() {
+    const P = S.teams[ME], res = P.res, store = storage(P);
+    const key = ROLES.map(r => P.up[r] + ':' + (upgradeBlock(S, ME, r) || 'ok')).join('|') + (res ? res.r : '');
+    if (key !== upKey) {
+      upKey = key;
+      $('upRows').innerHTML = ROLES.map(r => {
+        const lv = P.up[r] || 0, why = upgradeBlock(S, ME, r), going = res && res.r === r;
+        const pips = [0, 1, 2].map(i => `<i class="${i < lv ? 'on' : going && i === lv ? 'go' : ''}"></i>`).join('');
+        let what, btn;
+        if (lv >= 3) { what = `<b>Fully upgraded:</b> ${UPGRADES[r].join(', ')}.`; btn = '<button type="button" class="btn" disabled>Maxed</button>'; }
+        else {
+          what = `<b>${going ? 'Researching' : 'Next:'} ${UPGRADES[r][lv]}.</b> ${UP_TEXT[r][lv]}${going ? '<div class="upbar"><i id="upProg"></i></div>' : ''}`;
+          const label = going ? 'Researching' : why === 'store' ? `Needs ${UP_COST[lv]} storage` : `Buy · ${UP_COST[lv]} food`;
+          const tip = why === 'busy' && !going ? 'Wait for the current research to finish' : why === 'food' ? 'Not enough food yet' : why === 'store' ? 'Dig more chambers so your stores can hold this much food' : '';
+          btn = `<button type="button" class="btn" data-up="${r}"${why ? ' disabled' : ''}${tip ? ` title="${tip}"` : ''}>${label}</button>`;
+        }
+        return `<div class="uprow"><div class="job"><b>${ROLE_NAMES[r]}</b><span class="pips" aria-label="Tier ${lv} of 3">${pips}</span></div><div class="what">${what}</div>${btn}</div>`;
+      }).join('');
+    }
+    $('upNote').textContent = (res ? `Researching ${UPGRADES[res.r][P.up[res.r] || 0]}: ${Math.max(1, Math.ceil(res.left / DAY * 24))} game hours left. ` : '') + `Food ${P.food.toFixed(0)} / ${store}.`;
+    const bar = $('upProg');
+    if (bar && res) bar.style.width = `${Math.round((1 - res.left / UP_TIME) * 100)}%`;
+  }
+  $('upBtn').addEventListener('click', () => { Snd.init(); openUpgrades(); });
+  $('upClose').addEventListener('click', closeUpgrades);
+  $('up').addEventListener('click', ev => {
+    if (ev.target === $('up')) { closeUpgrades(); return; }
+    const b = ev.target.closest('button[data-up]');
+    if (!b || b.disabled) return;
+    act({ k: 'upgrade', r: b.dataset.up });
+    if (NET.role === 'guest') { b.disabled = true; b.textContent = 'Sent'; return; }
+    upKey = ''; syncUpgrades(); updateHud();
+  });
   let rtOpen = false, rtM = null, rtWant = null, rtNow = null;
   const ROLE_NAMES = { forage: 'Foragers', dig: 'Diggers', nurse: 'Nurses', defend: 'Defenders', raid: 'Raiders' };
   function openRetrain() {
@@ -4910,6 +5078,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       return;
     }
     if (rtOpen) { if (ev.key === 'Escape') closeRetrain(); return; }
+    if (upOpen) { if (ev.key === 'Escape' || ev.key === 'u' || ev.key === 'U') closeUpgrades(); return; }
     if (ev.key === 'Escape' && $('help').hidden && !selRaiders().length) { showScreen('menu'); return; }
     const k = ev.key, pan = 60 / cam.z;
     if (k === ' ') { ev.preventDefault(); if (speed) { lastSpeed = speed; setSpeed(0); } else setSpeed(lastSpeed); }
@@ -4920,6 +5089,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     else if (k === '-' || k === '_') zoomAt(CW / 2, CH / 2, 1 / 1.4);
     else if (k === 'a' || k === 'A') selectAll();
     else if (k === 'p' || k === 'P') patrol();
+    else if (k === 'u' || k === 'U') openUpgrades();
     else if (k === 'Escape' && !$('offerMenu').hidden) closeOffer();
     else if (k === 'Escape') { if (!$('help').hidden) showHelp(false); else { sel.clear(); updateHud(); } }
     else if (k === '?') showHelp($('help').hidden);
@@ -4979,19 +5149,20 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 
   // tutorial pages: a little picture plus a few lines
   const TUT = [
-    { t: 'Take over the yard', x: 'Four fire ant colonies start in random spots around a backyard. Pick <b>Easy, Normal or Hard</b> when you start. <b>You win by wiping out every rival colony</b>, or by sharing the victory with your allies. Kill a colony\'s last queen and it is gone for good. Lose all of your queens and the game is over.' },
-    { t: 'Scout the dark', x: 'The yard starts dark. <b>It only opens up where your ants walk.</b> Rival mounds stay hidden until your scouts find them. About a third of your raiders wander off to scout on their own. <b>Zoom</b> with the scroll wheel, a two-finger pinch, or the <b>+ and −</b> buttons. Zoom right in to watch your ants up close.' },
-    { t: 'Food keeps you alive', x: '<b>Foragers</b> roam for food and lay an amber scent trail home, and other foragers follow it. <b>Food looks like what it is</b>: a dead cricket, a scatter of seeds, a fallen peach. It shrinks as your ants carry it off. Food is shared by every mound you own, and if the stores run empty your ants starve. Use <b>Paint trail</b> to point foragers somewhere.' },
-    { t: 'Set the workforce', x: 'Each mound has its own sliders, and they add up to 100%. They decide <b>what each new ant becomes when it hatches</b>: <b>foragers</b> find food, <b>diggers</b> add chambers, <b>nurses</b> raise eggs faster, and <b>defenders</b> and <b>raiders</b> fight. Use <b>Retrain</b> to switch ants you already have to new jobs.' },
-    { t: 'Defenders and raiders', x: '<b>Defenders</b> (pale ring) never leave their own mound. <b>Raiders</b> (orange dot) are your army. They hunt creatures, answer alarms, scout, and go wherever you send them. Raiders from all your mounds fight together. Big-headed <b>soldiers</b> hit hardest.' },
-    { t: 'Command your raiders', x: '<b>Drag a box</b> to select raiders, or press <b>A</b> or the All raiders button. Then <b>right-click</b> open ground to hold it, a rival mound to attack it, a creature to hunt it, or your own mound to guard it. Press <b>Patrol</b> (or <b>P</b>) and they spread out in a ring around the nearest of your mounds. Press <b>R</b> to let them act on their own again.' },
-    { t: 'Beware the creatures', x: 'Wolf spiders, ground beetles and centipedes guard big prizes. Foragers run from them, but raiders can bring them down. Or right-click one and <b>offer it food</b>: about half the time the creature joins your army as a raider. When one kills your ants, <b>a red X flashes</b> where it happened.' },
-    { t: 'Storming a mound', x: 'Once your raiders break into a rival mound, a <b>raid window</b> shows its chambers. They fight <b>room by room</b> from the entrance. The queen keeps running to her <b>best-guarded room</b>, and she can only be hurt once every other room has fallen. Taking a brood room destroys its eggs, and taking a food room carries off its stores. Pull out, and the defenders take the rooms back.' },
-    { t: 'Raids and defense', x: '<b>Send a big army, not a trickle</b>: right-clicking a rival mound tells you how many ants guard it. Your own queen gets the same protection, so enemies must fight through your whole nest. When you are attacked, <b>a red banner and siren</b> warn you, and the log tells you when enemies get inside.' },
-    { t: 'Capture outposts', x: 'When a mound falls it stands empty. <b>Hold it with raiders for a day</b> and, for 60 food, a young queen moves in as your outpost. It raises its own ants and defenders, and it is a backup queen if your home mound falls. You hear a fanfare when you take a mound, and a sad horn when you lose one.' },
-    { t: 'Alliances', x: 'In the Colonies panel, <b>Offer alliance</b> to a colony you have found. Allies\' ants don\'t fight each other. <b>Attacking an ally asks you first</b>, because it breaks the alliance. Watch out: a computer ally may <b>betray</b> you once it grows much stronger. If only allies are left, everyone <b>votes</b>: all yes is a shared victory, and any no means you fight to the end.' },
-    { t: 'Play with friends', x: 'Choose <b>Multiplayer</b> on the main menu. One player <b>hosts</b> and shares the room code, and friends <b>join</b> with it. Everyone <b>picks a colour</b>, and the host sets the rest to Computer or Empty. The host controls pause and speed. If someone drops out, the computer runs their colony until they rejoin with the same code.' },
-    { t: 'Playing on a phone', x: '<b>Turn your phone sideways</b> for a full-screen map. Drag to move around and <b>pinch to zoom</b>. Turn on <b>Select</b> to box your raiders, then <b>tap</b> where to send them. The <b>Panels</b> button slides out your colonies, workforce, nest and log, and it glows red when you are under attack.' }
+    { art: 0, t: 'Take over the yard', x: 'Four fire ant colonies start in random spots around a backyard. Pick <b>Easy, Normal or Hard</b> when you start. <b>You win by wiping out every rival colony</b>, or by sharing the victory with your allies. Kill a colony\'s last queen and it is gone for good. Lose all of your queens and the game is over.' },
+    { art: 1, t: 'Scout the dark', x: 'The yard starts dark. <b>It only opens up where your ants walk.</b> Rival mounds stay hidden until your scouts find them. About a third of your raiders wander off to scout on their own. <b>Zoom</b> with the scroll wheel, a two-finger pinch, or the <b>+ and −</b> buttons. Zoom right in to watch your ants up close.' },
+    { art: 2, t: 'Food keeps you alive', x: '<b>Foragers</b> roam for food and lay an amber scent trail home, and other foragers follow it. <b>Food looks like what it is</b>: a dead cricket, a scatter of seeds, a fallen peach. It shrinks as your ants carry it off. Food is shared by every mound you own, and if the stores run empty your ants starve. Use <b>Paint trail</b> to point foragers somewhere.' },
+    { art: 3, t: 'Set the workforce', x: 'Each mound has its own sliders, and they add up to 100%. They decide <b>what each new ant becomes when it hatches</b>: <b>foragers</b> find food, <b>diggers</b> add chambers, <b>nurses</b> raise eggs faster, and <b>defenders</b> and <b>raiders</b> fight. Use <b>Retrain</b> to switch ants you already have to new jobs.' },
+    { art: 'up', t: 'Upgrade your ants', x: 'Press <b>Upgrades</b> in the Colony panel (or <b>U</b>) to spend food making a whole job better: foragers that carry more, diggers that dig faster, nurses that raise more soldiers, and <b>defenders and raiders that hit harder and take more bites</b>. Each job has <b>3 tiers</b> costing 40, 90 and 160 food, and each takes a game day to research. Rivals upgrade too: a <b>★</b> in the Colonies list shows how many they have.' },
+    { art: 4, t: 'Defenders and raiders', x: '<b>Defenders</b> (pale ring) never leave their own mound. <b>Raiders</b> (orange dot) are your army. They hunt creatures, answer alarms, scout, and go wherever you send them. Raiders from all your mounds fight together. Big-headed <b>soldiers</b> hit hardest.' },
+    { art: 5, t: 'Command your raiders', x: '<b>Drag a box</b> to select raiders, or press <b>A</b> or the All raiders button. Then <b>right-click</b> open ground to hold it, a rival mound to attack it, a creature to hunt it, or your own mound to guard it. Press <b>Patrol</b> (or <b>P</b>) and they spread out in a ring around the nearest of your mounds. Press <b>R</b> to let them act on their own again.' },
+    { art: 6, t: 'Beware the creatures', x: 'Wolf spiders, ground beetles and centipedes guard big prizes. Foragers run from them, but raiders can bring them down. Or right-click one and <b>offer it food</b>: about half the time the creature joins your army as a raider. When one kills your ants, <b>a red X flashes</b> where it happened.' },
+    { art: 7, t: 'Storming a mound', x: 'Once your raiders break into a rival mound, a <b>raid window</b> shows its chambers. They fight <b>room by room</b> from the entrance. The queen keeps running to her <b>best-guarded room</b>, and she can only be hurt once every other room has fallen. Taking a brood room destroys its eggs, and taking a food room carries off its stores. Pull out, and the defenders take the rooms back.' },
+    { art: 8, t: 'Raids and defense', x: '<b>Send a big army, not a trickle</b>: right-clicking a rival mound tells you how many ants guard it. Your own queen gets the same protection, so enemies must fight through your whole nest. When you are attacked, <b>a red banner and siren</b> warn you, and the log tells you when enemies get inside.' },
+    { art: 9, t: 'Capture outposts', x: 'When a mound falls it stands empty. <b>Hold it with raiders for a day</b> and, for 60 food, a young queen moves in as your outpost. It raises its own ants and defenders, and it is a backup queen if your home mound falls. You hear a fanfare when you take a mound, and a sad horn when you lose one.' },
+    { art: 10, t: 'Alliances', x: 'In the Colonies panel, <b>Offer alliance</b> to a colony you have found. Allies\' ants don\'t fight each other. <b>Attacking an ally asks you first</b>, because it breaks the alliance. Watch out: a computer ally may <b>betray</b> you once it grows much stronger. If only allies are left, everyone <b>votes</b>: all yes is a shared victory, and any no means you fight to the end.' },
+    { art: 11, t: 'Play with friends', x: 'Choose <b>Multiplayer</b> on the main menu. One player <b>hosts</b> and shares the room code, and friends <b>join</b> with it. Everyone <b>picks a colour</b>, and the host sets the rest to Computer or Empty. The host controls pause and speed. If someone drops out, the computer runs their colony until they rejoin with the same code.' },
+    { art: 12, t: 'Playing on a phone', x: '<b>Turn your phone sideways</b> for a full-screen map. Drag to move around and <b>pinch to zoom</b>. Turn on <b>Select</b> to box your raiders, then <b>tap</b> where to send them. The <b>Panels</b> button slides out your colonies, workforce, nest and log, and it glows red when you are under attack.' }
   ];
   const tutArt = $('tutArt'), tctx = tutArt.getContext('2d');
   let tutFog = null;   // offscreen layer for the slide 2 fog
@@ -5027,7 +5198,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       g.stroke();
       drawAnt(g, x, y, a, L, d.head, d.body);
     };
-    switch (tutPage) {
+    switch (TUT[tutPage].art) {
       case 0: {
         const P = [[90, 70, 0], [390, 60, 1], [110, 180, 2], [380, 180, 3]];
         for (const [x, y, t] of P) mound(x, y, COLONY_DEFS[t].head, t === 2);
@@ -5169,6 +5340,22 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
           g.font = '12px "Archivo", sans-serif'; g.fillStyle = i === 1 ? '#e8a33a' : '#b59f86'; g.fillText(who[i], 196, y);
           if (i === 3) { g.fillStyle = d.head; g.fillRect(300, y - 11, 66, 22); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 11px "Archivo", sans-serif'; g.fillText('Pick ' + d.short, 333, y); }
         }
+        break;
+      }
+      case 'up': {
+        // the five jobs climbing their upgrade tiers
+        const rows = [['Foragers', 3], ['Diggers', 1], ['Nurses', 2], ['Defenders', 1], ['Raiders', 2]], grow = (T * 0.5) % 1;
+        g.font = '600 14px "Archivo", sans-serif'; g.textBaseline = 'middle';
+        rows.forEach(([t, lv], i) => {
+          const y = 38 + i * 40;
+          g.textAlign = 'left'; g.fillStyle = '#f0e5d3'; g.fillText(t, 40, y);
+          for (let k = 0; k < 3; k++) {
+            g.fillStyle = k < lv ? '#d9542b' : '#47331f'; g.fillRect(150 + k * 44, y - 5, 38, 10);
+            if (k === lv && i === 4) { g.fillStyle = '#e8a33a'; g.fillRect(150 + k * 44, y - 5, 38 * grow, 10); }
+          }
+        });
+        walker(380, 118, -Math.PI / 2 + Math.sin(T * 2) * 0.15, 0, 34 + 6 * (0.5 + 0.5 * Math.sin(T * 3)));
+        label('★ Stronger raiders', 384, 196, '#e8a33a');
         break;
       }
       case 12: {
@@ -5673,7 +5860,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const msg = {
       t: 'snap', tk: s.tick, rain: s.rain, over: s.over, sp: speed, human: s.human, names: s.names, uid: s.uid,
       ally: s.ally, pend: s.pend, refused: s.refused, vote: s.vote,
-      teams: s.teams.map(o => ({ alive: o.alive, food: o.food, knows: o.knows, kills: o.kills, lost: o.lost, peak: o.peak, digFull: !!o.digFull, target: o.target, alarm: o.id === t ? o.alarm : null, empty: !!o.empty })),
+      teams: s.teams.map(o => ({ alive: o.alive, food: o.food, knows: o.knows, kills: o.kills, lost: o.lost, peak: o.peak, digFull: !!o.digFull, target: o.target, alarm: o.id === t ? o.alarm : null, empty: !!o.empty, up: o.up, res: o.res })),
       cols: s.colonies.map(c => {
         const own = c.team === t && c.alive, mySiege = c.siege && c.siege.by === t;
         return {
@@ -6048,6 +6235,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       S.human = S.human || [true, false, false, false]; S.empty = S.empty || [false, false, false, false];
       S.warns = S.warns || [S.warn || null, null, null, null]; S.multi = false; ME = VIEW = 0;
       S.ally = S.ally || [0, 0, 0, 0]; S.allySince = S.allySince || {}; S.pend = S.pend || []; S.refused = S.refused || {}; S.grudge = S.grudge || {}; S.voteKey = S.voteKey || '';
+      for (const T of S.teams) { T.up = T.up || zeroRoles(); T.res = T.res || null; }   // saves from before upgrades
       let maxId = 0;
       for (const c of S.colonies) for (const a of c.ants) maxId = Math.max(maxId, a.id || 0);
       nextAid = maxId + 1;
