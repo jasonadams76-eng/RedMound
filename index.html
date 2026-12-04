@@ -4991,6 +4991,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     { t: 'Playing on a phone', x: '<b>Turn your phone sideways</b> for a full-screen map. Drag to move around and <b>pinch to zoom</b>. Turn on <b>Select</b> to box your raiders, then <b>tap</b> where to send them. The <b>Panels</b> button slides out your colonies, workforce, nest and log, and it glows red when you are under attack.' }
   ];
   const tutArt = $('tutArt'), tctx = tutArt.getContext('2d');
+  let tutFog = null;   // offscreen layer for the slide 2 fog
   function drawTut(time) {
     const W = 480, H = 240, dpr = Math.min(2, window.devicePixelRatio || 1);
     if (tutArt.width !== W * dpr) { tutArt.width = W * dpr; tutArt.height = H * dpr; }
@@ -5033,11 +5034,24 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       }
       case 1: {
         mound(110, 120, COLONY_DEFS[0].head);
-        const ax = 110 + 200 * ((T * 0.15) % 1), ay = 120 + Math.sin(T * 2) * 30;
+        const k = (T * 0.15) % 1, t0 = T - k / 0.15, ax = 110 + 200 * k, ay = 120 + Math.sin(T * 2) * 30;
         ant(ax, ay, 0, 0, 10);
-        g.fillStyle = 'rgba(20,14,10,0.94)';
-        g.beginPath(); g.rect(0, 0, W, H); g.arc(110, 120, 60, 0, TAU, true); g.arc(ax, ay, 46, 0, TAU, true); g.fill('evenodd');
-        mound(400, 120, COLONY_DEFS[1].head); g.fillStyle = 'rgba(20,14,10,0.94)'; g.beginPath(); g.arc(400, 120, 30, 0, TAU); g.fill();
+        // fog on its own layer, like the game: near-opaque where unexplored, dimmed along the walked path, clear where seen now
+        const fc = tutFog || (tutFog = document.createElement('canvas'));
+        if (fc.width !== tutArt.width || fc.height !== tutArt.height) { fc.width = tutArt.width; fc.height = tutArt.height; }
+        const q = fc.getContext('2d');
+        q.setTransform(dpr, 0, 0, dpr, 0, 0); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, W, H);
+        q.fillStyle = 'rgba(22,16,12,0.98)'; q.fillRect(0, 0, W, H);
+        q.globalCompositeOperation = 'destination-out';
+        q.strokeStyle = 'rgba(0,0,0,0.58)'; q.lineWidth = 64; q.lineCap = 'round'; q.lineJoin = 'round';
+        q.beginPath(); q.moveTo(110, 120);
+        for (let i = 1; i <= 40; i++) { const t = t0 + (T - t0) * i / 40; q.lineTo(110 + 30 * (t - t0), 120 + Math.sin(t * 2) * 30); }
+        q.stroke();
+        const hole = (x, y, r) => { const gr = q.createRadialGradient(x, y, r * 0.6, x, y, r); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = gr; q.beginPath(); q.arc(x, y, r, 0, TAU); q.fill(); };
+        hole(110, 120, 64); hole(ax, ay, 50);
+        q.globalCompositeOperation = 'source-over';
+        g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(fc, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        mound(400, 120, COLONY_DEFS[1].head); g.fillStyle = 'rgba(22,16,12,0.98)'; g.beginPath(); g.arc(400, 120, 30, 0, TAU); g.fill();
         label('Not found yet', 400, 120);
         break;
       }
