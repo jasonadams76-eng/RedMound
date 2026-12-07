@@ -2167,8 +2167,10 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         s.creatures.splice(i, 1);
         const prize = s.foods.find(f => f.id === k.prizeId);
         if (prize) prize.guarded = false;
-        addFood(s, k.x, k.y, D.body, 'carcass', 'where it fell');
         const by = typeof k.hitBy === 'number' && k.hitBy >= 0 ? k.hitBy : -1;
+        // the raiders who brought it down carry half the body home at once
+        if (by >= 0 && s.teams[by].alive) { const K = s.teams[by]; K.food = Math.min(storage(K), K.food + D.body / 2); }
+        addFood(s, k.x, k.y, by >= 0 ? D.body / 2 : D.body, 'carcass', 'where it fell');
         for (const t of humans()) if (by === t || explored(t, k.x, k.y)) tell(t, () => (by >= 0 ? `${TeamName(by)} killed the ${D.name}. Its food is up for grabs.` : `The ${D.name} died.`), by === t ? 'alert' : '', by === t ? 'slain' : null);
         for (const T of s.teams) if (T.target && T.target.type === 'creature' && T.target.id === k.id) T.target = null;
         continue;
@@ -2374,7 +2376,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const T = s.teams[c.team];
     const cnt = { forage: 0, dig: 0, nurse: 0, defend: 0, raid: 0 };
     let inside = 0;
-    for (const a of c.ants) { cnt[a.role]++; if (a.inside) inside++; }
+    let restFighters = 0;
+    for (const a of c.ants) { cnt[a.role]++; if (a.inside) { inside++; if (isFighter(a)) restFighters++; } }
     c.insideN = inside; c.defenders = cnt.defend; c.raiders = cnt.raid;
     const N = c.ants.length;
 
@@ -2459,7 +2462,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
           c.ants.push(a); setRole(a, r, c); cnt[r]++;
         }
       }
-      T.food -= N * 0.00026;
+      T.food -= (N - restFighters * 0.5) * 0.00026;   // fighters resting inside eat half rations
       if (T.food <= 0) { T.food = 0; c.queenHp -= 0.008; }
       else if (T.food > 3) c.queenHp = Math.min(100, c.queenHp + 0.004);
       if (isHum(c.team)) {
@@ -2483,7 +2486,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
           const K = s.teams[a.hitBy];
           // Fortress: an attacker killed near one of your mounds feeds the colony
           const fort = upOf(a.hitBy, 'defend') >= 3 && s.colonies.some(o => o.alive && o.team === a.hitBy && (o.nx - a.x) ** 2 + (o.ny - a.y) ** 2 < 30 * 30);
-          K.kills++; K.food = Math.min(storage(K), K.food + (fort ? 2 : 0.5));
+          // fighters pay their way: every kill feeds the colony, and a forager's load is grabbed
+          K.kills++; K.food = Math.min(storage(K), K.food + (fort ? 2 : 1) + (a.carry || 0));
           if (!a.inside) rivalKill(s, a, a.hitBy);
         }
         a.gone = true;
