@@ -852,16 +852,16 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     raid: ['Strong jaws', 'Battle armor', 'Siege breakers']
   };
   const UP_TEXT = {
-    forage: ['Foragers sense food from farther away, and range out sooner when they find nothing.', 'Forager trails are 50% stronger and fade half as fast, even in rain.', 'Foragers remember every pile your colony has found and walk straight to the nearest one. They carry 1 more food too.'],
-    dig: ['Diggers dig 30% faster.', 'Raiders and diggers travel 25% faster between your mounds, and a captured mound needs 40 food instead of 60.', 'Every chamber stores 15 more food and houses 5 more ants.'],
-    nurse: ['Brood grows 20% faster.', 'The queen lays eggs 25% more often.', 'More soldiers hatch: half of new fighters, and more workers.'],
+    forage: ['Foragers sense food from farther away, and range out sooner when they find nothing.', 'Forager trails are 50% stronger and fade half as fast, even in rain.', 'Foragers remember every pile your colony has found and walk straight to the nearest one. They carry 1 more food too (soldiers 2 more).'],
+    dig: ['Diggers dig 50% faster.', 'Raiders and diggers travel 25% faster between your mounds, and a captured mound needs 40 food instead of 60.', 'Every chamber stores 15 more food and houses 5 more ants.'],
+    nurse: ['Brood grows 20% faster.', 'The queen lays eggs 25% more often, and larvae no longer eat from your food store.', 'More soldiers hatch (half of new fighters), and every ant lives 30% longer.'],
     defend: ['Defenders have 50% more health.', 'Defenders bite 40% harder and chase intruders farther from the mound.', 'Your mound stings and chamber guards hit 50% harder in a siege, and every attacker killed at your mounds is worth 2 food.'],
-    raid: ['Raiders bite 30% harder.', 'Raiders have 50% more health.', 'Raiders hit chamber guards and queens 50% harder, and march 10% faster.']
+    raid: ['Raiders bite 20% harder.', 'Raiders have 40% more health.', 'Raiders hit chamber guards and queens 50% harder, and march 10% faster.']
   };
   const upOf = (t, r) => { const T = S && S.teams[t]; return T && T.up ? T.up[r] || 0 : 0; };
   // how much tougher and harder-biting an ant of this job is in colony t
-  const hpMult = (t, r) => ((r === 'defend' && upOf(t, 'defend') >= 1) || (r === 'raid' && upOf(t, 'raid') >= 2) ? 1.5 : 1);
-  const dmgMult = (t, r) => (r === 'defend' && upOf(t, 'defend') >= 2 ? 1.4 : r === 'raid' && upOf(t, 'raid') >= 1 ? 1.3 : 1);
+  const hpMult = (t, r) => (r === 'defend' && upOf(t, 'defend') >= 1 ? 1.5 : r === 'raid' && upOf(t, 'raid') >= 2 ? 1.4 : 1);
+  const dmgMult = (t, r) => (r === 'defend' && upOf(t, 'defend') >= 2 ? 1.4 : r === 'raid' && upOf(t, 'raid') >= 1 ? 1.2 : 1);
   const fightPow = (t, r) => Math.sqrt(hpMult(t, r) * dmgMult(t, r));
   const TOP_JOBS = 2;            // a colony can take only this many jobs to tier 3
   const claimCost = t => (upOf(t, 'dig') >= 2 ? 40 : CLAIM_COST);
@@ -966,7 +966,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   const aiOf = T => (T && T.ai) || COLONY_DEFS[T.id].ai || 'opportunist';
   const AI_WEIGHTS = {
     raider: { forage: 55, dig: 10, nurse: 15, defend: 5, raid: 15 },
-    grower: { forage: 55, dig: 15, nurse: 20, defend: 5, raid: 5 },
+    grower: { forage: 50, dig: 15, nurse: 15, defend: 15, raid: 5 },
     opportunist: { forage: 50, dig: 15, nurse: 15, defend: 10, raid: 10 }
   };
   // difficulty: how strong the computer colonies and the yard are. Normal is the original game.
@@ -2071,7 +2071,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       if (bd < r * r) {
         if (!(best.found & (1 << a.t))) tell(a.t, `Scouts found ${FOOD_KINDS[best.kind].name} ${best.where}.`);
         best.found |= 1 << a.t;
-        const take = Math.min(best.amount, (a.major ? 3 : 2) + (fl >= 3 ? 1 : 0));
+        const take = Math.min(best.amount, (a.major ? 3 : 2) + (fl >= 3 ? (a.major ? 2 : 1) : 0));
         best.taken = s.tick; a.mem = -1;
         best.amount -= take; a.carry = take; a.lost = 0; a.trail = 1; a.state = 'return'; a.a += Math.PI;
         return;
@@ -2280,9 +2280,9 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     // the colony running away with the yard: every rival turns on it once it is much bigger than them
     const size = t => s.colonies.reduce((n, o) => n + (o.team === t && o.alive ? o.ants.length : 0), 0);
     const lead = rivals.reduce((a, b) => (size(b.team) > size(a.team) ? b : a));
-    const leader = day >= 15 && size(lead.team) > N * 1.3 ? rivals.filter(o => o.team === lead.team).reduce((a, b) => (dist(b) < dist(a) ? b : a)) : null;
+    const leader = day >= 12 && size(lead.team) > N * 1.15 ? rivals.filter(o => o.team === lead.team).reduce((a, b) => (dist(b) < dist(a) ? b : a)) : null;
     if (leader && raid >= army(ai === 'grower' ? 25 : 20)) pick = leader;
-    else if (ai === 'raider' && day >= 17 && raid >= army(22)) pick = nearest();
+    else if (ai === 'raider' && day >= 17 && raid >= army(26)) pick = nearest();
     else if (ai === 'grower' && N >= 80 && raid >= army(25)) pick = nearest();
     else if (ai === 'opportunist' && day >= 15 && raid >= army(20)) {
       const busy = rivals.find(o => s.tick - o.underAttack < 300);
@@ -2334,7 +2334,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (lv >= 3) return;
     T.up[r] = lv + 1;
     // armor upgrades toughen the ants already in that job
-    for (const c of s.colonies) for (const a of c.ants) if (a.t === T.id) fitHp(a);
+    for (const c of s.colonies) for (const a of c.ants) if (a.t === T.id) { fitHp(a); if (r === 'nurse' && lv === 2) a.life = a.life * 1.3 | 0; }
     tell(T.id, `Research done: ${UPGRADES[r][lv]}. ${UP_TEXT[r][lv]}`, 'alert', 'upgrade');
   }
   // the order each kind of computer colony wants its upgrades in; each entry is that job's next tier
@@ -2433,7 +2433,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 
       if (cnt.dig && c.rooms < MAXROOMS) {
         const dl = upOf(c.team, 'dig');
-        c.dig += cnt.dig * 0.004 * (dl >= 1 ? 1.3 : 1) * (s.rain ? 0.5 : 1);
+        c.dig += cnt.dig * 0.004 * (dl >= 1 ? 1.5 : 1) * (s.rain ? 0.5 : 1);
         if (c.dig >= digNeed(c)) {
           c.dig -= digNeed(c); c.rooms++; addChamber(c);
           tell(c.team, c.rooms === MAXROOMS ? `Chamber ${c.rooms} is open${isHome(c) ? '' : ' at your outpost'}. That nest is as big as it gets.` : `Diggers opened chamber ${c.rooms}${isHome(c) ? '' : ' at your outpost'}.`, '', 'dig');
@@ -2448,13 +2448,14 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       for (let i = c.brood.length - 1; i >= 0; i--) {
         const b = c.brood[i];
         b.t += dev;
-        if (b.t >= DAY && b.t < DAY * 2.5) {
+        if (b.t >= DAY && b.t < DAY * 2.5 && nl < 2) {   // Fertile queen: larvae don't eat from the store
           if (T.food > 0) T.food -= 0.0006;
           else if (rnd() < 1 / 900) { c.brood.splice(i, 1); continue; }
         }
         if (b.t >= DAY * 3.5) {
           c.brood.splice(i, 1);
           const r = pickRole(c, w, isHum(c.team) ? null : cnt), a = makeAnt(c, rnd() < (r === 'defend' || r === 'raid' ? (nl >= 3 ? 0.5 : 0.38) : (nl >= 3 ? 0.08 : 0.03)));
+          if (nl >= 3) a.life = a.life * 1.3 | 0;   // Royal jelly: longer lives
           c.ants.push(a); setRole(a, r, c); cnt[r]++;
         }
       }
