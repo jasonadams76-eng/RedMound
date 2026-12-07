@@ -855,7 +855,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     forage: ['Foragers sense food from farther away, and range out sooner when they find nothing.', 'Forager trails are 50% stronger and fade half as fast, even in rain.', 'Foragers remember every pile your colony has found and walk straight to the nearest one. They carry 1 more food too.'],
     dig: ['Diggers dig 30% faster.', 'Raiders and diggers travel 25% faster between your mounds, and a captured mound needs 40 food instead of 60.', 'Every chamber stores 15 more food and houses 5 more ants.'],
     nurse: ['Brood grows 20% faster.', 'The queen lays eggs 25% more often.', 'More soldiers hatch: half of new fighters, and more workers.'],
-    defend: ['Defenders have 50% more health.', 'Defenders bite 40% harder.', 'Your mound stings and chamber guards hit 50% harder in a siege.'],
+    defend: ['Defenders have 50% more health.', 'Defenders bite 40% harder and chase intruders farther from the mound.', 'Your mound stings and chamber guards hit 50% harder in a siege, and every attacker killed at your mounds is worth 2 food.'],
     raid: ['Raiders bite 30% harder.', 'Raiders have 50% more health.', 'Raiders hit chamber guards and queens 50% harder, and march 10% faster.']
   };
   const upOf = (t, r) => { const T = S && S.teams[t]; return T && T.up ? T.up[r] || 0 : 0; };
@@ -957,9 +957,16 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   const spectating = () => !!(S && S.multi && S.teams[ME] && !S.teams[ME].alive && !S.over);
 
   const AI_LABEL = { raider: 'Raider', grower: 'Grower', opportunist: 'Opportunist' };
+  // each match the computer colonies draw their personalities at random, so no colour always plays the same way
+  function pickPersonalities() {
+    const pool = ['raider', 'grower', 'opportunist', ['raider', 'grower', 'opportunist'][(rnd() * 3) | 0]];
+    for (let i = pool.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    return pool;
+  }
+  const aiOf = T => (T && T.ai) || COLONY_DEFS[T.id].ai || 'opportunist';
   const AI_WEIGHTS = {
-    raider: { forage: 45, dig: 10, nurse: 15, defend: 10, raid: 20 },
-    grower: { forage: 55, dig: 20, nurse: 20, defend: 5, raid: 0 },
+    raider: { forage: 55, dig: 10, nurse: 15, defend: 5, raid: 15 },
+    grower: { forage: 55, dig: 15, nurse: 20, defend: 5, raid: 5 },
     opportunist: { forage: 50, dig: 15, nurse: 15, defend: 10, raid: 10 }
   };
   // difficulty: how strong the computer colonies and the yard are. Normal is the original game.
@@ -1031,21 +1038,20 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     };
   }
   // humans get the player's start (food bonus on Easy); computer colonies get the difficulty's start
-  function newTeam(i, hum) {
-    const d = COLONY_DEFS[i];
+  function newTeam(i, hum, ai) {
     return {
-      id: i, alive: true, food: hum ? 40 + DIFFS[diffKey].bonus : DIFFS[diffKey].food, weights: hum ? { ...PLAYER_WEIGHTS } : { ...AI_WEIGHTS[d.ai] },
+      id: i, alive: true, ai, food: hum ? 40 + DIFFS[diffKey].bonus : DIFFS[diffKey].food, weights: hum ? { ...PLAYER_WEIGHTS } : { ...AI_WEIGHTS[ai] },
       knows: 1 << i, kills: 0, lost: 0, target: null, alarm: null, peak: 0, milestone: 0,
       up: zeroRoles(), res: null      // upgrade tier bought for each job, and the one being researched
     };
   }
-  function newMound(i, hum) {
+  function newMound(i, hum, ai) {
     const d = COLONY_DEFS[i];
     const c = {
       id: i, team: i, alive: true, nx: d.x, ny: d.y, queenHp: 100, dig: 0, rooms: 1, chambers: [],
       ants: [], brood: [], insideN: 0, defenders: 0, raiders: 0, underAttack: -9999, assaulted: -9999,
       threat: 0, claim: null, killer: -1, qWarn: false,
-      w: hum ? (i === ME ? { ...homeMix } : { ...PLAYER_WEIGHTS }) : { ...AI_WEIGHTS[d.ai] }, made: zeroRoles(), retrain: null
+      w: hum ? (i === ME ? { ...homeMix } : { ...PLAYER_WEIGHTS }) : { ...AI_WEIGHTS[ai] }, made: zeroRoles(), retrain: null
     };
     addChamber(c);
     const n0 = hum ? 8 : DIFFS[diffKey].ants;
@@ -1055,10 +1061,11 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   }
   // human[i]: a person plays colony i. empty[i]: nobody does, and its mound starts abandoned.
   function newState(human = [true, false, false, false], empty = [false, false, false, false]) {
+    const pers = pickPersonalities();
     const s = {
       ver: 7, diff: diffKey, tick: 0, uid: 1, starts: COLONY_DEFS.map(d => [d.x, d.y]),
       human: human.slice(), empty: empty.slice(), multi: false,
-      teams: [0, 1, 2, 3].map(i => newTeam(i, human[i])), colonies: [0, 1, 2, 3].map(i => newMound(i, human[i])),
+      teams: [0, 1, 2, 3].map(i => newTeam(i, human[i], pers[i])), colonies: [0, 1, 2, 3].map(i => newMound(i, human[i], pers[i])),
       foods: [], creatures: [], log: [], hist: [], rain: 0, marks: [], news: [], warns: [null, null, null, null],
       nextFood: 0, nextCreature: DAY * 3 * DIFFS[diffKey].creature | 0, over: null,
       // alliances: ally[t] has a bit for each colony t is allied with
@@ -1959,7 +1966,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 
     // defenders never leave their own mound
     if (a.role === 'defend') {
-      const R = 22;
+      const R = upOf(a.t, 'defend') >= 2 ? 34 : 22;   // Sharp stings: they chase intruders farther
       if (foe && (foe.o.x - c.nx) ** 2 + (foe.o.y - c.ny) ** 2 < R * R) steerTo(a, foe.o.x, foe.o.y, 0.4);
       else if (cr && (cr.x - c.nx) ** 2 + (cr.y - c.ny) ** 2 < R * R) steerTo(a, cr.x, cr.y, 0.4);
       else if (dn2 > 15 * 15) goTo(a, c.id, 0.35);
@@ -2247,8 +2254,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const rawRaid = raid;
     raid *= fightPow(T.id, 'raid');   // upgraded raiders count for more
     // on Easy rivals act as if the match were younger, on Hard older; they also want bigger or smaller armies
-    const D = DF(), day = s.tick / DAY - D.delay, ai = COLONY_DEFS[T.id].ai || 'opportunist', army = n => Math.round(n * D.army);
-    let w = ai === 'grower' ? (N < 120 ? { ...AI_WEIGHTS.grower } : { forage: 50, dig: 10, nurse: 15, defend: 10, raid: 15 }) : { ...(AI_WEIGHTS[ai] || AI_WEIGHTS.opportunist) };
+    const D = DF(), day = s.tick / DAY - D.delay, ai = aiOf(T), army = n => Math.round(n * D.army);
+    let w = ai === 'grower' ? (N < 80 ? { ...AI_WEIGHTS.grower } : { forage: 50, dig: 10, nurse: 15, defend: 10, raid: 15 }) : { ...(AI_WEIGHTS[ai] || AI_WEIGHTS.opportunist) };
     // a hungry colony puts more ants on food (they retrain a dozen a day) and hunts creatures for their prize
     T.hungry = N > 30 && T.food < storage(T) * 0.2;
     if (T.hungry) w = { forage: w.forage + 20, dig: Math.max(0, w.dig - 5), nurse: w.nurse, defend: Math.max(0, w.defend - 3), raid: Math.max(0, w.raid - 12) };
@@ -2270,14 +2277,22 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const weakest = () => rivals.reduce((a, b) => (strength(b) < strength(a) ? b : a));
     const nearest = () => rivals.reduce((a, b) => (dist(b) < dist(a) ? b : a));
     let pick = null;
-    if (ai === 'raider' && day >= 15 && raid >= army(22)) pick = nearest();
-    else if (ai === 'grower' && N >= 120 && raid >= army(25)) pick = weakest();
-    else if (ai === 'opportunist' && day >= 13 && raid >= army(20)) {
+    // the colony running away with the yard: every rival turns on it once it is much bigger than them
+    const size = t => s.colonies.reduce((n, o) => n + (o.team === t && o.alive ? o.ants.length : 0), 0);
+    const lead = rivals.reduce((a, b) => (size(b.team) > size(a.team) ? b : a));
+    const leader = day >= 15 && size(lead.team) > N * 1.3 ? rivals.filter(o => o.team === lead.team).reduce((a, b) => (dist(b) < dist(a) ? b : a)) : null;
+    if (leader && raid >= army(ai === 'grower' ? 25 : 20)) pick = leader;
+    else if (ai === 'raider' && day >= 17 && raid >= army(22)) pick = nearest();
+    else if (ai === 'grower' && N >= 80 && raid >= army(25)) pick = nearest();
+    else if (ai === 'opportunist' && day >= 15 && raid >= army(20)) {
       const busy = rivals.find(o => s.tick - o.underAttack < 300);
-      pick = busy || (strength(weakest()) < N * 0.8 ? weakest() : null);
+      // a big colony nobody is fighting gets checked before it runs away with the yard
+      const big = rivals.reduce((a, b) => (strength(b) > strength(a) ? b : a));
+      const quiet = s.tick - big.underAttack > DAY * 3 && !resolveTarget(s, s.teams[big.team].target, big.team);
+      pick = busy || (strength(weakest()) < N * 0.8 ? weakest() : null) || (day >= 20 && quiet && strength(big) > N * 1.2 ? big : null);
     }
     // only march on a mound the army can plausibly take
-    if (pick && raid < (pick.defenders * fightPow(pick.team, 'defend') + pick.raiders * 0.5 * fightPow(pick.team, 'raid') + pick.insideN * 0.5 * (upOf(pick.team, 'defend') >= 3 ? 1.2 : 1)) * D.army * Math.max(0.55, 1.3 - Math.max(0, day) / 50)) pick = null;   // bolder as the match drags on
+    if (pick && raid < (pick.defenders * fightPow(pick.team, 'defend') + pick.raiders * 0.5 * fightPow(pick.team, 'raid') + pick.insideN * 0.5 * (upOf(pick.team, 'defend') >= 3 ? 1.2 : 1)) * D.army * Math.max(ai === 'raider' ? 1 : 0.55, 1.3 - Math.max(0, day) / 50)) pick = null;   // bolder as the match drags on
     if (pick) {
       T.target = { type: 'colony', id: pick.id };
       for (const h of humans()) {
@@ -2338,7 +2353,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (T.res) return;
     const U = AI_UP[s.diff] || AI_UP.normal;
     if (s.tick / DAY < U.day) return;
-    let order = T.doc || AI_UP_ORDER[COLONY_DEFS[T.id].ai] || AI_UP_ORDER.opportunist;
+    let order = T.doc || AI_UP_ORDER[aiOf(T)] || AI_UP_ORDER.opportunist;
     if ((T.sieged || 0) >= 2 && !T.doc) order = AI_UP_DEFENSIVE.concat(order);
     const seen = zeroRoles();
     for (const r of order) {
@@ -2465,7 +2480,9 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         if (a.hp <= 0 && !a.inside) deathQ.push({ x: a.x, y: a.y, a: a.a, t: a.t, major: a.major, tick: s.tick });
         if (a.hp <= 0 && typeof a.hitBy === 'number' && a.hitBy >= 0 && a.hitBy !== a.t) {
           const K = s.teams[a.hitBy];
-          K.kills++; K.food = Math.min(storage(K), K.food + 0.5);
+          // Fortress: an attacker killed near one of your mounds feeds the colony
+          const fort = upOf(a.hitBy, 'defend') >= 3 && s.colonies.some(o => o.alive && o.team === a.hitBy && (o.nx - a.x) ** 2 + (o.ny - a.y) ** 2 < 30 * 30);
+          K.kills++; K.food = Math.min(storage(K), K.food + (fort ? 2 : 0.5));
           if (!a.inside) rivalKill(s, a, a.hitBy);
         }
         a.gone = true;
@@ -4452,7 +4469,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     $('colonies').innerHTML = s.teams.map(T => {
       const d = COLONY_DEFS[T.id];
       // who runs this colony: you, another player (by name), or the computer
-      const who = T.id === ME ? d.short : isHum(T.id) ? ((S.names && S.names[T.id]) || 'Player') : T.empty ? 'Empty' : (S.multi ? 'Computer' : AI_LABEL[d.ai]);
+      const who = T.id === ME ? d.short : isHum(T.id) ? ((S.names && S.names[T.id]) || 'Player') : T.empty ? 'Empty' : (S.multi ? 'Computer' : AI_LABEL[aiOf(T)]);
       if (T.id !== ME && T.alive && !knowsTeam(P, T.id) && !spectating()) {
         return `<li class="unknown"><span class="sw" style="background:${d.head};border-color:${d.body}"></span>
         <span class="cn"><b>${d.short}</b><small>${S.multi ? who + ' · ' : ''}Unknown</small></span>
@@ -5921,7 +5938,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const msg = {
       t: 'snap', tk: s.tick, rain: s.rain, over: s.over, sp: speed, human: s.human, names: s.names, uid: s.uid,
       ally: s.ally, pend: s.pend, refused: s.refused, vote: s.vote,
-      teams: s.teams.map(o => ({ alive: o.alive, food: o.food, knows: o.knows, kills: o.kills, lost: o.lost, peak: o.peak, digFull: !!o.digFull, target: o.target, alarm: o.id === t ? o.alarm : null, empty: !!o.empty, up: o.up, res: o.res })),
+      teams: s.teams.map(o => ({ alive: o.alive, food: o.food, knows: o.knows, kills: o.kills, lost: o.lost, peak: o.peak, digFull: !!o.digFull, target: o.target, alarm: o.id === t ? o.alarm : null, empty: !!o.empty, up: o.up, res: o.res, ai: o.ai })),
       cols: s.colonies.map(c => {
         const own = c.team === t && c.alive, mySiege = c.siege && c.siege.by === t;
         return {
