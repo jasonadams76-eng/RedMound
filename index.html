@@ -855,7 +855,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     forage: ['Foragers sense food from farther away, and range out sooner when they find nothing.', 'Forager trails are 50% stronger and fade half as fast, even in rain.', 'Foragers remember every pile your colony has found and walk straight to the nearest one. They carry 1 more food too (soldiers 2 more).'],
     dig: ['Diggers dig 50% faster.', 'Raiders and diggers travel 25% faster between your mounds, and a captured mound needs 40 food instead of 60.', 'Every chamber stores 15 more food and houses 5 more ants.'],
     nurse: ['Brood grows 20% faster.', 'The queen lays eggs 25% more often, and larvae no longer eat from your food store.', 'More soldiers hatch (half of new fighters), and every ant lives 30% longer.'],
-    defend: ['Defenders have 50% more health.', 'Defenders bite 40% harder and chase intruders farther from the mound.', 'Your mound stings and chamber guards hit 50% harder in a siege, and every attacker killed at your mounds is worth 2 food.'],
+    defend: ['Defenders have 50% more health, and most of them now guard your foragers near home.', 'Defenders bite 40% harder and guard farther out. Rival scouts can see your defenses, so rivals think twice before attacking.', 'Your mound stings and chamber guards hit 50% harder in a siege, every attacker killed at your mounds is worth 2 food, and the queen lays 15% more eggs in her safe nest.'],
     raid: ['Raiders bite 20% harder.', 'Raiders have 40% more health.', 'Raiders hit chamber guards and queens 50% harder, and march 10% faster.']
   };
   const upOf = (t, r) => { const T = S && S.teams[t]; return T && T.up ? T.up[r] || 0 : 0; };
@@ -951,6 +951,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       ensureIntel(T);
       for (const o of s.colonies) {
         if (!(sees[T.id] & (1 << o.id))) continue;
+        // walls can be seen: stings at the door and a fortified mound show their defense level
+        if (o.team !== T.id && upOf(o.team, 'defend') >= 2) learnUp(s, T.id, o.team, 'defend');
         const R = T.rep[o.id];
         // a fresh look after a while away rolls a new guess
         const f = R && R.team === o.team && s.tick - R.seen < DAY / 2 ? R.f : 0.8 + rnd() * 0.4;
@@ -2045,10 +2047,25 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 
     // defenders never leave their own mound
     if (a.role === 'defend') {
-      const R = upOf(a.t, 'defend') >= 2 ? 34 : 22;   // Sharp stings: they chase intruders farther
+      // Thick armor: defenders also guard the foraging ground; Sharp stings: farther still
+      const lv = upOf(a.t, 'defend'), G = lv >= 2 ? 50 : lv >= 1 ? 38 : 0, R = Math.max(22, G);
       if (foe && (foe.o.x - c.nx) ** 2 + (foe.o.y - c.ny) ** 2 < R * R) steerTo(a, foe.o.x, foe.o.y, 0.4);
       else if (cr && (cr.x - c.nx) ** 2 + (cr.y - c.ny) ** 2 < R * R) steerTo(a, cr.x, cr.y, 0.4);
-      else if (dn2 > 15 * 15) goTo(a, c.id, 0.35);
+      else if (dn2 > (G ? G + 4 : 15) ** 2) goTo(a, c.id, 0.35);
+      else if (G && (a.id % 3) !== 0) {
+        // two in three walk among the colony's foragers near home; the rest stay at the door
+        if (!a.hasP || (a.x - a.px) ** 2 + (a.y - a.py) ** 2 < 4 || --a.gT <= 0) {
+          let f = null;
+          for (let k = 0; k < 6 && !f; k++) {
+            const o = c.ants[(rnd() * c.ants.length) | 0];
+            if (o && o.role === 'forage' && !o.inside && (o.x - c.nx) ** 2 + (o.y - c.ny) ** 2 < G * G) f = o;
+          }
+          if (f) { a.px = f.x + (rnd() - 0.5) * 6; a.py = f.y + (rnd() - 0.5) * 6; }
+          else { const ang = rnd() * TAU, d = 8 + rnd() * (G - 8); a.px = c.nx + Math.cos(ang) * d; a.py = c.ny + Math.sin(ang) * d; }
+          a.hasP = true; a.gT = 240;
+        }
+        steerTo(a, a.px, a.py, 0.15);
+      }
       else patrolNear(a, c, 3, 11);
       a.a += (rnd() - 0.5) * 0.3;
       move(a, spd);
@@ -2354,7 +2371,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const cr = s.creatures.find(k => !(k.ally && (k.t === T.id || allied(k.t, T.id))) && explored(T.id, k.x, k.y) && mine.some(c => homeAt(c.id, k.x, k.y) < 220));
     if (cr && raid >= (cr.type === 'centipede' ? 25 : 8) && (T.hungry || rnd() < 0.5)) { T.target = { type: 'creature', id: cr.id }; return; }
     if (!rivals.length) return;
-    const strength = o => { const B = believe(T, o); return B.n + B.i + B.q * 0.3; };
+    const strength = o => { const B = believe(T, o); return (B.n + B.i + B.q * 0.3) * (1 + 0.2 * (T.kup[o.team].defend || 0)); };   // visible walls make a mound look tougher
     const dist = o => Math.min(...mine.map(c => homeAt(c.id, o.nx, o.ny)));
     const weakest = () => rivals.reduce((a, b) => (strength(b) < strength(a) ? b : a));
     const nearest = () => rivals.reduce((a, b) => (dist(b) < dist(a) ? b : a));
@@ -2523,7 +2540,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
           tell(c.team, c.rooms === MAXROOMS ? `Chamber ${c.rooms} is open${isHome(c) ? '' : ' at your outpost'}. That nest is as big as it gets.` : `Diggers opened chamber ${c.rooms}${isHome(c) ? '' : ' at your outpost'}.`, '', 'dig');
         }
       }
-      if (c.queenHp > 0 && s.tick % (upOf(c.team, 'nurse') >= 2 ? 64 : 80) === 0 && c.brood.length < broodCap(c) && T.food >= 1 && N + c.brood.length < housing(c)) {
+      if (c.queenHp > 0 && s.tick % ((upOf(c.team, 'nurse') >= 2 ? 64 : 80) - (upOf(c.team, 'defend') >= 3 ? (upOf(c.team, 'nurse') >= 2 ? 8 : 10) : 0)) === 0 && c.brood.length < broodCap(c) && T.food >= 1 && N + c.brood.length < housing(c)) {
         T.food -= 1; c.brood.push({ t: 0 });
       }
       const w = mixFor(c, s);
