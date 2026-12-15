@@ -650,7 +650,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         <p><b>Upgrades</b> (U, or the Upgrades button at the top): spend food to make a whole job better, 3 tiers each, one researched at a time. Only 2 jobs can reach tier 3, so pick your specialties. Rivals upgrade too; a ★ in the Colonies list shows the upgrades you have seen them use in a fight.</p>
         <p>Right-click a wild creature to <b>attack</b> it or <b>offer it food</b>: about half the time it joins your raiders. <b>Patrol</b> (P) rings your selected raiders around the nearest of your mounds to guard your workers.</p>
         <p><b>Multiplayer:</b> from the main menu, one player hosts and shares the room code, and friends join with it. Each player runs a colony and the computer can run the rest. The host controls pause and speed. If someone drops out, the computer takes over their colony until they rejoin with the same code.</p>
-        <p><b>Zoom</b> with the scroll wheel, a pinch, or + and −. On a phone, turn it sideways; tap <b>Panels</b> for your colonies, workforce, nest and log.</p>
+        <p><b>Left-drag</b> the map to move around. <b>Zoom</b> with the scroll wheel, a pinch, or + and −. On a phone, turn it sideways; tap <b>Panels</b> for your colonies, workforce, nest and log.</p>
         <p class="keys">Space pause · 1 2 3 speed · + − zoom · arrows pan · A all raiders · P patrol · R release · U upgrades · Esc clear</p>
         <button type="button" class="btn" id="helpClose">Got it</button>
       </div>
@@ -4627,7 +4627,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const th = $('toolhint');
     if (tool === 'trail') th.textContent = 'Drag across the yard to paint a scent trail.';
     else if (coarse) th.textContent = touchSelect ? 'Drag a box around raiders, then tap where to send them.' : 'Drag to move around. Turn on Select to box raiders, then tap to send them.';
-    else th.textContent = 'Drag a box to select raiders, then right-click to send them. Right-drag or arrow keys to pan. A selects all raiders, R releases them.';
+    else th.textContent = 'Right-drag a box to select raiders, then right-click to send them. Left-drag or arrow keys to pan. A selects all raiders, R releases them.';
 
     let carrying = 0, searching = 0, far = 0;
     for (const c of s.colonies) for (const a of c.ants) {
@@ -5020,11 +5020,12 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       return;
     }
     const touch = ev.pointerType === 'touch';
-    if (ev.button === 2) gesture = { type: 'rclick', x: p.x, y: p.y, sx: p.x, sy: p.y };
-    else if (ev.button === 1 || S.over) gesture = { type: 'pan', x: p.x, y: p.y };
+    // mouse: left-drag pans, right-drag boxes raiders, a click (under 6px) selects or sends
+    if (ev.button === 1 || S.over) gesture = { type: 'pan', x: p.x, y: p.y };
+    else if (ev.button === 2) gesture = { type: 'rclick', sx: p.x, sy: p.y, shift: ev.shiftKey };
     else if (tool === 'trail') { gesture = { type: 'paint' }; paint(toWorld(p.x, p.y)); }
     else if (touch && !touchSelect) gesture = { type: 'tap', x: p.x, y: p.y, sx: p.x, sy: p.y };
-    else { gesture = { type: 'box', shift: ev.shiftKey, touch }; box = { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; }
+    else { gesture = { type: 'box', shift: ev.shiftKey, touch, sx: p.x, sy: p.y, dragPans: !touch }; box = { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; }
   });
   field.addEventListener('pointermove', ev => {
     if (!pointers.has(ev.pointerId)) return;
@@ -5039,10 +5040,12 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       gesture.d = d; gesture.mx = mx; gesture.my = my;
       return;
     }
-    if ((gesture.type === 'rclick' || gesture.type === 'tap') && Math.hypot(p.x - gesture.sx, p.y - gesture.sy) > 6) {
-      gesture.type = gesture.type === 'tap' ? 'tappan' : 'rpan'; field.style.cursor = 'grabbing';
+    if (gesture.sx !== undefined && Math.hypot(p.x - gesture.sx, p.y - gesture.sy) > 6) {
+      if (gesture.type === 'tap') { gesture.type = 'tappan'; field.style.cursor = 'grabbing'; }
+      else if (gesture.type === 'rclick') { box = { x0: gesture.sx, y0: gesture.sy, x1: p.x, y1: p.y }; gesture = { type: 'box', shift: gesture.shift, touch: false }; }
+      else if (gesture.type === 'box' && gesture.dragPans) { gesture = { type: 'pan', x: gesture.sx, y: gesture.sy }; box = null; field.style.cursor = 'grabbing'; }
     }
-    if (gesture.type === 'pan' || gesture.type === 'rpan' || gesture.type === 'tappan') {
+    if (gesture.type === 'pan' || gesture.type === 'tappan') {
       cam.x -= (p.x - gesture.x) / cam.z; cam.y -= (p.y - gesture.y) / cam.z;
       gesture.x = p.x; gesture.y = p.y; clampCam();
     } else if (gesture.type === 'paint') paint(toWorld(p.x, p.y));
@@ -5366,7 +5369,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     { art: 3, t: 'Set the workforce', x: 'Each mound has its own sliders, and they add up to 100%. They decide <b>what each new ant becomes when it hatches</b>: <b>foragers</b> find food, <b>diggers</b> add chambers, <b>nurses</b> raise eggs faster, and <b>defenders</b> and <b>raiders</b> fight. Use <b>Retrain</b> to switch ants you already have to new jobs.' },
     { art: 'up', t: 'Upgrade your ants', x: 'Press <b>Upgrades</b> at the top of the screen (or <b>U</b>) to spend food making a whole job better. It glows when you can afford one. Each job has <b>3 tiers</b> costing 40, 90 and 160 food, and each takes a game day to research. <b>Only 2 jobs can reach tier 3</b>, so choose a plan: foragers that remember every food pile, raiders that break into nests, defenders that turn your mound into a fortress, or diggers that link your mounds with tunnels. Rivals upgrade too: a <b>★</b> in the Colonies list shows the upgrades you have seen them use in a fight.' },
     { art: 4, t: 'Defenders and raiders', x: '<b>Defenders</b> (pale ring) never leave their own mound. <b>Raiders</b> (orange dot) are your army. They hunt creatures, answer alarms, scout, and go wherever you send them. Raiders from all your mounds fight together. Big-headed <b>soldiers</b> hit hardest.' },
-    { art: 5, t: 'Command your raiders', x: '<b>Drag a box</b> to select raiders, or press <b>A</b> or the All raiders button. Then <b>right-click</b> open ground to hold it, a rival mound to attack it, a creature to hunt it, or your own mound to guard it. Press <b>Patrol</b> (or <b>P</b>) and they spread out in a ring around the nearest of your mounds. Press <b>R</b> to let them act on their own again.' },
+    { art: 5, t: 'Command your raiders', x: '<b>Right-drag a box</b> to select raiders (on a phone, turn on Select and drag), or press <b>A</b> or the All raiders button. Then <b>right-click</b> open ground to hold it, a rival mound to attack it, a creature to hunt it, or your own mound to guard it. Press <b>Patrol</b> (or <b>P</b>) and they spread out in a ring around the nearest of your mounds. Press <b>R</b> to let them act on their own again.' },
     { art: 6, t: 'Beware the creatures', x: 'Wolf spiders, ground beetles and centipedes guard big prizes. Foragers run from them, but raiders can bring them down. Or right-click one and <b>offer it food</b>: about half the time the creature joins your army as a raider. When one kills your ants, <b>a red X flashes</b> where it happened.' },
     { art: 7, t: 'Storming a mound', x: 'Once your raiders break into a rival mound, a <b>raid window</b> shows its chambers. They fight <b>room by room</b> from the entrance. The queen keeps running to her <b>best-guarded room</b>, and she can only be hurt once every other room has fallen. Taking a brood room destroys its eggs, and taking a food room carries off its stores. Pull out, and the defenders take the rooms back.' },
     { art: 8, t: 'Raids and defense', x: '<b>Send a big army, not a trickle</b>: right-clicking a rival mound tells you roughly how many ants your scouts saw guarding it. You never know a rival\'s exact numbers: the Colonies list shows <b>scouting reports</b>, rough ranges from the last time your ants got close, and they go out of date. Your own queen gets the same protection, so enemies must fight through your whole nest. When you are attacked, <b>a red banner and siren</b> warn you, and the log tells you when enemies get inside.' },
@@ -5477,7 +5480,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         g.strokeStyle = 'rgba(143,208,255,0.9)'; g.setLineDash([8, 6]); g.lineWidth = 2; g.beginPath(); g.moveTo(170, 115); g.lineTo(tx, ty); g.stroke(); g.setLineDash([]);
         g.beginPath(); g.arc(tx, ty, 12 + fl * 4, 0, TAU); g.stroke();
         g.fillStyle = '#fff'; g.beginPath(); g.moveTo(tx + 6, ty + 6); g.lineTo(tx + 6, ty + 30); g.lineTo(tx + 12, ty + 24); g.lineTo(tx + 20, ty + 36); g.lineTo(tx + 24, ty + 33); g.lineTo(tx + 17, ty + 22); g.lineTo(tx + 25, ty + 21); g.closePath(); g.fill();
-        label('Drag a box', 115, 50, '#d8f7c2'); label('Right-click', tx, 70, '#bfe3ff');
+        label('Right-drag a box', 115, 50, '#d8f7c2'); label('Right-click', tx, 70, '#bfe3ff');
         g.strokeStyle = 'rgba(143,208,255,0.6)'; g.setLineDash([5, 5]); g.beginPath(); g.arc(tx, ty, 34, 0, TAU); g.stroke(); g.setLineDash([]);
         break;
       }
