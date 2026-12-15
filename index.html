@@ -1070,6 +1070,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   const PLAYER_WEIGHTS = { forage: 50, dig: 15, nurse: 15, defend: 10, raid: 10 };
   const OUTPOST_WEIGHTS = { forage: 20, dig: 10, nurse: 15, defend: 45, raid: 10 };
   let homeMix = { ...PLAYER_WEIGHTS };   // your last home-mound mix, kept for the next match
+  const DEF_ALARM = 150;                 // ticks a defender's bite keeps the mound's defense alarm up (2 game hours)
   const TRAIN_EVERY = 150;               // ticks per ant retrained at one mound (12 a day)
   const zeroRoles = () => ({ forage: 0, dig: 0, nurse: 0, defend: 0, raid: 0 });
   // whole percentages that add up to exactly 100
@@ -2003,6 +2004,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const foe = nearestAnt(a.x, a.y, fighter ? 14 : 1.6, a.t);
     if (foe && foe.d2 < 1.7) {
       foe.o.hp -= antDmg(a); foe.o.hitBy = a.t; a.biteT = s.tick;
+      if (a.role === 'defend') c.defAlarm = { x: foe.o.x, y: foe.o.y, t: s.tick };   // the mound's other defenders come running
       if (isFighter(a) && s.tick % 20 === 0) learnUp(s, foe.o.t, a.t, a.role);
       fight(a.t); fight(foe.o.t);
       steerTo(a, foe.o.x, foe.o.y, 0.5);
@@ -2019,6 +2021,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       const reach = CREATURES[cr.type].size + 1.2;
       if (cd < reach * reach) {
         cr.hp -= antDmg(a); cr.hitBy = a.t; a.biteT = s.tick;
+        if (a.role === 'defend') c.defAlarm = { x: cr.x, y: cr.y, t: s.tick };
         fight(a.t); if (cr.ally) fight(cr.t);
         steerTo(a, cr.x, cr.y, 0.5);
         return;
@@ -2056,9 +2059,12 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (a.role === 'defend') {
       // Thick armor: defenders also guard the foraging ground; Sharp stings: farther still
       const lv = upOf(a.t, 'defend'), G = lv >= 2 ? 50 : lv >= 1 ? 38 : 0, R = Math.max(22, G);
+      const al = c.defAlarm && s.tick - c.defAlarm.t < DEF_ALARM ? c.defAlarm : null;
       if (foe && (foe.o.x - c.nx) ** 2 + (foe.o.y - c.ny) ** 2 < R * R) steerTo(a, foe.o.x, foe.o.y, 0.4);
       else if (cr && (cr.x - c.nx) ** 2 + (cr.y - c.ny) ** 2 < R * R) steerTo(a, cr.x, cr.y, 0.4);
-      else if (dn2 > (G ? G + 4 : 15) ** 2) goTo(a, c.id, 0.35);
+      // a fellow defender is biting something: every defender outside joins in, but never past the guard zone
+      else if (al && (al.x - c.nx) ** 2 + (al.y - c.ny) ** 2 < R * R) { steerTo(a, al.x, al.y, 0.4); a.hasP = false; }
+      else if (dn2 > (G ? G + 4 : 20) ** 2) goTo(a, c.id, 0.35);
       else if (G && (a.id % 3) !== 0) {
         // two in three walk among the colony's foragers near home; the rest stay at the door
         if (!a.hasP || (a.x - a.px) ** 2 + (a.y - a.py) ** 2 < 4 || --a.gT <= 0) {
@@ -2073,7 +2079,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         }
         steerTo(a, a.px, a.py, 0.15);
       }
-      else patrolNear(a, c, 3, 11);
+      else patrolNear(a, c, 5, 16);
       a.a += (rnd() - 0.5) * 0.3;
       move(a, spd);
       return;
