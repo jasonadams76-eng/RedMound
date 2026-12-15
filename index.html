@@ -164,7 +164,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--amber); out
 #spark { display: block; width: 100%; height: 56px; }
 
 .roles { display: flex; flex-direction: column; gap: 8px; }
-.role { display: grid; grid-template-columns: 82px minmax(0, 1fr) 70px; align-items: center; gap: 10px; }
+.role { display: grid; grid-template-columns: 82px minmax(0, 1fr) 40px 44px; align-items: center; gap: 10px; }
 .role label { font-weight: 600; }
 .role output { font-family: var(--font-data); font-size: 12px; text-align: right; color: var(--dust); font-variant-numeric: tabular-nums; }
 input[type=range] { width: 100%; accent-color: var(--clay); }
@@ -255,7 +255,7 @@ h1 { font-size: 21px; white-space: nowrap; }
 .stats dd small { font-size: 11px; }
 .meter { height: 4px; margin-top: 1px; }
 .roles { gap: 2px; flex: 1; justify-content: space-around; }
-.role { grid-template-columns: 70px minmax(0, 1fr) 56px; gap: 8px; font-size: 13px; }
+.role { grid-template-columns: 70px minmax(0, 1fr) 38px 40px; gap: 8px; font-size: 13px; }
 .role output { font-size: 11px; }
 .nesthead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .nesttabs button { padding: 3px 7px; font-size: 11px; }
@@ -273,7 +273,14 @@ h1 { font-size: 21px; white-space: nowrap; }
 .stats dt { white-space: nowrap; }
 .stats dd { white-space: nowrap; }
 .stats .meter { flex-basis: 100%; }
-.role { grid-template-columns: 66px minmax(40px, 1fr) 30px; }
+.role { grid-template-columns: 66px minmax(40px, 1fr) 36px 26px; }
+.role .wpct { width: 100%; box-sizing: border-box; font: 600 12px var(--font-data); text-align: center; background: var(--loam); color: var(--bone); border: 1px solid var(--loam-3); border-radius: 5px; padding: 2px 0; -moz-appearance: textfield; appearance: textfield; }
+.role .wpct::-webkit-inner-spin-button, .role .wpct::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.role .wpct.draft { border-color: var(--amber); }
+.wdraft { display: flex; align-items: center; gap: 5px; margin-left: auto; flex: none; }
+.wdraft[hidden], .workhead.drafting #workTabs, .workhead.drafting #rtBtn { display: none; }
+@media (min-width: 861px) { .workhead.drafting h2 { display: none; } }
+.wdraft .rtleft { font-size: 11px; white-space: nowrap; }
 .role label small { display: block; font: 400 10.5px var(--font-data); color: var(--dust); line-height: 1.1; }
 .role input:disabled { opacity: 0.35; }
 .workhead .nesttabs { margin-left: auto; flex: none; }
@@ -713,13 +720,13 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     </section>
 
     <section class="card" data-p="work">
-      <div class="nesthead workhead"><h2>Workforce</h2><div class="seg nesttabs" id="workTabs" hidden></div><button type="button" class="rtbtn" id="rtBtn">Retrain</button></div>
+      <div class="nesthead workhead"><h2>Workforce</h2><div class="seg nesttabs" id="workTabs" hidden></div><span class="wdraft" id="wDraft" hidden><span class="rtleft" id="wLeft"></span><button type="button" class="rtbtn solid" id="wOk">Apply</button><button type="button" class="rtbtn" id="wCancel">Cancel</button></span><button type="button" class="rtbtn" id="rtBtn">Retrain</button></div>
       <div class="roles">
-        <div class="role"><label for="w-forage">Foragers <small id="p-forage"></small></label><input id="w-forage" type="range" min="0" max="100" value="50"><output id="o-forage"></output></div>
-        <div class="role"><label for="w-dig">Diggers <small id="p-dig"></small></label><input id="w-dig" type="range" min="0" max="100" value="15"><output id="o-dig"></output></div>
-        <div class="role"><label for="w-nurse">Nurses <small id="p-nurse"></small></label><input id="w-nurse" type="range" min="0" max="100" value="15"><output id="o-nurse"></output></div>
-        <div class="role"><label for="w-defend">Defenders <small id="p-defend"></small></label><input id="w-defend" type="range" min="0" max="100" value="10"><output id="o-defend"></output></div>
-        <div class="role"><label for="w-raid">Raiders <small id="p-raid"></small></label><input id="w-raid" type="range" min="0" max="100" value="10"><output id="o-raid"></output></div>
+        <div class="role"><label for="w-forage">Foragers <small id="p-forage"></small></label><input id="w-forage" type="range" tabindex="-1" min="0" max="100" value="50"><input id="t-forage" class="wpct" type="number" min="0" max="100" step="1" inputmode="numeric" data-r="forage" aria-label="Foragers percent"><output id="o-forage"></output></div>
+        <div class="role"><label for="w-dig">Diggers <small id="p-dig"></small></label><input id="w-dig" type="range" tabindex="-1" min="0" max="100" value="15"><input id="t-dig" class="wpct" type="number" min="0" max="100" step="1" inputmode="numeric" data-r="dig" aria-label="Diggers percent"><output id="o-dig"></output></div>
+        <div class="role"><label for="w-nurse">Nurses <small id="p-nurse"></small></label><input id="w-nurse" type="range" tabindex="-1" min="0" max="100" value="15"><input id="t-nurse" class="wpct" type="number" min="0" max="100" step="1" inputmode="numeric" data-r="nurse" aria-label="Nurses percent"><output id="o-nurse"></output></div>
+        <div class="role"><label for="w-defend">Defenders <small id="p-defend"></small></label><input id="w-defend" type="range" tabindex="-1" min="0" max="100" value="10"><input id="t-defend" class="wpct" type="number" min="0" max="100" step="1" inputmode="numeric" data-r="defend" aria-label="Defenders percent"><output id="o-defend"></output></div>
+        <div class="role"><label for="w-raid">Raiders <small id="p-raid"></small></label><input id="w-raid" type="range" tabindex="-1" min="0" max="100" value="10"><input id="t-raid" class="wpct" type="number" min="0" max="100" step="1" inputmode="numeric" data-r="raid" aria-label="Raiders percent"><output id="o-raid"></output></div>
       </div>
     </section>
 
@@ -4742,7 +4749,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     S = newState(opt.human, opt.empty);
     S.multi = !!opt.multi; S.names = opt.names || null;
     askQ.length = 0; $('askPop').hidden = true;
-    sel.clear(); spotted.clear(); corpses.length = 0; puffs.length = 0; deathQ.length = 0; nestSel = ME; tabsKey = ''; closeOffer();
+    sel.clear(); spotted.clear(); corpses.length = 0; puffs.length = 0; deathQ.length = 0; nestSel = ME; tabsKey = ''; wDraft = null; closeOffer();
     $('toasts').innerHTML = '';
     logDirty = true;
     const nCol = S.teams.filter(T => !T.empty).length;
@@ -5316,6 +5323,44 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   for (const r of ROLES) {
     $('w-' + r).addEventListener('input', ev => setMix(nestMound(), r, +ev.target.value));
   }
+  // typed percentages are a draft, like the Retrain panel: nothing changes until they add up to 100% and you press Apply
+  let wDraft = null, wDraftM = null;
+  function typeMix(r, v) {
+    const M = nestMound();
+    if (!M || !S || S.over) return;
+    if (!wDraft || wDraftM !== M) { wDraft = { ...M.w }; wDraftM = M; }
+    wDraft[r] = clamp(Math.floor(v) || 0, 0, 100);
+    syncWork(M);
+  }
+  function applyDraft() {
+    const M = nestMound();
+    if (!wDraft || wDraftM !== M || ROLES.reduce((t, r) => t + wDraft[r], 0) !== 100) return;
+    const w = { ...wDraft }, same = ROLES.every(r => w[r] === M.w[r]);
+    wDraft = null;
+    if (!same) { act({ k: 'mix', m: M.id, w }); log(`New workforce mix at ${moundLabel(M)}.`); Snd.play('order'); }
+    if (document.activeElement && document.activeElement.classList.contains('wpct')) document.activeElement.blur();
+    syncWork(M);
+  }
+  function cancelDraft() {
+    wDraft = null;
+    if (document.activeElement && document.activeElement.classList.contains('wpct')) document.activeElement.blur();
+    if (S) syncWork(nestMound());
+  }
+  document.querySelector('.roles').addEventListener('input', ev => {
+    if (!ev.target.classList.contains('wpct')) return;
+    if (+ev.target.value > 100) ev.target.value = 100;
+    typeMix(ev.target.dataset.r, +ev.target.value);
+  });
+  document.querySelector('.roles').addEventListener('change', ev => {
+    if (ev.target.classList.contains('wpct') && S) syncWork(nestMound());
+  });
+  document.querySelector('.roles').addEventListener('keydown', ev => {
+    if (!ev.target.classList.contains('wpct')) return;
+    if (ev.key === 'Enter') { ev.preventDefault(); applyDraft(); }
+    else if (ev.key === 'Escape') { ev.preventDefault(); cancelDraft(); }
+  });
+  $('wOk').addEventListener('click', () => { Snd.init(); applyDraft(); });
+  $('wCancel').addEventListener('click', cancelDraft);
   // ---------- splash, menu and tutorial ----------
   let menuOpen = true, matchLive = false, scrMode = 'splash', tutPage = 0;
   const scrBg = $('scrBg'), sbg = scrBg.getContext('2d');
@@ -5366,7 +5411,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     { art: 0, t: 'Take over the yard', x: 'Four fire ant colonies start in random spots around a backyard. Pick <b>Easy, Normal or Hard</b> when you start. <b>You win by wiping out every rival colony</b>, or by sharing the victory with your allies. Kill a colony\'s last queen and it is gone for good. Lose all of your queens and the game is over.' },
     { art: 1, t: 'Scout the dark', x: 'The yard starts dark. <b>It only opens up where your ants walk.</b> Rival mounds stay hidden until your scouts find them. About a third of your raiders wander off to scout on their own. <b>Zoom</b> with the scroll wheel, a two-finger pinch, or the <b>+ and −</b> buttons. Zoom right in to watch your ants up close.' },
     { art: 2, t: 'Food keeps you alive', x: '<b>Foragers</b> roam for food and lay an amber scent trail home, and other foragers follow it. <b>Food looks like what it is</b>: a dead cricket, a scatter of seeds, a fallen peach. It shrinks as your ants carry it off. Food is shared by every mound you own, and if the stores run empty your ants starve. Use <b>Paint trail</b> to point foragers somewhere.' },
-    { art: 3, t: 'Set the workforce', x: 'Each mound has its own sliders, and they add up to 100%. They decide <b>what each new ant becomes when it hatches</b>: <b>foragers</b> find food, <b>diggers</b> add chambers, <b>nurses</b> raise eggs faster, and <b>defenders</b> and <b>raiders</b> fight. Use <b>Retrain</b> to switch ants you already have to new jobs.' },
+    { art: 3, t: 'Set the workforce', x: 'Each mound has its own sliders, and they add up to 100%. Drag a slider, or type exact numbers in the boxes and press <b>Apply</b>. They decide <b>what each new ant becomes when it hatches</b>: <b>foragers</b> find food, <b>diggers</b> add chambers, <b>nurses</b> raise eggs faster, and <b>defenders</b> and <b>raiders</b> fight. Use <b>Retrain</b> to switch ants you already have to new jobs.' },
     { art: 'up', t: 'Upgrade your ants', x: 'Press <b>Upgrades</b> at the top of the screen (or <b>U</b>) to spend food making a whole job better. It glows when you can afford one. Each job has <b>3 tiers</b> costing 40, 90 and 160 food, and each takes a game day to research. <b>Only 2 jobs can reach tier 3</b>, so choose a plan: foragers that remember every food pile, raiders that break into nests, defenders that turn your mound into a fortress, or diggers that link your mounds with tunnels. Rivals upgrade too: a <b>★</b> in the Colonies list shows the upgrades you have seen them use in a fight.' },
     { art: 4, t: 'Defenders and raiders', x: '<b>Defenders</b> (pale ring) never leave their own mound. <b>Raiders</b> (orange dot) are your army. They hunt creatures, answer alarms, scout, and go wherever you send them. Raiders from all your mounds fight together. Big-headed <b>soldiers</b> hit hardest.' },
     { art: 5, t: 'Command your raiders', x: '<b>Right-drag a box</b> to select raiders (on a phone, turn on Select and drag), or press <b>A</b> or the All raiders button. Then <b>right-click</b> open ground to hold it, a rival mound to attack it, a creature to hunt it, or your own mound to guard it. Press <b>Patrol</b> (or <b>P</b>) and they spread out in a ring around the nearest of your mounds. Press <b>R</b> to let them act on their own again.' },
@@ -6358,12 +6403,26 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   function syncWork(M) {
     const cnt = zeroRoles(), locked = S.teams[ME].digFull;
     for (const a of M.ants) cnt[a.role]++;
+    if (wDraft && (wDraftM !== M || !M.alive)) wDraft = null;   // another tab or mound drops the draft
+    if (wDraft && locked) wDraft.dig = 0;
+    const show = wDraft || M.w;
     for (const r of ROLES) {
-      const el = $('w-' + r);
-      if (document.activeElement !== el) el.value = M.w[r];
-      el.disabled = r === 'dig' && locked;
-      $('p-' + r).textContent = r === 'dig' && locked ? 'nests full' : M.w[r] + '%';
+      const el = $('w-' + r), box = $('t-' + r);
+      if (document.activeElement !== el) el.value = show[r];
+      el.disabled = box.disabled = r === 'dig' && locked;
+      if (document.activeElement !== box) box.value = show[r];
+      box.classList.toggle('draft', !!wDraft && wDraft[r] !== M.w[r]);
+      $('p-' + r).textContent = r === 'dig' && locked ? 'nests full' : '';
       $('o-' + r).textContent = cnt[r];
+    }
+    $('wDraft').hidden = !wDraft;
+    $('wDraft').parentElement.classList.toggle('drafting', !!wDraft);
+    if (wDraft) {
+      const left = 100 - ROLES.reduce((t, r) => t + wDraft[r], 0), el = $('wLeft');
+      el.textContent = left > 0 ? `${left}% left` : left < 0 ? `${-left}% too many` : 'All 100%';
+      el.title = left > 0 ? `${left}% left to assign` : left < 0 ? `${-left}% too many: the jobs must add up to 100%` : 'All 100% assigned';
+      el.classList.toggle('bad', left !== 0);
+      $('wOk').disabled = left !== 0;
     }
     const P = M.retrain, n = P ? ROLES.reduce((t, r) => t + P.from[r], 0) : 0, b = $('rtBtn');
     b.textContent = n ? `Retraining ${n}` : 'Retrain';
@@ -6372,6 +6431,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   }
   // move one slider; the others shift to keep the total at 100%
   function setMix(M, r, v) {
+    wDraft = null;
     const locked = S.teams[ME].digFull, rs = ROLES.filter(x => x !== r && !(x === 'dig' && locked));
     v = clamp(Math.round(v), 0, 100);
     if (!rs.length) v = 100;
