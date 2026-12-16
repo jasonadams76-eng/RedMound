@@ -476,6 +476,15 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 .popbox p { margin: 0; color: var(--dust); }
 .popbox p.note { color: var(--amber); font-size: 13px; }
 .diffs { display: flex; flex-direction: column; gap: 8px; }
+.colpick { display: flex; flex-direction: column; gap: 6px; }
+.colpick .lbl { font: 600 12px var(--font-data); text-transform: uppercase; letter-spacing: 0.1em; color: var(--dust); }
+.colpick .lbl b { color: var(--bone); text-transform: none; letter-spacing: 0; font-size: 13px; }
+.swatches { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.swbtn { aspect-ratio: 1; min-width: 0; border-radius: 50%; border: 3px solid var(--swb); background: var(--sw); cursor: pointer; padding: 0; position: relative; font: 700 14px var(--font-body); color: var(--bone); box-shadow: 0 0 0 1px rgba(0,0,0,0.5); }
+.swbtn.rand { background: conic-gradient(#e8502c, #f5c835, #a6e03a, #22b3b0, #3e94f0, #9a5ae0, #f06aa8, #e8502c); border-color: var(--loam-3); text-shadow: 0 1px 2px #000; }
+.swbtn[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--loam-2), 0 0 0 4px var(--amber); }
+.swbtn:disabled { opacity: 0.25; cursor: not-allowed; }
+.swbtn:disabled::after { content: ''; position: absolute; left: 10%; right: 10%; top: 50%; height: 2px; background: #1a110c; transform: rotate(-45deg); }
 .diffbtn { text-align: left; background: var(--loam); color: var(--bone); border: 1px solid var(--loam-3); border-radius: 9px; padding: 10px 12px; cursor: pointer; font: 13px var(--font-body); }
 .diffbtn b { display: block; font-size: 16px; color: #fff4e6; margin-bottom: 2px; }
 .diffbtn span { color: var(--dust); }
@@ -525,6 +534,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 .mpslots { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .mpslots li { display: flex; align-items: center; gap: 10px; background: var(--loam); border: 1px solid var(--loam-3); border-radius: 8px; padding: 7px 10px; }
 .mpslots .sw { width: 14px; height: 14px; border-radius: 50%; border: 2px solid; flex: none; }
+.mpslots .sw.none { background: var(--loam-3); border-color: var(--loam-3); }
+.mpbox .swatches { grid-template-columns: repeat(12, 1fr); gap: 4px; }
 .mpslots b { min-width: 52px; }
 .mpslots .who { flex: 1; color: var(--dust); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mpslots .who.me { color: var(--amber); }
@@ -787,6 +798,10 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
 
 <div class="popup" id="diffPick" hidden role="dialog" aria-modal="true" aria-labelledby="diffTitle">
   <div class="popbox">
+    <div class="colpick">
+      <span class="lbl">Your colour <b id="colName"></b></span>
+      <div class="swatches" id="colPick" role="group" aria-label="Your colour"></div>
+    </div>
     <h2 id="diffTitle">Choose difficulty</h2>
     <div class="diffs">
       <button type="button" class="diffbtn" data-diff="easy"><b>Easy</b><span>Smaller, slower rivals who attack late. Fewer creatures. You start with extra food.</span></button>
@@ -810,6 +825,10 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       <p class="mpcode">Room code <b id="mpCodeShow"></b> <button type="button" class="btn ghost" id="mpCopy">Copy</button></p>
       <p class="mppick" id="mpPickHead"></p>
       <ul class="mpslots" id="mpSlots"></ul>
+      <div class="colpick" id="mpColRow" hidden>
+        <span class="lbl">Your colour <b id="mpColName"></b></span>
+        <div class="swatches" id="mpCols" role="group" aria-label="Your colour"></div>
+      </div>
       <p class="note" id="mpWaiting"></p>
       <label class="mpfield" id="mpDiffRow">Computer colonies <select id="mpDiff"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
       <button type="button" class="btn" id="mpGo">Start match</button>
@@ -895,6 +914,45 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     { name: 'Gold colony', short: 'Gold', x: 132, y: 328, head: '#f5c835', major: '#dcaa1e', body: '#d8a420', leg: '#5a420c', dot: '#ffd23f', ai: 'grower' },
     { name: 'Blue colony', short: 'Blue', x: 505, y: 330, head: '#3e94f0', major: '#2a74d0', body: '#2c6fd0', leg: '#0e2a52', dot: '#8fd0ff', ai: 'opportunist' }
   ];
+  // every colour a colony can be. near: colours too alike to give two computer colonies, or a computer and you
+  const PALETTE = [
+    { short: 'Red', head: '#e8502c', major: '#c93a1c', body: '#c03a1e', leg: '#4a160a', dot: '#ff6a3d', near: ['Orange', 'Pink'] },
+    { short: 'Orange', head: '#f5862a', major: '#e06d14', body: '#d96a12', leg: '#5a2a06', dot: '#ffa24a', near: ['Red', 'Gold', 'Brown'] },
+    { short: 'Gold', head: '#f5c835', major: '#dcaa1e', body: '#d8a420', leg: '#5a420c', dot: '#ffd23f', near: ['Orange', 'Lime'] },
+    { short: 'Lime', head: '#a6e03a', major: '#8cc824', body: '#86c020', leg: '#34500a', dot: '#c8ff5a', near: ['Gold', 'Green'] },
+    { short: 'Green', head: '#2f9e4f', major: '#21843d', body: '#1f7a38', leg: '#0a2e14', dot: '#4fd27a', near: ['Lime', 'Teal'] },
+    { short: 'Teal', head: '#22b3b0', major: '#159490', body: '#138c88', leg: '#063634', dot: '#5ff0e8', near: ['Green', 'Blue'] },
+    { short: 'Blue', head: '#3e94f0', major: '#2a74d0', body: '#2c6fd0', leg: '#0e2a52', dot: '#8fd0ff', near: ['Teal', 'Purple'] },
+    { short: 'Purple', head: '#9a5ae0', major: '#7d3fc8', body: '#7a3cc0', leg: '#2a1048', dot: '#c89aff', near: ['Blue', 'Pink'] },
+    { short: 'Pink', head: '#f06aa8', major: '#dc4f90', body: '#d84c8c', leg: '#5a1838', dot: '#ff9ccc', near: ['Red', 'Purple'] },
+    { short: 'Black', head: '#454a5c', major: '#33374a', body: '#262a36', leg: '#0b0c10', dot: '#101018', near: ['Brown'] },
+    { short: 'White', head: '#ece8de', major: '#d8d2c4', body: '#cfc8b8', leg: '#5e584c', dot: '#f6f6ff', near: [] },
+    { short: 'Brown', head: '#9a6236', major: '#7e4c26', body: '#7a4a24', leg: '#2c1808', dot: '#c8885a', near: ['Black', 'Orange'] }
+  ];
+  const palIx = n => PALETTE.findIndex(p => p.short === n);
+  const CLASSIC = [palIx('Red'), palIx('Black'), palIx('Gold'), palIx('Blue')];
+  const tooNear = (a, b) => a === b || PALETTE[a].near.includes(PALETTE[b].short);
+  // fixed[i]: a colour someone chose for colony i, or null/-1. The rest get random colours unlike everyone's.
+  function assignColors(fixed) {
+    const out = [0, 1, 2, 3].map(i => (fixed && fixed[i] >= 0 && fixed[i] < PALETTE.length ? fixed[i] : -1));
+    for (let i = 0; i < 4; i++) {
+      if (out[i] >= 0) continue;
+      const used = out.filter(c => c >= 0);
+      let pool = PALETTE.map((_, k) => k).filter(k => used.every(u => !tooNear(k, u)));
+      if (!pool.length) pool = PALETTE.map((_, k) => k).filter(k => !used.includes(k));
+      out[i] = pool[Math.floor(Math.random() * pool.length)];
+    }
+    return out;
+  }
+  function applyColors(cols) {
+    cols.forEach((k, i) => {
+      const p = PALETTE[k] || PALETTE[CLASSIC[i]], d = COLONY_DEFS[i];
+      d.short = p.short; d.name = p.short + ' colony';
+      d.head = p.head; d.major = p.major; d.body = p.body; d.leg = p.leg; d.dot = p.dot;
+    });
+  }
+  // the tutorial pictures always use the classic four, to match their text
+  const TUT_DEFS = CLASSIC.map(k => ({ ...PALETTE[k], name: PALETTE[k].short + ' colony' }));
   // possible mound sites; each match picks 4 that are well apart
   const START_SPOTS = [
     [270, 95], [45, 205], [548, 122], [300, 40], [200, 55], [555, 215],
@@ -3888,9 +3946,9 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     for (const k of s.creatures) {
       if (!vis(k.x, k.y) || !creatureVisible(k)) continue;
       if (k.ally) {
-        // yours: a red ring underneath, green when selected. Another player's: a ring in their colour
+        // yours: a ring in your colour, green when selected. Another player's: a ring in their colour
         const R = CREATURES[k.type].size + 1.6;
-        ctx.strokeStyle = sel.has(k) ? '#9fe870' : ownK(k) ? 'rgba(255,106,61,0.9)' : COLONY_DEFS[k.t].head; ctx.lineWidth = Math.max(0.3, 1.5 / z);
+        ctx.strokeStyle = sel.has(k) ? '#9fe870' : ownK(k) ? COLONY_DEFS[ME].dot : COLONY_DEFS[k.t].head; ctx.lineWidth = Math.max(0.3, 1.5 / z);
         ctx.beginPath(); ctx.arc(k.x, k.y, R, 0, TAU); ctx.stroke();
       } else if (k.calm > s.tick && k.calmT === ME) {
         ctx.strokeStyle = 'rgba(243,227,181,0.8)'; ctx.lineWidth = Math.max(0.25, 1.2 / z); ctx.setLineDash([1, 1]);
@@ -4519,7 +4577,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       if (!all && c !== ME) continue;
       sctx.beginPath();
       H.forEach((row, i) => (i ? sctx.lineTo(xs(i), ys(row[c])) : sctx.moveTo(xs(i), ys(row[c]))));
-      sctx.strokeStyle = c === 0 ? '#ff6a3d' : COLONY_DEFS[c].head; sctx.lineWidth = c === ME ? 2 : 1.3;
+      sctx.strokeStyle = c === ME ? COLONY_DEFS[c].dot : COLONY_DEFS[c].head; sctx.lineWidth = c === ME ? 2 : 1.3;
       sctx.stroke();
     }
   }
@@ -4748,12 +4806,14 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   function restart(opt = {}) {
     ME = VIEW = opt.me ?? 0;
     applyStarts(opt.starts || pickStarts());
+    const cols = opt.cols && opt.cols.length === 4 ? opt.cols.slice() : assignColors([soloColor(), -1, -1, -1]);
+    applyColors(cols);
     ph = COLONY_DEFS.map(() => new Float32Array(GW * GH));
     fog = COLONY_DEFS.map(() => new Uint8Array(FW * FH));
     if (rtOpen) closeRetrain();
     if (upOpen) closeUpgrades();
     S = newState(opt.human, opt.empty);
-    S.multi = !!opt.multi; S.names = opt.names || null;
+    S.multi = !!opt.multi; S.names = opt.names || null; S.cols = cols;
     askQ.length = 0; $('askPop').hidden = true;
     sel.clear(); spotted.clear(); corpses.length = 0; puffs.length = 0; deathQ.length = 0; nestSel = ME; tabsKey = ''; wDraft = null; closeOffer();
     $('toasts').innerHTML = '';
@@ -5426,12 +5486,13 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     { art: 8, t: 'Raids and defense', x: '<b>Send a big army, not a trickle</b>: right-clicking a rival mound tells you roughly how many ants your scouts saw guarding it. You never know a rival\'s exact numbers: the Colonies list shows <b>scouting reports</b>, rough ranges from the last time your ants got close, and they go out of date. Your own queen gets the same protection, so enemies must fight through your whole nest. When you are attacked, <b>a red banner and siren</b> warn you, and the log tells you when enemies get inside.' },
     { art: 9, t: 'Capture outposts', x: 'When a mound falls it stands empty. <b>Hold it with raiders for a day</b> and, for 60 food, a young queen moves in as your outpost. It raises its own ants and defenders, and it is a backup queen if your home mound falls. You hear a fanfare when you take a mound, and a sad horn when you lose one.' },
     { art: 10, t: 'Alliances', x: 'In the Colonies panel, <b>Offer alliance</b> to a colony you have found. Allies\' ants don\'t fight each other. <b>Attacking an ally asks you first</b>, because it breaks the alliance. Watch out: a computer ally may <b>betray</b> you once it grows much stronger. If only allies are left, everyone <b>votes</b>: all yes is a shared victory, and any no means you fight to the end.' },
-    { art: 11, t: 'Play with friends', x: 'Choose <b>Multiplayer</b> on the main menu. One player <b>hosts</b> and shares the room code, and friends <b>join</b> with it. Everyone <b>picks a colour</b>, and the host sets the rest to Computer or Empty. The host controls pause and speed. If someone drops out, the computer runs their colony until they rejoin with the same code.' },
+    { art: 11, t: 'Play with friends', x: 'Choose <b>Multiplayer</b> on the main menu. One player <b>hosts</b> and shares the room code, and friends <b>join</b> with it. Everyone <b>takes a seat and picks a colour</b>, and the host sets the rest to Computer or Empty. The host controls pause and speed. If someone drops out, the computer runs their colony until they rejoin with the same code.' },
     { art: 12, t: 'Playing on a phone', x: '<b>Turn your phone sideways</b> for a full-screen map. Drag to move around and <b>pinch to zoom</b>. Turn on <b>Select</b> to box your raiders, then <b>tap</b> where to send them. The <b>Panels</b> button slides out your colonies, workforce, nest and log, and it glows red when you are under attack.' }
   ];
   const tutArt = $('tutArt'), tctx = tutArt.getContext('2d');
   let tutFog = null;   // offscreen layer for the slide 2 fog
   function drawTut(time) {
+    const COLONY_DEFS = TUT_DEFS;
     const W = 480, H = 240, dpr = Math.min(2, window.devicePixelRatio || 1);
     if (tutArt.width !== W * dpr) { tutArt.width = W * dpr; tutArt.height = H * dpr; }
     const g = tctx; g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -5903,8 +5964,29 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   $('screens').addEventListener('pointerdown', wakeSound);
   $('toMenu').addEventListener('click', ev => { ev.stopPropagation(); wakeSound(); showScreen('menu'); });
   $('splash').addEventListener('click', () => { wakeSound(); showScreen('menu'); });
-  // New Game asks for a difficulty first and remembers the last one picked
+  // your colour in single player: a palette index, or -1 for a random one each match
+  let soloCol = CLASSIC[0];
+  try { const v = localStorage.getItem('redmound-col'); if (v !== null && +v >= -1 && +v < PALETTE.length) soloCol = +v; } catch (e) {}
+  function soloColor() { return soloCol >= 0 ? soloCol : Math.floor(Math.random() * PALETTE.length); }
+  const swBtn = (k, on, dis, tag) => {
+    const p = PALETTE[k];
+    return `<button type="button" class="swbtn" ${tag}="${k}" style="--sw:${p.head};--swb:${p.body}" aria-pressed="${on}" title="${p.short}${dis ? ' (taken)' : ''}" aria-label="${p.short}${dis ? ', taken' : ''}"${dis ? ' disabled' : ''}></button>`;
+  };
+  function renderColPick() {
+    $('colPick').innerHTML = PALETTE.map((p, k) => swBtn(k, k === soloCol, false, 'data-col')).join('') +
+      `<button type="button" class="swbtn rand" data-col="-1" aria-pressed="${soloCol < 0}" title="Random" aria-label="Random">?</button>`;
+    $('colName').textContent = soloCol >= 0 ? PALETTE[soloCol].short : 'Random';
+  }
+  $('colPick').addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-col]');
+    if (!b) return;
+    soloCol = +b.dataset.col;
+    try { localStorage.setItem('redmound-col', String(soloCol)); } catch (e) {}
+    renderColPick();
+  });
+  // New Game asks for a colour and difficulty first and remembers the last ones picked
   function openDiffPick() {
+    renderColPick();
     document.querySelectorAll('#diffPick .diffbtn').forEach(b => b.classList.toggle('last', b.dataset.diff === diffKey));
     $('diffPick').hidden = false;
     const b = document.querySelector(`#diffPick .diffbtn[data-diff="${diffKey}"]`);
@@ -5988,7 +6070,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     }
     if (!NET.peer) { mpMsg("Couldn't get a room code. Try again.", true); return; }
     NET.role = 'host'; NET.inMatch = false; NET.mySlot = 0;
-    NET.slots = [{ kind: 'human', name: myName(), pid: 'host' }, { kind: 'open' }, { kind: 'open' }, { kind: 'open' }];
+    NET.slots = [{ kind: 'human', name: myName(), pid: 'host', col: soloColor() }, { kind: 'open' }, { kind: 'open' }, { kind: 'open' }];
     NET.peer.on('connection', conn => {
       conn.on('data', d => hostRecv(conn, d));
       conn.on('close', () => guestGone(conn));
@@ -5999,7 +6081,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     renderLobby();
   }
   function lobbyState(forPid) {
-    return { t: 'lobby', code: NET.code, diff: diffKey, you: slotOf(forPid), slots: NET.slots.map(s => ({ kind: s.kind, name: s.name || '' })), waiting: unpicked() };
+    return { t: 'lobby', code: NET.code, diff: diffKey, you: slotOf(forPid), slots: NET.slots.map(s => ({ kind: s.kind, name: s.name || '', col: s.kind === 'human' ? s.col : -1 })), waiting: unpicked() };
   }
   // players who have joined but not chosen a colour yet
   const unpicked = () => [...NET.conns].filter(([pid]) => slotOf(pid) < 0).map(([, g]) => g.name);
@@ -6012,7 +6094,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     const pid = conn.peer;
     if (d.t === 'hello') {
       const name = String(d.name || 'Player').slice(0, 16);
-      NET.conns.set(pid, { conn, name });
+      NET.conns.set(pid, { conn, name, pref: d.pref | 0 });
       if (!NET.inMatch) {
         // new players choose their own colour; there's room while fewer than four people are in
         if (NET.slots.filter(s => s.kind === 'human').length + unpicked().length > 4) { hostSend(conn, { t: 'full', why: 'That game already has four players.' }); setTimeout(() => conn.close(), 300); NET.conns.delete(pid); return; }
@@ -6022,7 +6104,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
         let i = NET.slots.findIndex((s, k) => k === d.want && s.kind === 'left');
         if (i < 0) i = NET.slots.findIndex(s => s.kind === 'left');
         if (i < 0 || !S.teams[i].alive) { hostSend(conn, { t: 'full', why: 'That match has already started, and no colony is free.' }); setTimeout(() => conn.close(), 300); NET.conns.delete(pid); return; }
-        NET.slots[i] = { kind: 'human', name, pid };
+        NET.slots[i] = { kind: 'human', name, pid, col: S.cols[i] };
         S.human[i] = true; S.names[i] = name; NET.out[i] = newOut();
         const T = S.teams[i]; T.target = null;
         for (const c of S.colonies) if (c.team === i && c.alive && !c.w) c.w = { ...T.weights };
@@ -6033,9 +6115,13 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       // any colour another person hasn't taken: open, computer or empty
       const i = d.slot | 0, from = slotOf(pid), g = NET.conns.get(pid);
       if (!g || !NET.slots[i] || NET.slots[i].kind === 'human') { broadcastLobby(); return; }
-      NET.slots[i] = { kind: 'human', name: g.name, pid };
+      // keep the colour you already had, or the one you last played, if nobody else has it
+      const col = from >= 0 ? NET.slots[from].col : freeCol(g.pref, i);
+      NET.slots[i] = { kind: 'human', name: g.name, pid, col };
       if (from >= 0) NET.slots[from] = { kind: 'open' };
       broadcastLobby();
+    } else if (d.t === 'col' && !NET.inMatch) {
+      hostSetCol(slotOf(pid), d.c | 0);
     } else if (d.t === 'cmd' && NET.inMatch) {
       const i = slotOf(pid);
       if (i >= 0) applyCmd(i, d.c);
@@ -6065,6 +6151,17 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     NET.slots[i] = NET.slots[from]; NET.slots[from] = { kind: 'open' }; NET.mySlot = i;
     broadcastLobby();
   }
+  // a colour no other person in the lobby has, starting with the one asked for
+  function freeCol(want, slot) {
+    const taken = NET.slots.filter((s, k) => k !== slot && s.kind === 'human').map(s => s.col);
+    if (want >= 0 && want < PALETTE.length && !taken.includes(want)) return want;
+    return PALETTE.findIndex((_, k) => !taken.includes(k));
+  }
+  function hostSetCol(i, c) {
+    const s = NET.slots[i];
+    if (s && s.kind === 'human' && c >= 0 && c < PALETTE.length && freeCol(c, i) === c) s.col = c;
+    broadcastLobby();
+  }
   function hostSetKind(i, kind) {
     if (NET.slots[i].kind === 'human') return;
     NET.slots[i] = { kind };
@@ -6072,13 +6169,13 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   }
   function startMsg(i, rejoin) {
     return {
-      t: 'start', me: i, starts: S.starts, human: S.human, empty: S.empty, names: S.names, diff: S.diff, code: NET.code, tk: S.tick,
+      t: 'start', me: i, starts: S.starts, cols: S.cols, human: S.human, empty: S.empty, names: S.names, diff: S.diff, code: NET.code, tk: S.tick,
       fog: rejoin ? fog[i].buffer.slice(0) : null, rejoin: !!rejoin
     };
   }
   function hostStart() {
     if (NET.inMatch) return;
-    if (unpicked().length) { mpMsg('Waiting for everyone to pick a colour.', true); return; }
+    if (unpicked().length) { mpMsg('Waiting for everyone to take a seat.', true); return; }
     for (const s of NET.slots) if (s.kind === 'open') s.kind = 'ai';
     const human = NET.slots.map(s => s.kind === 'human'), empty = NET.slots.map(s => s.kind === 'empty');
     if (human.filter(Boolean).length + NET.slots.filter(s => s.kind === 'ai').length < 2) {
@@ -6089,7 +6186,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     diffKey = $('mpDiff').value in DIFFS ? $('mpDiff').value : 'normal';
     const names = NET.slots.map(s => (s.kind === 'human' ? s.name : null));
     NET.inMatch = true;
-    restart({ me: NET.mySlot, human, empty, multi: true, names });
+    const cols = assignColors(NET.slots.map(s => (s.kind === 'human' ? s.col : -1)));
+    restart({ me: NET.mySlot, human, empty, multi: true, names, cols });
     NET.out = [0, 1, 2, 3].map(i => (human[i] && i !== NET.mySlot ? newOut() : null));
     for (const [pid, g] of NET.conns) { const i = slotOf(pid); if (i >= 0) hostSend(g.conn, startMsg(i, false)); }
     NET.lastSend = 0; NET.deaths = []; NET.dTick = [0, 0, 0, 0];
@@ -6205,7 +6303,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
       NET.conn = conn;
       let want = -1;
       try { const r = JSON.parse(localStorage.getItem('redmound-rejoin') || 'null'); if (r && r.code === code) want = r.slot; } catch (e) {}
-      conn.on('open', () => { NET.role = 'guest'; netSend({ t: 'hello', name: myName(), want }); mpMsg('Connected. Waiting for the host...'); });
+      conn.on('open', () => { NET.role = 'guest'; netSend({ t: 'hello', name: myName(), want, pref: soloColor() }); mpMsg('Connected. Waiting for the host...'); });
       conn.on('data', guestRecv);
       conn.on('close', () => hostGone());
       conn.on('error', () => hostGone());
@@ -6216,7 +6314,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (d.t === 'lobby') {
       NET.slots = d.slots; NET.mySlot = d.you; NET.waiting = d.waiting || []; diffKey = d.diff in DIFFS ? d.diff : diffKey; NET.code = d.code || NET.code;
       $('mpStart').hidden = true; $('mpLobby').hidden = false;
-      mpMsg(d.you < 0 ? 'Pick a colour to play.' : 'Waiting for the host to start the match.');
+      mpMsg(d.you < 0 ? 'Take a seat to play.' : 'Waiting for the host to start the match.');
       renderLobby();
     } else if (d.t === 'full') {
       mpMsg(d.why || 'That game is full.', true); netLeave(true);
@@ -6233,7 +6331,7 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
   }
   function guestStart(d) {
     diffKey = d.diff in DIFFS ? d.diff : 'normal';
-    restart({ me: d.me, starts: d.starts, human: d.human, empty: d.empty, multi: true, names: d.names });
+    restart({ me: d.me, starts: d.starts, cols: d.cols, human: d.human, empty: d.empty, multi: true, names: d.names });
     // the host runs the match: start from nothing and fill in from its updates
     S.log = []; logDirty = true; S.tick = d.tk || 0;
     for (const c of S.colonies) { c.ants = []; c.brood = []; }
@@ -6360,25 +6458,33 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     $('mpCodeShow').textContent = 'ANT-' + NET.code;
     const host = NET.role === 'host', waiting = host ? unpicked() : (NET.waiting || []);
     const picked = NET.mySlot >= 0;
-    $('mpPickHead').textContent = picked ? `You are ${COLONY_DEFS[NET.mySlot].short}. You can switch until the match starts.` : 'Choose your colour';
+    const myCol = picked ? NET.slots[NET.mySlot].col : -1;
+    $('mpPickHead').textContent = picked ? `You are ${PALETTE[myCol] ? PALETTE[myCol].short : 'in'}. You can switch seats or colours until the match starts.` : 'Take a seat';
+    $('mpColRow').hidden = !picked;
+    if (picked) {
+      const taken = NET.slots.filter((s, k) => k !== NET.mySlot && s.kind === 'human').map(s => s.col);
+      $('mpCols').innerHTML = PALETTE.map((p, k) => swBtn(k, k === myCol, taken.includes(k), 'data-mcol')).join('');
+      $('mpColName').textContent = PALETTE[myCol] ? PALETTE[myCol].short : '';
+    }
     $('mpPickHead').classList.toggle('ask', !picked);
     $('mpSlots').innerHTML = NET.slots.map((s, i) => {
-      const d = COLONY_DEFS[i], me = i === NET.mySlot;
+      const p = s.kind === 'human' ? PALETTE[s.col] : null, me = i === NET.mySlot, seat = `Seat ${i + 1}`;
       let who, ctl = '';
       if (s.kind === 'human') who = esc(s.name || 'Player') + (me ? ' (you)' : '');
       else if (s.kind === 'open') who = 'Open';
       else if (s.kind === 'ai') who = 'Computer';
       else who = 'Empty';
-      if (host && s.kind !== 'human') ctl += `<select data-kind="${i}" aria-label="${d.short} colony"><option value="open"${s.kind === 'open' ? ' selected' : ''}>Open</option><option value="ai"${s.kind === 'ai' ? ' selected' : ''}>Computer</option><option value="empty"${s.kind === 'empty' ? ' selected' : ''}>Empty</option></select>`;
-      // anyone can pick a colour that another person hasn't taken
-      if (s.kind !== 'human') ctl += `<button type="button" class="btn pick" data-take="${i}" style="--sw:${d.head}">Pick ${d.short}</button>`;
-      return `<li class="${me ? 'mine' : ''}"><span class="sw" style="background:${d.head};border-color:${d.body}"></span><b>${d.short}</b><span class="who${me ? ' me' : ''}">${who}</span>${ctl}</li>`;
+      if (host && s.kind !== 'human') ctl += `<select data-kind="${i}" aria-label="${seat}"><option value="open"${s.kind === 'open' ? ' selected' : ''}>Open</option><option value="ai"${s.kind === 'ai' ? ' selected' : ''}>Computer</option><option value="empty"${s.kind === 'empty' ? ' selected' : ''}>Empty</option></select>`;
+      // anyone can take a seat another person hasn't. Computer seats get their colours when the match starts.
+      if (s.kind !== 'human') ctl += `<button type="button" class="btn pick" data-take="${i}" style="--sw:var(--clay)">Take seat</button>`;
+      const sw = p ? `<span class="sw" style="background:${p.head};border-color:${p.body}"></span>` : '<span class="sw none" title="Colour picked at the start"></span>';
+      return `<li class="${me ? 'mine' : ''}">${sw}<b>${p ? p.short : seat}</b><span class="who${me ? ' me' : ''}">${who}</span>${ctl}</li>`;
     }).join('');
-    $('mpWaiting').textContent = waiting.length ? `Still choosing a colour: ${waiting.join(', ')}` : '';
+    $('mpWaiting').textContent = waiting.length ? `Still choosing a seat: ${waiting.join(', ')}` : '';
     $('mpDiff').value = diffKey; $('mpDiff').disabled = !host;
     $('mpGo').hidden = !host;
     $('mpGo').disabled = !!waiting.length;
-    $('mpGo').textContent = waiting.length ? 'Waiting for everyone to pick a colour' : 'Start match';
+    $('mpGo').textContent = waiting.length ? 'Waiting for everyone to take a seat' : 'Start match';
     $('mpDiffRow').title = host ? '' : 'The host picks the difficulty';
   }
   $('mpSlots').addEventListener('change', ev => { const el = ev.target.closest('select[data-kind]'); if (el && NET.role === 'host') hostSetKind(+el.dataset.kind, el.value); });
@@ -6387,6 +6493,14 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (!b) return;
     const i = +b.dataset.take;
     if (NET.role === 'host') hostTake(i); else netSend({ t: 'take', slot: i });
+  });
+  $('mpCols').addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-mcol]');
+    if (!b || b.disabled) return;
+    const c = +b.dataset.mcol;
+    try { localStorage.setItem('redmound-col', String(c)); } catch (e) {}
+    soloCol = c;
+    if (NET.role === 'host') hostSetCol(NET.mySlot, c); else netSend({ t: 'col', c });
   });
   $('mpDiff').addEventListener('change', () => { if (NET.role === 'host') { diffKey = $('mpDiff').value; broadcastLobby(); } });
   $('mpHost').addEventListener('click', hostGame);
@@ -6506,6 +6620,8 @@ h1.big { font-size: clamp(54px, 12vw, 150px); line-height: 0.9; letter-spacing: 
     if (data && data.S && (data.S.ver === 6 || data.S.ver === 7) && data.ph && data.fog && !data.S.multi) {
       applyStarts(data.S.starts);
       S = data.S;
+      if (!S.cols) S.cols = CLASSIC.slice();   // saves from before colour picking
+      applyColors(S.cols);
       if (S.ver === 6) {
         // older saves had one set of sliders for the whole colony
         for (const c of S.colonies) { c.w = to100(c.team === 0 ? S.teams[0].weights : S.teams[c.team].weights); c.made = zeroRoles(); c.retrain = null; }
